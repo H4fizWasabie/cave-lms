@@ -36,7 +36,7 @@ func TestTheFolderListsACaveHostDeploymentWithItsPageAndManageLinkWhateverTheLab
 	expectAll(t, cardOf(t, body, "jualan-ada"), ">Buka<", "Halaman semasa", ">Urus<")
 }
 
-func TestACaveHostCardWithNoPageYetSaysNotDeployedAndAsleepOnesHaveNoOpenLink(t *testing.T) {
+func TestACaveHostCardWithNoPageSaysNoPageYetAndAsleepOnesHaveNoOpenLink(t *testing.T) {
 	t.Parallel()
 	admin, ada := caveHostFolderSite(t)
 	ada.linkSheet(sheetLink, "draf-ada")

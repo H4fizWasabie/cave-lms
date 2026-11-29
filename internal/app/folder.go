@@ -61,7 +61,7 @@ type folderPage struct {
 	LabPart    bool              // the Folder's owner has the Lab part: their Plan, not the viewer's
 	Workbooks  []workbook        // a Learner with none sees no Workbooks part
 	Dashboards []folderDashboard // with pages, only while the Lab is open to the Learner
-	CaveHost   []folderCaveHost  // whatever the Plan: CaveHost has its own, most recently changed first
+	CaveHost   []folderCaveHost  // with or without a Plan: CaveHost runs on its own CaveHost Plan, most recently changed first
 	Courses    []folderCourse
 	Restored   bool  // the Learner has just restored an earlier page from here
 	Used       int64 // bytes kept against the Storage allowance, shown when the Workbooks part is
@@ -230,7 +230,7 @@ func (a *App) folderCaveHost(ctx context.Context, lang string, owner *learner) (
 		c.Link = a.deploymentLink(owner.Username, c.Name, linkKey.String)
 		c.State = deploymentState(awake, takenDown)
 		if pageID.Valid {
-			c.Page = &folderPageFile{ID: pageID.Int64, Current: true, Size: size.Int64, Uploaded: dateTimeIn(lang, at.Time)}
+			c.Page = &folderPageFile{Size: size.Int64, Uploaded: dateTimeIn(lang, at.Time)}
 		}
 		list = append(list, c)
 	}
