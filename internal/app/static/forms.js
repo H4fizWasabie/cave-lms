@@ -54,10 +54,10 @@
       form.requestSubmit();
     });
   });
-  // A button with data-copy copies the text of the field with that id.
+  // A button with data-copy copies the text of the field with that id; one with data-copy-link copies that link.
   document.addEventListener("click", function (e) {
-    var b = e.target.closest("[data-copy]");
-    if (b && navigator.clipboard) navigator.clipboard.writeText(document.getElementById(b.dataset.copy).value);
+    var b = e.target.closest("[data-copy], [data-copy-link]");
+    if (b && navigator.clipboard) navigator.clipboard.writeText(b.dataset.copyLink || document.getElementById(b.dataset.copy).value);
   });
   // Coming back to the page from the history shows the form ready again.
   window.addEventListener("pageshow", function (e) {
