@@ -129,8 +129,8 @@ func TestACaveHostLinkFollowsTheUsernameRedirectAndNeedsItsLinkKey(t *testing.T)
 			t.Errorf("GET %s = %d, want 404", p, res.StatusCode)
 		}
 	}
-	// Nothing else of a Dashboard's is there.
-	for _, file := range []string{"charts.js", "data/abc"} {
+	// Nothing else of a Dashboard's is there: the built page has its chart script and data.json, not data/<key>.
+	for _, file := range []string{"data/abc"} {
 		if res, _ := visitor.get(pagesOrigin + "/ada-baru/" + strings.TrimPrefix(pagesPath(link), "/ada-example-com/") + file); res.StatusCode != http.StatusNotFound {
 			t.Errorf("GET %s of a CaveHost Deployment = %d, want 404", file, res.StatusCode)
 		}
@@ -181,9 +181,6 @@ func TestAPageNeedsAConfirmedSheetAndMustBeAnHTMLPage(t *testing.T) {
 	// A picked .html file works as a pasted page does.
 	res, body = ada.postFile("/cavehost/jualan-ada/page", "page.html", []byte(myPage))
 	expectRedirect(t, res, body, "/cavehost/jualan-ada")
-	link := ada.caveHostLink("jualan-ada")
-	res, body = ada.second().get(link)
-	expectStatus(t, res, body, http.StatusOK, "Jualan bulan ini")
 }
 
 func TestCaveHostScreensAndMessagesReadInMalay(t *testing.T) {

@@ -605,6 +605,16 @@ func (a *App) confirmCaveHostSheet(w http.ResponseWriter, r *http.Request) {
 			return err
 		}
 		confirmed = true
+		// The page is built from the picked sheet (the ticked one confirmed first): at its first confirm, and again after Reset columns.
+		config, err := json.Marshal(lab.Build(res.Dataset))
+		if err != nil {
+			return err
+		}
+		if _, err = tx.ExecContext(r.Context(), `UPDATE cavehost_deployments SET config = $3 WHERE deployment_id = $1 AND (config IS NULL OR $4)
+				AND $2 = (SELECT id FROM cavehost_sheets WHERE deployment_id = $1 AND ticked AND rows_key IS NOT NULL ORDER BY confirmed_at, position LIMIT 1)`,
+			v.ID, v.Pending.ID, config, replaced.Valid); err != nil {
+			return err
+		}
 		xlsx, err = dropCaveHostXlsx(r.Context(), tx, v.ID)
 		return err
 	})
@@ -707,8 +717,50 @@ func (a *App) restoreCaveHostPage(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/cavehost/"+v.Name, http.StatusSeeOther)
 }
 
+// builtCaveHostPage is the page Cave builds for the CaveHost Deployment with this id, called name: the blocks stored on it,
+// built now from the picked sheet's rows if it has none (a Deployment from before pages were built), drawn in its Theme. The
+// picked sheet is the ticked one confirmed first, as data.json's. It is nil while no sheet has rows.
+func (a *App) builtCaveHostPage(ctx context.Context, id int64, name string) ([]byte, error) {
+	var theme, rowsKey string
+	var config, columns []byte
+	err := a.db.QueryRowContext(ctx, `SELECT ch.theme, ch.config, sh.columns, sh.rows_key FROM cavehost_deployments ch
+		JOIN cavehost_sheets sh ON sh.deployment_id = ch.deployment_id AND sh.ticked AND sh.rows_key IS NOT NULL
+		WHERE ch.deployment_id = $1 ORDER BY sh.confirmed_at, sh.position LIMIT 1`, id).Scan(&theme, &config, &columns, &rowsKey)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	var cols []lab.Column
+	if err := json.Unmarshal(columns, &cols); err != nil {
+		return nil, err
+	}
+	cfg := &lab.Config{}
+	if config != nil {
+		err = json.Unmarshal(config, cfg)
+	} else {
+		var rows []byte
+		var d *lab.Dataset
+		if rows, err = a.store.Get(ctx, rowsKey); err == nil {
+			d, err = lab.PartDataset(rows, cols)
+		}
+		if err == nil {
+			cfg = lab.Build(d)
+			config, err = json.Marshal(cfg)
+		}
+		if err == nil { // a Sync or another request may have built it first: theirs stays
+			_, err = a.db.ExecContext(ctx, `UPDATE cavehost_deployments SET config = $2 WHERE deployment_id = $1 AND config IS NULL`, id, config)
+		}
+	}
+	if err != nil {
+		return nil, err
+	}
+	return lab.Page(name, theme, cfg, cols, "data.json")
+}
+
 // serveCaveHost serves the file of a CaveHost Deployment named name, with this Link key, at its link on the Deployments host: the
-// page at the link, the rows of the ticked sheet confirmed first at data.json and each ticked sheet's at sheets/<sheet name>.json. served is false when no CaveHost Deployment has that name
+// built page at the link, its chart script at charts.js, the rows of the ticked sheet confirmed first at data.json and each ticked sheet's at sheets/<sheet name>.json. served is false when no CaveHost Deployment has that name
 // and key. An asleep or taken down Deployment shows the inactive page, as a Lab one does.
 func (a *App) serveCaveHost(w http.ResponseWriter, r *http.Request, name, linkKey, file string) (served bool, err error) {
 	var id int64
@@ -732,8 +784,23 @@ func (a *App) serveCaveHost(w http.ResponseWriter, r *http.Request, name, linkKe
 	}
 	var key string
 	switch file {
+	case "charts.js":
+		w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
+		_, _ = w.Write(lab.ChartScript)
+		return true, nil
 	case "index.html":
-		err = a.db.QueryRowContext(r.Context(), `SELECT storage_key FROM cavehost_pages WHERE deployment_id = $1 AND current`, id).Scan(&key)
+		page, err := a.builtCaveHostPage(r.Context(), id, name)
+		if err != nil {
+			return true, err
+		}
+		if page == nil { // no sheet confirmed yet
+			a.notFound(w, r)
+			return true, nil
+		}
+		w.Header().Set("Content-Security-Policy", a.deploymentCSP())
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		_, _ = w.Write(page)
+		return true, nil
 	case "data.json": // the ticked sheet confirmed first, so confirming another later does not switch a live page's data
 		err = a.db.QueryRowContext(r.Context(), `SELECT rows_key FROM cavehost_sheets
 			WHERE deployment_id = $1 AND ticked AND rows_key IS NOT NULL ORDER BY confirmed_at, position LIMIT 1`, id).Scan(&key)
@@ -744,9 +811,7 @@ func (a *App) serveCaveHost(w http.ResponseWriter, r *http.Request, name, linkKe
 		err = sql.ErrNoRows
 	}
 	if errors.Is(err, sql.ErrNoRows) {
-		if file != "index.html" { // a sandboxed page's origin is null: without this it sees a network error, not "not ticked"
-			w.Header().Set("Access-Control-Allow-Origin", "*")
-		}
+		w.Header().Set("Access-Control-Allow-Origin", "*") // a sandboxed page's origin is null: without this it sees a network error, not "not ticked"
 		a.notFound(w, r)
 		return true, nil
 	}
@@ -756,10 +821,6 @@ func (a *App) serveCaveHost(w http.ResponseWriter, r *http.Request, name, linkKe
 	data, err := a.store.Get(r.Context(), key)
 	if err != nil {
 		return true, err
-	}
-	if file == "index.html" {
-		a.writePage(w, data)
-		return true, nil
 	}
 	// The same rows as a Lab Dataset's data.json, in the same shape. Any origin may read them, as a sandboxed page's origin is
 	// null; five minutes' cache, so sleep and Takedown take effect soon.

@@ -36,7 +36,7 @@ func (s *site) caveHostLink(name string) string {
 	return m[1]
 }
 
-func TestAConfirmedSheetAndAPageGoOnlineAtTheDeploymentsLinkWithTheSheetsRowsAsDataJSON(t *testing.T) {
+func TestAConfirmedSheetGoesOnlineAtTheDeploymentsLinkWithTheSheetsRowsAsDataJSON(t *testing.T) {
 	t.Parallel()
 	ada, _ := caveHostLearner(t, salesSheet(t))
 	res, body := ada.linkSheet(sheetLink, "jualan-ada")
@@ -48,19 +48,8 @@ func TestAConfirmedSheetAndAPageGoOnlineAtTheDeploymentsLinkWithTheSheetsRowsAsD
 		t.Fatalf("the link is %q, want it to start %q: a Link key follows the name (ADR 0027)", link, want)
 	}
 	visitor := ada.second()
-	if res, _ := visitor.get(link); res.StatusCode != http.StatusNotFound {
-		t.Fatalf("GET the link before a page is put online = %d, want 404", res.StatusCode)
-	}
-
-	const page = `<!doctype html><title>Jualan</title><script>fetch("./data.json")</script>`
-	ada.putPageOnline("jualan-ada", page)
-	res, body = visitor.get(link)
-	expectStatus(t, res, body, http.StatusOK, page)
-	if csp := res.Header.Get("Content-Security-Policy"); csp != pageCSP {
-		t.Errorf("the page's Content-Security-Policy is %q, want the Lab's page CSP", csp)
-	}
-	if body != page {
-		t.Errorf("the page is served as %q, want it as uploaded (no cleaning, ADR 0030)", body)
+	if res, body := visitor.get(link); res.StatusCode != http.StatusOK || !strings.Contains(body, "drawDashboard") {
+		t.Fatalf("GET the link after the sheet is confirmed = %d, want the built page: %s", res.StatusCode, body)
 	}
 
 	// data.json is the Lab Dataset's rows, each with its Part date.
@@ -79,9 +68,9 @@ func TestAConfirmedSheetAndAPageGoOnlineAtTheDeploymentsLinkWithTheSheetsRowsAsD
 		t.Errorf("data.json = %v, want %v", rows, want)
 	}
 
-	// The data and the page are in the local Disk store under a CaveHost prefix, not R2; the fetched Spreadsheet is not kept.
+	// The data is in the local Disk store under a CaveHost prefix, not R2; the fetched Spreadsheet is not kept.
 	files, _ := filepath.Glob(filepath.Join(ada.storageDir, "cavehost-*"))
-	if len(files) != 2 {
-		t.Errorf("the store holds %v, want the rows and the page under the cavehost- prefix", files)
+	if len(files) != 1 {
+		t.Errorf("the store holds %v, want the rows under the cavehost- prefix", files)
 	}
 }

@@ -30,6 +30,16 @@ func (s *site) caveHostPageFiles() []string {
 	return files
 }
 
+// caveHostLivePage is the uploaded page now live in the store (the link serves the built page, not it).
+func (s *site) caveHostLivePage() string {
+	s.t.Helper()
+	var key string
+	if err := s.db.QueryRow(`SELECT storage_key FROM cavehost_pages WHERE current`).Scan(&key); err != nil {
+		s.t.Fatal(err)
+	}
+	return s.storedPage(key)
+}
+
 func TestANewPageReplacesTheLiveOneAtTheSameLinkAndAnEarlierOneCanBeRestored(t *testing.T) {
 	t.Parallel()
 	ada, _ := caveHostLearner(t, salesSheet(t))
@@ -37,7 +47,6 @@ func TestANewPageReplacesTheLiveOneAtTheSameLinkAndAnEarlierOneCanBeRestored(t *
 	ada.confirmSheet("jualan-ada", nil)
 	ada.putPageOnline("jualan-ada", versionOf(1))
 	link := ada.caveHostLink("jualan-ada")
-	visitor := ada.second()
 
 	res, body := ada.get("/cavehost/jualan-ada")
 	expectAll(t, body, `action="/cavehost/jualan-ada/page"`, `type="file" name="file"`, "Replace your page")
@@ -46,16 +55,16 @@ func TestANewPageReplacesTheLiveOneAtTheSameLinkAndAnEarlierOneCanBeRestored(t *
 	}
 
 	ada.putPageOnline("jualan-ada", versionOf(2))
-	if _, page := visitor.get(link); page != versionOf(2) {
-		t.Fatalf("after a new page, the link shows %q", page)
+	if page := ada.caveHostLivePage(); page != versionOf(2) {
+		t.Fatalf("after a new page, the live page is %q", page)
 	}
 	if got := ada.caveHostLink("jualan-ada"); got != link {
 		t.Fatalf("the link changed from %q to %q", link, got)
 	}
 	res, body = ada.postFile("/cavehost/jualan-ada/page", "v3.html", []byte(versionOf(3)))
 	expectRedirect(t, res, body, "/cavehost/jualan-ada")
-	if _, page := visitor.get(link); page != versionOf(3) {
-		t.Fatalf("after a new page by file, the link shows %q", page)
+	if page := ada.caveHostLivePage(); page != versionOf(3) {
+		t.Fatalf("after a new page by file, the live page is %q", page)
 	}
 
 	res, body = ada.get("/cavehost/jualan-ada")
@@ -70,8 +79,8 @@ func TestANewPageReplacesTheLiveOneAtTheSameLinkAndAnEarlierOneCanBeRestored(t *
 	}
 	res, body = ada.post(earlier[1], nil) // version 1, the oldest
 	expectRedirect(t, res, body, "/cavehost/jualan-ada")
-	if _, page := visitor.get(link); page != versionOf(1) {
-		t.Fatalf("after restoring version 1, the link shows %q", page)
+	if page := ada.caveHostLivePage(); page != versionOf(1) {
+		t.Fatalf("after restoring version 1, the live page is %q", page)
 	}
 	if got := ada.caveHostEarlierPages("jualan-ada"); len(got) != 2 || slices.Contains(got, earlier[1]) {
 		t.Fatalf("after restoring, earlier pages = %v, want versions 3 and 2", got)
@@ -121,7 +130,6 @@ func TestOnlyTheOwnerCanRestoreACaveHostPageAndARefusedPageKeepsTheLiveOne(t *te
 	ada.putPageOnline("jualan-ada", versionOf(1))
 	ada.putPageOnline("jualan-ada", versionOf(2))
 	restore := ada.caveHostEarlierPages("jualan-ada")[0]
-	link := ada.caveHostLink("jualan-ada")
 
 	other := ada.second()
 	other.loginAsNewAdmin("Abah", "abah@example.com", "correct horse battery") // CaveHost is open to the Admin, who still does not own the page
@@ -134,7 +142,7 @@ func TestOnlyTheOwnerCanRestoreACaveHostPageAndARefusedPageKeepsTheLiveOne(t *te
 
 	res, body := ada.post("/cavehost/jualan-ada/page", url.Values{"html": {"  "}})
 	expectStatus(t, res, body, http.StatusUnprocessableEntity, "Paste your page")
-	if _, page := ada.second().get(link); page != versionOf(2) {
-		t.Fatalf("a refused page changed the link to %q", page)
+	if page := ada.caveHostLivePage(); page != versionOf(2) {
+		t.Fatalf("a refused page changed the live page to %q", page)
 	}
 }

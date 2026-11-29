@@ -242,7 +242,7 @@ func TestDeploymentsSleepWhenTheLastPeriodEndsWakeAtTheSameLinksAndAreDeletedAft
 	admin.ageAllCaveHostPeriods(2) // Bob's period ended 91 days ago; Ada's new one began 2 days ago
 	ada.deleteLapsed()
 	res, body := visitor.get(adaLink)
-	expectStatus(t, res, body, http.StatusOK, "<title>Jualan</title>")
+	expectStatus(t, res, body, http.StatusOK, `"theme": "corporate"`)
 	res, body = visitor.get(adaLink + "data.json")
 	expectStatus(t, res, body, http.StatusOK, `"Item"`)
 	res, body = visitor.get(bobLink)
