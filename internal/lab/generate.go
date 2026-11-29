@@ -72,15 +72,7 @@ type chosenColumn struct {
 // blocks and filter bar in theme (a Theme's key). Every one of the Dataset's columns is offered to the blocks by
 // its name. It needs only the columns, so a page costs the same whatever the Dataset's size.
 func Page(name, theme string, cfg *Config, columns []Column, dataURL string) ([]byte, error) {
-	money := map[string]bool{}
-	for _, col := range cfg.Money {
-		money[col] = true
-	}
-	chosen := map[string]chosenColumn{}
-	for _, col := range columns {
-		chosen[col.Name] = chosenColumn{Name: col.Name, Type: col.Type, Money: money[col.Name] && col.Type == Number}
-	}
-	settings, err := json.MarshalIndent(map[string]any{"theme": theme, "columns": chosen, "blocks": cfg.Blocks, "filters": cfg.FilterBar}, "    ", "  ")
+	settings, err := configJS(theme, cfg, columns)
 	if err != nil {
 		return nil, err
 	}

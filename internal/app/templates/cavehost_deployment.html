@@ -61,9 +61,7 @@
             {{- if and .Picked .Confirmed (not .Reset)}}
             <form method="post" action="/cavehost/{{$.Name}}/reset"><input type="hidden" name="sheet" value="{{.Name}}"><button class="btn btn-ghost" title="{{t $.Lang "cavehost.reset.hint"}}">{{t $.Lang "cavehost.reset"}}</button></form>
             {{- end}}
-            {{- if not .Picked}}
-            <form method="post" action="/cavehost/{{$.Name}}/pick"><input type="hidden" name="sheet" value="{{.Name}}"><button class="btn btn-ghost">{{t $.Lang "cavehost.pick"}}</button></form>
-            {{- end}}</li>
+            <form method="post" action="/cavehost/{{$.Name}}/{{if .Picked}}untick{{else}}tick{{end}}"><input type="hidden" name="sheet" value="{{.Name}}"><button class="btn btn-ghost"{{if .Picked}} title="{{t $.Lang "cavehost.untick.hint"}}"{{end}}>{{if .Picked}}{{t $.Lang "cavehost.untick"}}{{else}}{{t $.Lang "cavehost.tick"}}{{end}}</button></form></li>
           {{- end}}
         </ul>
       </section>

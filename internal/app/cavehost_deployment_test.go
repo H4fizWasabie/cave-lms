@@ -1,7 +1,6 @@
 package app_test
 
 import (
-	"encoding/json"
 	"net/http"
 	"net/url"
 	"strings"
@@ -23,16 +22,10 @@ func twoRowSheet(t *testing.T) []byte {
 	return testutil.Merge(t, file, "A2:A3", "B2:C2", "D2:D3")
 }
 
-// dataRowsOf is the rows of the Deployment's data.json.
+// dataRowsOf is the rows of the Deployment's data.json: its first section's.
 func (s *site) dataRowsOf(link string) []map[string]any {
 	s.t.Helper()
-	res, body := s.get(link + "data.json")
-	expectStatus(s.t, res, body, http.StatusOK, "")
-	var rows []map[string]any
-	if err := json.Unmarshal([]byte(body), &rows); err != nil {
-		s.t.Fatalf("data.json is not JSON: %v\n%s", err, body)
-	}
-	return rows
+	return s.rowsAt(link + "data.json")
 }
 
 func TestThePreviewListsCleanUpsChangeNotes(t *testing.T) {

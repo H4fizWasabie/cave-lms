@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ms">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{.Name}}</title>
+</head>
+<body>
+  <main>
+    <header class="dh"><div><h1>{{.Name}}</h1></div></header>
+    {{range $i, $s := .Sections}}
+    <section class="dsec" id="dsec-{{$i}}">
+      <h2 class="dsec-title">{{$s.Title}}</h2>
+      <header class="dh"><div><p data-role="count"></p></div><form class="df" data-role="filters" aria-label="{{$s.Title}}"></form></header>
+      <section class="dcards" data-role="cards"></section>
+      <section class="dgrid" data-role="charts"></section>
+    </section>
+    {{end}}
+  </main>
+  <style>
+    .dsec + .dsec { margin-top: 2.4rem; padding-top: 2rem; border-top: 1px solid var(--line, #e3e3dd) }
+    .dsec-title { font-size: 1.15rem; font-weight: 600; margin: 0 0 1rem }
+  </style>
+  <script src="charts.js"></script>
+  {{range $i, $s := .Sections}}
+  <script>
+    fetch({{$s.Data}})
+      .then(response => response.json())
+      .then(rows => drawDashboard({{$s.Config}}, rows, document.getElementById('dsec-{{$i}}')));
+  </script>
+  {{end}}
+</body>
+</html>

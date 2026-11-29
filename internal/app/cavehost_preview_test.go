@@ -15,6 +15,17 @@ const previewCSP = "default-src 'self'; script-src 'self' 'unsafe-inline'; style
 // caveHostView is the address the page's Preview iframe loads.
 func caveHostView(name string) string { return "/cavehost/" + name + "/view/" }
 
+// previewSection is where the Preview's first section reads its rows, read from the preview page itself.
+func previewSection(s *site, name string) string {
+	s.t.Helper()
+	_, body := s.get(caveHostView(name))
+	m := sectionRows.FindStringSubmatch(body)
+	if m == nil {
+		s.t.Fatalf("the Preview has no section address: %s", body)
+	}
+	return caveHostView(name) + "sections/" + m[1] + ".json"
+}
+
 // changeTheme picks the Theme called theme on the Deployment called name, at phone width if phone.
 func (s *site) changeTheme(name, theme string, phone bool) (*http.Response, string) {
 	s.t.Helper()
@@ -45,13 +56,13 @@ func TestTheCaveHostPagePreviewsTheBuiltPageAtDesktopWidthUntilThePhoneToggle(t 
 	// The iframe serves the page Cave built, in its Theme, with its chart script and its rows.
 	res, page := ada.get(caveHostView("jualan-ada"))
 	expectStatus(t, res, page, http.StatusOK, `"theme": "corporate"`)
-	expectAll(t, page, "charts.js", "data.json")
+	expectAll(t, page, "charts.js", `"sections/`)
 	if csp := res.Header.Get("Content-Security-Policy"); csp != previewCSP {
 		t.Errorf("the preview page's Content-Security-Policy is %q, want the preview's", csp)
 	}
 	res, script := ada.get(caveHostView("jualan-ada") + "charts.js")
 	expectStatus(t, res, script, http.StatusOK, "function drawDashboard")
-	res, data := ada.get(caveHostView("jualan-ada") + "data.json")
+	res, data := ada.get(previewSection(ada, "jualan-ada"))
 	expectStatus(t, res, data, http.StatusOK, `"Item": "Pen"`)
 }
 

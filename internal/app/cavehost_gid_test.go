@@ -49,11 +49,11 @@ func TestALinkWithTheGidOfASheetStartsWithThatSheetPicked(t *testing.T) {
 		t.Fatalf("Google was asked for %q, want the export and then the sheet list", got)
 	}
 
-	// Only Staff is picked, and it is the one whose Clean-up waits to be confirmed.
+	// Only Staff is shown, and it is the one whose Clean-up waits to be confirmed.
 	res, body = ada.get("/cavehost/jualan-ada")
 	expectStatus(t, res, body, http.StatusOK, "Check Staff before your page reads it")
-	if strings.Count(body, ">Build from this sheet<") != 2 {
-		t.Errorf("the page does not show only Staff picked: %s", body)
+	if strings.Count(body, ">Show on the page<") != 2 || strings.Count(body, ">Hide from the page<") != 1 {
+		t.Errorf("the page does not show only Staff shown: %s", body)
 	}
 	ada.confirmSheet("jualan-ada", nil)
 	if got := ada.second().dataRowsOf(ada.caveHostLink("jualan-ada")); len(got) != 1 || got[0]["Name"] != "Ali" {
@@ -73,7 +73,7 @@ func TestALinkWithoutAGidStartsWithTheFirstSheetPickedAndAsksGoogleForTheFileAlo
 	}
 	_, body = ada.get("/cavehost/jualan-ada")
 	if !strings.Contains(body, "Check Sales before your page reads it") {
-		t.Errorf("the first sheet did not start picked: %s", body)
+		t.Errorf("the first sheet did not start shown: %s", body)
 	}
 }
 
@@ -93,8 +93,8 @@ func TestWhenCaveCannotMatchTheGidTheFirstSheetStartsPicked(t *testing.T) {
 			res, body := ada.linkSheet(gidLink(c.gid), "jualan-ada")
 			expectRedirect(t, res, body, "/cavehost/jualan-ada")
 			_, body = ada.get("/cavehost/jualan-ada")
-			if !strings.Contains(body, "Check Sales before your page reads it") || strings.Count(body, ">Build from this sheet<") != 2 {
-				t.Errorf("the first sheet did not start picked: %s", body)
+			if !strings.Contains(body, "Check Sales before your page reads it") || strings.Count(body, ">Show on the page<") != 2 {
+				t.Errorf("the first sheet did not start shown: %s", body)
 			}
 		})
 	}
@@ -110,7 +110,7 @@ func TestWhenGoogleFailsToAnswerTheSheetListTheFirstSheetStartsPicked(t *testing
 	expectRedirect(t, res, body, "/cavehost/jualan-ada")
 	_, body = ada.get("/cavehost/jualan-ada")
 	if !strings.Contains(body, "Check Sales before your page reads it") {
-		t.Errorf("the first sheet did not start picked: %s", body)
+		t.Errorf("the first sheet did not start shown: %s", body)
 	}
 }
 
@@ -127,7 +127,7 @@ func TestASheetNameWithEscapedCharactersInTheListStillMatches(t *testing.T) {
 	res, body := ada.linkSheet(gidLink("77"), "jualan-ada")
 	expectRedirect(t, res, body, "/cavehost/jualan-ada")
 	_, body = ada.get("/cavehost/jualan-ada")
-	if strings.Count(body, ">Build from this sheet<") != 1 || !strings.Contains(body, "Ink") {
-		t.Errorf("the sheet %q did not start picked: %s", name, body)
+	if strings.Count(body, ">Show on the page<") != 1 || !strings.Contains(body, "Ink") {
+		t.Errorf("the sheet %q did not start shown: %s", name, body)
 	}
 }

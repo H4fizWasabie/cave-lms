@@ -401,7 +401,7 @@ _Avoid_: Meta prompt, profile, system prompt, Prompt set
 ### CaveHost
 
 **CaveHost**:
-The premium area where Cave builds a Learner's dashboard from one sheet of a Google Spreadsheet they share by link, draws it in a Theme and puts it online, so editing the Spreadsheet updates it. The Learner brings no page of their own and copies no prompt into a chatbot. Separate from the Lab: it needs a CaveHost Plan, not a Plan, and a Lab Dashboard never reads a Spreadsheet. Nothing to do with a Live Course.
+The premium area where Cave builds a Learner's page from the sheets of a Google Spreadsheet they share by link, in one of the five Themes, and puts it online, so editing the Spreadsheet updates it. The page is a section per sheet the Learner shows, each under the sheet's own name, with the page's Theme. The Learner brings no page of their own and copies no prompt into a chatbot. Separate from the Lab: it needs a CaveHost Plan, not a Plan, and a Lab Dashboard never reads a Spreadsheet. Nothing to do with a Live Course.
 _Malay_: CaveHost (kept in English)
 _Avoid_: Live Data, Lab, live course, hosting plan
 
@@ -411,12 +411,12 @@ _Malay_: Pelan CaveHost
 _Avoid_: Plan (which means the Lab), premium plan, subscription
 
 **Spreadsheet**:
-A Learner's Google Sheets file, shared as "anyone with the link can view", linked to one CaveHost Deployment. The Learner picks the one sheet Cave builds from, at first the sheet in the pasted link; anyone with the Deployment's link can see that sheet's rows. Its columns are set when the Learner confirms its first Clean-up, and picking another sheet means a new Clean-up.
+A Learner's Google Sheets file, shared as "anyone with the link can view", linked to one CaveHost Deployment. The Learner shows the sheets Cave builds from, at first the sheet in the pasted link; anyone with the Deployment's link can see the rows of the sheets shown, each as its own section. A sheet's columns are set when the Learner confirms its first Clean-up, so hiding a sheet and showing it again means a new Clean-up.
 _Malay_: Hamparan
 _Avoid_: Workbook (an Excel file in the Lab), Google Sheet, data source, tab
 
 **Sync**:
-Cave fetching a Spreadsheet again, every hour or when the Learner presses Sync now, and cleaning the picked sheet with the recipe its first Clean-up set. Each Sync replaces the sheet's rows; Cave keeps only the last good one. A Sync that fails for a sheet (the Spreadsheet made private, a column renamed or gone, a column mostly emptied, too big) leaves its last good rows online; the Learner is emailed once until a Sync works again, and sees the reason on the CaveHost page. **Reset columns** on a sheet, for one the Learner restructured on purpose, keeps its last good rows online and makes the Learner confirm a new Clean-up preview in place of Syncing it.
+Cave fetching a Spreadsheet again, every hour or when the Learner presses Sync now, and cleaning each shown sheet with the recipe its first Clean-up set. Each Sync replaces a sheet's rows, section by section; Cave keeps only the last good one. A Sync that fails for a sheet (the Spreadsheet made private, a column renamed or gone, a column mostly emptied, too big) leaves its last good rows online; the Learner is emailed once until a Sync works again, and sees the reason on the CaveHost page. **Reset columns** on a sheet, for one the Learner restructured on purpose, keeps its last good rows online and makes the Learner confirm a new Clean-up preview in place of Syncing it.
 _Malay_: Penyegerakan
 _Avoid_: Refresh, import, upload, Part
 
