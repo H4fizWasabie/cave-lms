@@ -1673,6 +1673,7 @@ a.msg-quote:hover { background: color-mix(in srgb, var(--brand-gold) 20%, transp
 .folder-dash-name a { text-decoration: none; }
 .folder-dash-name a:hover { text-decoration: underline; text-decoration-color: var(--brand-gold); text-underline-offset: 0.2em; }
 .folder-live { display: inline-flex; align-items: center; gap: var(--space-1); font-weight: 600; font-size: var(--fs-ui); }
+button.folder-live { background: none; border: 0; padding: 0; color: inherit; font-family: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: .2em; }
 .folder-dash-head .muted { font-size: var(--fs-meta); }
 .folder-pages { list-style: none; margin: 0; padding: 0; }
 .folder-pages li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); padding: var(--space-2) 0; border-top: 1px solid var(--line); }
