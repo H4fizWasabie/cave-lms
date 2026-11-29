@@ -40,9 +40,9 @@ func oprPromptText(lang string, d oprDetails, style oprStyle) string {
 			fmt.Fprintf(&b, "- %s: %s\n", label, value)
 		}
 	}
-	fmt.Fprintf(&b, "Create ONE finished, high-resolution A4 portrait infographic image in %s. This is an official ONE-PAGE REPORT (OPR), not a text draft and not a blank template.\n\n", w.Language)
+	fmt.Fprintf(&b, "Create ONE finished, high-resolution A4 infographic image in %s, in the orientation the selected OPR style states (portrait if it states none). This is an official ONE-PAGE REPORT (OPR), not a text draft and not a blank template.\n\n", w.Language)
 	b.WriteString("SOURCE RULE:\n" +
-		"Read the attached reference (a PDF, a text file or a picture) carefully and use ONLY it and the locked details below. Use the locked details exactly as written. " +
+		"Read the attached reference (a PDF, a text file or a picture) carefully and use ONLY it, any attached activity photos and the locked details below. Use the locked details exactly as written. " +
 		"Do not invent, infer, embellish or insert placeholders. If a requested fact is absent from the reference, omit that point or use a neutral heading without a claim.\n\n")
 	b.WriteString("LOCKED DETAILS (use exactly as written):\n")
 	line("Main title", "ONE-PAGE REPORT (OPR)")
@@ -58,16 +58,21 @@ func oprPromptText(lang string, d oprDetails, style oprStyle) string {
 	b.WriteString("SELECTED OPR STYLE: " + style.Name + "\n" + style.Text + "\n\n")
 	b.WriteString("CONTENT REQUIREMENTS:\n" +
 		"1. Header with the institution name and the exact programme title.\n" +
-		"2. Section 1, \"" + w.DetailsTitle + "\": a tidy two-column table containing ALL the locked details above.\n" +
+		"2. Section 1, \"" + w.DetailsTitle + "\": ALL the locked details above must appear under this heading, laid out as the selected OPR style says; if it says nothing about this, use a tidy two-column table.\n" +
 		"3. Extract and organise only content supported by the attached reference, according to the selected OPR style.\n" +
 		"4. Use short headings and concise explanations. Do not present national statistics or general policy claims as the achievement of this programme.\n" +
 		"5. Footer: \"" + w.PreparedBy + ": " + d.Reporter + "\" and \"" + w.Source + ": " + d.Reference + "\".\n\n")
 	if d.UseLogo {
 		b.WriteString("SCHOOL LOGO:\nPlace the attached school logo in the header, beside the institution name. Do not redraw or alter it.\n\n")
 	}
+	b.WriteString("ACTIVITY PHOTOS:\n" +
+		"Use only the attached activity photos, and place them as the selected OPR style says. You may crop or resize them, but never change what they show. " +
+		"Never generate or invent people, faces, students or event scenes. If no activity photos are attached, leave the photo areas out entirely: no placeholders and no stock-looking art.\n\n")
 	b.WriteString("VISUAL DIRECTION:\n")
 	if d.Colour != "" {
-		b.WriteString("Main colour: " + d.Colour + ". ")
+		b.WriteString("Main colour: " + d.Colour + ". It overrides any colours in the selected OPR style. ")
+	} else {
+		b.WriteString("Use the colour scheme of the selected OPR style; if it names none, use a professional palette. ")
 	}
 	fmt.Fprintf(&b, "Use excellent information hierarchy, sharp legible %s text, clear section headers, restrained icons, clean tables and generous white space. "+
 		"The layout must look ready for official circulation. Ensure every heading and all locked details are spelled exactly as supplied.\n", w.Language)
