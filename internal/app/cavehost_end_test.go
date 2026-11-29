@@ -23,8 +23,8 @@ func TestALearnerDeletesACaveHostDeploymentAfterConfirmingAndItsNameIsNeverGiven
 	ada, _ := caveHostLearner(t, salesSheet(t))
 	link := onlineSales(t, ada, "jualan-ada")
 	onlineSales(t, ada, "jualan-bob")
-	if files := storedFiles(ada); len(files) != 4 {
-		t.Fatalf("the store holds %v before the delete, want two files for each of two Deployments", files)
+	if files := storedFiles(ada); len(files) != 2 {
+		t.Fatalf("the store holds %v before the delete, want one file of rows for each of two Deployments", files)
 	}
 	_, body := ada.get("/cavehost/jualan-ada")
 	if !strings.Contains(body, `href="/cavehost/jualan-ada/delete"`) {
@@ -57,8 +57,8 @@ func TestALearnerDeletesACaveHostDeploymentAfterConfirmingAndItsNameIsNeverGiven
 	if _, body = ada.get("/cavehost"); strings.Contains(body, "jualan-ada") || !strings.Contains(body, "jualan-bob") {
 		t.Errorf("the CaveHost page after the delete lists the wrong Deployments: %s", body)
 	}
-	if files := storedFiles(ada); len(files) != 2 {
-		t.Errorf("the store holds %v after the delete, want only the other Deployment's two files", files)
+	if files := storedFiles(ada); len(files) != 1 {
+		t.Errorf("the store holds %v after the delete, want only the other Deployment's rows", files)
 	}
 	// Its name is never given to another Deployment, not by CaveHost and not by the Lab.
 	res, body = ada.linkSheet(sheetLink, "jualan-ada")
@@ -206,7 +206,7 @@ func TestTheDeleteOfACaveHostDeploymentReadsInMalay(t *testing.T) {
 	res, body := ada.getAsking("/cavehost/jualan-ada", "ms")
 	expectStatus(t, res, body, http.StatusOK, "Padam Deployment")
 	res, body = ada.getAsking("/cavehost/jualan-ada/delete", "ms")
-	expectStatus(t, res, body, http.StatusOK, "Padam jualan-ada? Datanya dan setiap halaman")
+	expectStatus(t, res, body, http.StatusOK, "Padam jualan-ada? Datanya dan halamannya")
 }
 
 // deleteLapsed runs the daily prune, which deletes the Deployments of Learners whose CaveHost Plan ended 90 days ago.
@@ -233,22 +233,22 @@ func TestDeploymentsSleepWhenTheLastPeriodEndsWakeAtTheSameLinksAndAreDeletedAft
 		res, body := visitor.get(link)
 		expectStatus(t, res, body, http.StatusOK, "This CaveHost page is asleep")
 	}
-	if files := storedFiles(ada); len(files) != 4 {
-		t.Fatalf("the store holds %v 89 days after the end, want all four files", files)
+	if files := storedFiles(ada); len(files) != 2 {
+		t.Fatalf("the store holds %v 89 days after the end, want both Deployments' rows", files)
 	}
 
-	// A new period wakes Ada's Deployment at the same link, with its data and page, and keeps it past the 90 days.
+	// A new period wakes Ada's Deployment at the same link, with its data, and keeps it past the 90 days.
 	admin.assignCaveHost("ada@example.com", 30)
 	admin.ageAllCaveHostPeriods(2) // Bob's period ended 91 days ago; Ada's new one began 2 days ago
 	ada.deleteLapsed()
 	res, body := visitor.get(adaLink)
-	expectStatus(t, res, body, http.StatusOK, "<title>Jualan</title>")
+	expectStatus(t, res, body, http.StatusOK, `"theme": "corporate"`)
 	res, body = visitor.get(adaLink + "data.json")
 	expectStatus(t, res, body, http.StatusOK, `"Item"`)
 	res, body = visitor.get(bobLink)
 	expectStatus(t, res, body, http.StatusNotFound, "")
-	if files := storedFiles(ada); len(files) != 2 {
-		t.Fatalf("the store holds %v after Bob's Deployment was deleted, want Ada's two files", files)
+	if files := storedFiles(ada); len(files) != 1 {
+		t.Fatalf("the store holds %v after Bob's Deployment was deleted, want Ada's rows", files)
 	}
 
 	// Bob's name is never given to another Deployment, even once the Deployment is gone.

@@ -38,7 +38,7 @@ func threeGids() string {
 	return sheetListPage("1AbC-dEf_123", gidSheet{"Sales", "0"}, gidSheet{"Staff", "1234567"}, gidSheet{"Cost Q1", "99"})
 }
 
-func TestALinkWithTheGidOfASheetStartsWithThatSheetTicked(t *testing.T) {
+func TestALinkWithTheGidOfASheetStartsWithThatSheetPicked(t *testing.T) {
 	t.Parallel()
 	ada, google := caveHostLearner(t, threeSheets(t))
 	google.page = threeGids()
@@ -49,24 +49,19 @@ func TestALinkWithTheGidOfASheetStartsWithThatSheetTicked(t *testing.T) {
 		t.Fatalf("Google was asked for %q, want the export and then the sheet list", got)
 	}
 
-	// Only Staff is ticked, and it is the one whose Clean-up waits to be confirmed.
+	// Only Staff is picked, and it is the one whose Clean-up waits to be confirmed.
 	res, body = ada.get("/cavehost/jualan-ada")
 	expectStatus(t, res, body, http.StatusOK, "Check Staff before your page reads it")
-	if strings.Count(body, ">Untick<") != 1 || strings.Count(body, ">Tick<") != 2 {
-		t.Errorf("the page does not show only Staff ticked: %s", body)
+	if strings.Count(body, ">Build from this sheet<") != 2 {
+		t.Errorf("the page does not show only Staff picked: %s", body)
 	}
 	ada.confirmSheet("jualan-ada", nil)
-	visitor := ada.second()
-	link := ada.caveHostLink("jualan-ada")
-	if got := visitor.sheetJSON(link, "Staff"); got != http.StatusOK {
-		t.Errorf("sheets/Staff.json = %d, want 200", got)
-	}
-	if got := visitor.sheetJSON(link, "Sales"); got != http.StatusNotFound {
-		t.Errorf("sheets/Sales.json = %d, want 404: the first sheet did not start ticked", got)
+	if got := ada.second().dataRowsOf(ada.caveHostLink("jualan-ada")); len(got) != 1 || got[0]["Name"] != "Ali" {
+		t.Errorf("data.json = %v, want the Staff rows: the sheet in the link was not picked", got)
 	}
 }
 
-func TestALinkWithoutAGidStartsWithTheFirstSheetTickedAndAsksGoogleForTheFileAlone(t *testing.T) {
+func TestALinkWithoutAGidStartsWithTheFirstSheetPickedAndAsksGoogleForTheFileAlone(t *testing.T) {
 	t.Parallel()
 	ada, google := caveHostLearner(t, threeSheets(t))
 	google.page = threeGids()
@@ -78,11 +73,11 @@ func TestALinkWithoutAGidStartsWithTheFirstSheetTickedAndAsksGoogleForTheFileAlo
 	}
 	_, body = ada.get("/cavehost/jualan-ada")
 	if !strings.Contains(body, "Check Sales before your page reads it") {
-		t.Errorf("the first sheet did not start ticked: %s", body)
+		t.Errorf("the first sheet did not start picked: %s", body)
 	}
 }
 
-func TestWhenCaveCannotMatchTheGidTheFirstSheetStartsTicked(t *testing.T) {
+func TestWhenCaveCannotMatchTheGidTheFirstSheetStartsPicked(t *testing.T) {
 	t.Parallel()
 	for _, c := range []struct{ name, gid, page string }{
 		{"the gid is not in the list", "424242", threeGids()},
@@ -98,14 +93,14 @@ func TestWhenCaveCannotMatchTheGidTheFirstSheetStartsTicked(t *testing.T) {
 			res, body := ada.linkSheet(gidLink(c.gid), "jualan-ada")
 			expectRedirect(t, res, body, "/cavehost/jualan-ada")
 			_, body = ada.get("/cavehost/jualan-ada")
-			if !strings.Contains(body, "Check Sales before your page reads it") || strings.Count(body, ">Untick<") != 1 {
-				t.Errorf("the first sheet did not start ticked: %s", body)
+			if !strings.Contains(body, "Check Sales before your page reads it") || strings.Count(body, ">Build from this sheet<") != 2 {
+				t.Errorf("the first sheet did not start picked: %s", body)
 			}
 		})
 	}
 }
 
-func TestWhenGoogleFailsToAnswerTheSheetListTheFirstSheetStartsTicked(t *testing.T) {
+func TestWhenGoogleFailsToAnswerTheSheetListTheFirstSheetStartsPicked(t *testing.T) {
 	t.Parallel()
 	ada, google := caveHostLearner(t, threeSheets(t))
 	google.page = threeGids()
@@ -115,7 +110,7 @@ func TestWhenGoogleFailsToAnswerTheSheetListTheFirstSheetStartsTicked(t *testing
 	expectRedirect(t, res, body, "/cavehost/jualan-ada")
 	_, body = ada.get("/cavehost/jualan-ada")
 	if !strings.Contains(body, "Check Sales before your page reads it") {
-		t.Errorf("the first sheet did not start ticked: %s", body)
+		t.Errorf("the first sheet did not start picked: %s", body)
 	}
 }
 
@@ -132,7 +127,7 @@ func TestASheetNameWithEscapedCharactersInTheListStillMatches(t *testing.T) {
 	res, body := ada.linkSheet(gidLink("77"), "jualan-ada")
 	expectRedirect(t, res, body, "/cavehost/jualan-ada")
 	_, body = ada.get("/cavehost/jualan-ada")
-	if strings.Count(body, ">Untick<") != 1 || !strings.Contains(body, "Ink") {
-		t.Errorf("the sheet %q did not start ticked: %s", name, body)
+	if strings.Count(body, ">Build from this sheet<") != 1 || !strings.Contains(body, "Ink") {
+		t.Errorf("the sheet %q did not start picked: %s", name, body)
 	}
 }

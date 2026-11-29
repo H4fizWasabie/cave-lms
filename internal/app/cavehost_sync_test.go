@@ -58,7 +58,6 @@ func onlineSales(t *testing.T, ada *site, name string) string {
 	res, body := ada.linkSheet(sheetLink, name)
 	expectRedirect(t, res, body, "/cavehost/"+name)
 	ada.confirmSheet(name, nil)
-	ada.putPageOnline(name, "<!doctype html><title>Jualan</title>")
 	return ada.caveHostLink(name)
 }
 
@@ -89,9 +88,9 @@ func TestSyncNowReplacesTheRowsFromTheEditedSpreadsheetAndTheCaveHostPageShowsTh
 	if strings.Contains(body, "No Sync yet") {
 		t.Errorf("the page still says no Sync yet: %s", body)
 	}
-	// The rows the Sync replaced are not kept: the store holds the page and the one set of rows.
-	if files, _ := filepath.Glob(filepath.Join(ada.storageDir, "cavehost-*")); len(files) != 2 {
-		t.Errorf("the store holds %v after a Sync, want the page and one set of rows", files)
+	// The rows the Sync replaced are not kept: the store holds the one set of rows.
+	if files, _ := filepath.Glob(filepath.Join(ada.storageDir, "cavehost-*")); len(files) != 1 {
+		t.Errorf("the store holds %v after a Sync, want one set of rows", files)
 	}
 }
 
@@ -123,7 +122,6 @@ func TestTheHourlySyncReadsEachAwakeDeploymentOldestSyncFirstAndLeavesASleepingO
 		ada.confirmSheet(d.name, nil)
 	}
 	linkA := ada.caveHostLink("jualan-a")
-	ada.putPageOnline("jualan-a", "<!doctype html>")
 	// A has been Synced; B never has, so the hourly Sync starts with B.
 	res, body := ada.syncNow("jualan-a")
 	expectRedirect(t, res, body, "/cavehost/jualan-a")

@@ -1801,9 +1801,9 @@ var catalog = map[string]entry{
 	"my-folder.pages":          {en: "Dashboard pages", ms: "Halaman Dashboard"},
 	"my-folder.cavehost":       {en: "CaveHost", ms: "CaveHost"},
 	"my-folder.manage":         {en: "Manage", ms: "Urus"},
-	"my-folder.no-page":        {en: "No page yet", ms: "Belum ada halaman"},
 	"my-folder.manage-named":   {en: "Manage %s", ms: "Urus %s"},
 	"my-folder.page-current":   {en: "Current page", ms: "Halaman semasa"},
+	"my-folder.not-built":      {en: "Not built yet", ms: "Belum dibina"},
 	"my-folder.page-earlier":   {en: "Earlier page", ms: "Halaman terdahulu"},
 	"my-folder.copy-named":     {en: "Copy link to %s", ms: "Salin pautan %s"},
 	"my-folder.open-named":     {en: "Open %s", ms: "Buka %s"},
@@ -2339,9 +2339,9 @@ var catalog = map[string]entry{
 	// CaveHost Plan and access
 	"nav.cavehost":                    {en: "CaveHost", ms: "CaveHost"},
 	"cavehost.title":                  {en: "CaveHost", ms: "CaveHost"},
-	"cavehost.open":                   {en: "CaveHost is open to you. Put your own HTML page online with its data kept in a Google Spreadsheet.", ms: "CaveHost dibuka untuk anda. Letakkan halaman HTML anda sendiri dalam talian dengan datanya disimpan dalam Hamparan Google."},
+	"cavehost.open":                   {en: "CaveHost is open to you. Cave builds a dashboard from one sheet of your Google Spreadsheet, draws it in a Theme and puts it online.", ms: "CaveHost dibuka untuk anda. Cave membina dashboard daripada satu helaian Hamparan Google anda, melukisnya dalam Tema dan meletakkannya dalam talian."},
 	"cavehost.locked.title":           {en: "CaveHost comes with the Pro Plan", ms: "CaveHost disertakan dengan Pelan Pro"},
-	"cavehost.locked":                 {en: "CaveHost puts your own HTML page online with its data kept in a Google Spreadsheet. Get the Pro Plan to open it.", ms: "CaveHost meletakkan halaman HTML anda sendiri dalam talian dengan datanya disimpan dalam Hamparan Google. Dapatkan Pelan Pro untuk membukanya."},
+	"cavehost.locked":                 {en: "CaveHost builds a dashboard from one sheet of your Google Spreadsheet, draws it in a Theme and puts it online. Get the Pro Plan to open it.", ms: "CaveHost membina dashboard daripada satu helaian Hamparan Google anda, melukisnya dalam Tema dan meletakkannya dalam talian. Dapatkan Pelan Pro untuk membukanya."},
 	"cavehost.locked.buy":             {en: "Get the Pro Plan", ms: "Dapatkan Pelan Pro"},
 	"cavehost.periods.heading":        {en: "CaveHost Plan periods", ms: "Tempoh Pelan CaveHost"},
 	"cavehost.periods.none":           {en: "No CaveHost Plan periods yet.", ms: "Belum ada Tempoh Pelan CaveHost."},
@@ -2359,8 +2359,8 @@ var catalog = map[string]entry{
 	"cavehost.list":         {en: "Your CaveHost Deployments", ms: "Deployment CaveHost anda"},
 	"cavehost.link.heading": {en: "Link a Spreadsheet", ms: "Pautkan Hamparan"},
 	"cavehost.link.body": {
-		en: "Paste the link of a Google Spreadsheet shared as \"anyone with the link can view\", and pick a name for your page. Cave lists every sheet of the Spreadsheet and ticks the sheet in your link, or the first one if the link has none; you check how a sheet reads before anything goes online.",
-		ms: "Tampal pautan Hamparan Google yang dikongsi sebagai \"sesiapa yang mempunyai pautan boleh melihat\", dan pilih nama untuk halaman anda. Cave menyenaraikan setiap helaian Hamparan dan menandakan helaian dalam pautan anda, atau yang pertama jika pautan tiada helaian; anda semak cara sesuatu helaian dibaca sebelum apa-apa diletakkan dalam talian.",
+		en: "Paste the link of a Google Spreadsheet shared as \"anyone with the link can view\", and pick a name for your page. Cave lists every sheet of the Spreadsheet and builds your page from the sheet in your link, or the first one if the link has none; you check how the sheet reads before anything goes online.",
+		ms: "Tampal pautan Hamparan Google yang dikongsi sebagai \"sesiapa yang mempunyai pautan boleh melihat\", dan pilih nama untuk halaman anda. Cave menyenaraikan setiap helaian Hamparan dan membina halaman anda daripada helaian dalam pautan anda, atau yang pertama jika pautan tiada helaian; anda semak cara helaian itu dibaca sebelum apa-apa diletakkan dalam talian.",
 	},
 	"cavehost.link.label": {en: "Spreadsheet link", ms: "Pautan Hamparan"},
 	"cavehost.link.go":    {en: "Link Spreadsheet", ms: "Pautkan Hamparan"},
@@ -2399,24 +2399,24 @@ var catalog = map[string]entry{
 		en: "Cave finds the row with your column names. If the preview shows the wrong one, type its row number and press Read again.",
 		ms: "Cave mencari baris yang mengandungi nama lajur anda. Jika pratonton menunjukkan baris yang salah, taip nombor barisnya dan tekan Baca semula.",
 	},
-	"cavehost.page-hint":    {en: "One page of at most 5 MB.", ms: "Satu halaman, paling besar 5 MB."},
-	"cavehost.online":       {en: "Your link", ms: "Pautan anda"},
-	"cavehost.page.heading": {en: "Put your page online", ms: "Letakkan halaman anda dalam talian"},
-	"cavehost.page.body": {
-		en: "Paste the HTML your AI chatbot wrote, or pick the .html file. It goes online at the link above, and reads the rows of the ticked sheet you confirmed first with ./data.json and of each ticked sheet with ./sheets/<sheet name>.json.",
-		ms: "Tampal HTML yang ditulis oleh chatbot AI anda, atau pilih fail .html. Ia diletakkan dalam talian di pautan di atas, dan membaca baris helaian ditandakan yang anda sahkan dahulu dengan ./data.json dan baris setiap helaian yang ditandakan dengan ./sheets/<nama helaian>.json.",
+	"cavehost.online":             {en: "Your link", ms: "Pautan anda"},
+	"cavehost.page-preview":       {en: "Preview", ms: "Pratonton"},
+	"cavehost.page-preview-title": {en: "Preview of your page", ms: "Pratonton halaman anda"},
+	"cavehost.page-preview-note": {
+		en: "This is what people with your link see. Change the Theme and the link shows it straight away.",
+		ms: "Inilah yang dilihat oleh orang yang mempunyai pautan anda. Tukar Tema dan pautan itu menunjukkannya serta-merta.",
 	},
 	"cavehost.sheets.heading": {en: "Sheets", ms: "Helaian"},
 	"cavehost.sheets.body": {
-		en: "Tick the sheets your page may read. Anyone with your link can see every ticked sheet, so leave salaries and personal data unticked. A sheet you add to the Spreadsheet later is listed here, unticked, after the next Sync.",
-		ms: "Tandakan helaian yang boleh dibaca oleh halaman anda. Sesiapa yang mempunyai pautan anda boleh melihat setiap helaian yang ditandakan, jadi biarkan gaji dan data peribadi tidak ditandakan. Helaian yang anda tambah ke Hamparan kemudian disenaraikan di sini, tidak ditandakan, selepas Penyegerakan seterusnya.",
+		en: "Cave builds your page from the one sheet you pick, in a Theme. Anyone with your link can see that sheet's rows, so keep salaries and personal data in other sheets. A sheet you add to the Spreadsheet later is listed here after the next Sync.",
+		ms: "Cave membina halaman anda daripada satu helaian yang anda pilih, dalam Tema. Sesiapa yang mempunyai pautan anda boleh melihat baris helaian itu, jadi simpan gaji dan data peribadi dalam helaian lain. Helaian yang anda tambah ke Hamparan kemudian disenaraikan di sini selepas Penyegerakan seterusnya.",
 	},
 	"cavehost.sheet.sync-failed": {
 		en: "Last Sync of %s failed, see Sync below. Your page keeps its last rows.",
 		ms: "Penyegerakan terakhir %s gagal, lihat Penyegerakan di bawah. Halaman anda mengekalkan baris terakhirnya.",
 	},
-	"cavehost.sheet.waiting":  {en: "Ticked. Check how Cave reads it above and confirm it.", ms: "Ditandakan. Semak cara Cave membacanya di atas dan sahkan."},
-	"cavehost.sheet.unticked": {en: "Not ticked. Your page cannot read it.", ms: "Tidak ditandakan. Halaman anda tidak dapat membacanya."},
+	"cavehost.sheet.waiting":  {en: "Picked. Check how Cave reads it above and confirm it.", ms: "Dipilih. Semak cara Cave membacanya di atas dan sahkan."},
+	"cavehost.sheet.unpicked": {en: "Your page is not built from this sheet.", ms: "Halaman anda tidak dibina daripada helaian ini."},
 	"cavehost.sheet.reset": {
 		en: "Columns reset. Your page keeps its last rows until you confirm how Cave reads the sheet above.",
 		ms: "Lajur ditetapkan semula. Halaman anda mengekalkan baris terakhirnya sehingga anda mengesahkan cara Cave membaca helaian di atas.",
@@ -2426,77 +2426,27 @@ var catalog = map[string]entry{
 		en: "Use this after you restructure the sheet on purpose. You get a new preview at once to confirm. Until you do, your page keeps the last good rows and Sync skips this sheet.",
 		ms: "Gunakan ini selepas anda menyusun semula helaian dengan sengaja. Anda mendapat pratonton baharu serta-merta untuk disahkan. Sehingga anda mengesahkannya, halaman anda mengekalkan baris baik terakhir dan Penyegerakan melangkau helaian ini.",
 	},
-	"cavehost.tick":   {en: "Tick", ms: "Tandakan"},
-	"cavehost.untick": {en: "Untick", ms: "Nyahtanda"},
-	"cavehost.untick.hint": {
-		en: "Unticking takes this sheet offline at once and drops its Clean-up choices, so ticking it again asks you to confirm it again.",
-		ms: "Menyahtanda menurunkan helaian ini daripada talian serta-merta dan membuang pilihan Pembersihannya, jadi menandakannya semula meminta anda mengesahkannya sekali lagi.",
-	},
-	"cavehost.chatbot.label": {en: "Prompt for your AI chatbot", ms: "Gesaan untuk chatbot AI anda"},
-	"cavehost.chatbot.copy":  {en: "Copy", ms: "Salin"},
-	"cavehost.chatbot.note": {
-		en: "You don't need to give your chatbot your Spreadsheet. This prompt is enough, and your rows stay in CAVELMS.",
-		ms: "Anda tidak perlu memberi Hamparan anda kepada chatbot anda. Gesaan ini sudah cukup, dan baris anda kekal dalam CAVELMS.",
-	},
-	"cavehost.chatbot.open": {
-		en: "Write one HTML file for a dashboard. The file must not contain any of my data: no rows, names or numbers typed into it. It loads its data when it opens, from JSON files next to it.",
-		ms: "Tulis satu fail HTML untuk papan pemuka. Fail itu tidak boleh mengandungi sebarang data saya: tiada baris, nama atau nombor ditaip di dalamnya. Ia memuatkan datanya apabila dibuka, daripada fail JSON di sebelahnya.",
-	},
-	"cavehost.chatbot.files":       {en: "The data files, with the columns each has and the type of each column:", ms: "Fail data, dengan lajur setiap fail dan jenis setiap lajur:"},
-	"cavehost.chatbot.data":        {en: "- ./data.json has the same rows as my sheet %q.", ms: "- ./data.json mempunyai baris yang sama dengan helaian saya %q."},
-	"cavehost.chatbot.sheet":       {en: "- %s: %s", ms: "- %s: %s"},
-	"cavehost.chatbot.type.text":   {en: "text", ms: "teks"},
-	"cavehost.chatbot.type.number": {en: "number", ms: "nombor"},
-	"cavehost.chatbot.type.date":   {en: "date, YYYY-MM-DD", ms: "tarikh, YYYY-MM-DD"},
-	"cavehost.chatbot.shape": {
-		en: "Each file is a JSON list of rows: one object per row, with the column names as keys. Every row also has a %q key, the date of those rows as YYYY-MM-DD. A number is a JSON number, a date is text as YYYY-MM-DD, and an empty cell is null. CAVELMS already serves these JSON files next to my page; I only upload the HTML, so do not tell me to upload them.",
-		ms: "Setiap fail ialah senarai JSON baris: satu objek bagi setiap baris, dengan nama lajur sebagai kunci. Setiap baris juga mempunyai kunci %q, tarikh baris itu sebagai YYYY-MM-DD. Nombor ialah nombor JSON, tarikh ialah teks sebagai YYYY-MM-DD, dan sel kosong ialah null. CAVELMS sudah menyediakan fail JSON ini di sebelah halaman saya; saya hanya memuat naik HTML, jadi jangan suruh saya memuat naiknya.",
-	},
-	"cavehost.chatbot.rules": {
-		en: "Rules. My page is sandboxed, and the browser blocks anything else:\n" +
-			"- Load the data with fetch() from the relative addresses above only, such as fetch(\"./data.json\"). Do not fetch anything else from the internet.\n" +
-			"- Load scripts, styles and fonts only from these CDNs: %s. Fonts may also come from fonts.googleapis.com and fonts.gstatic.com. For example, load Chart.js from cdn.jsdelivr.net. Inline <script> and <style> are fine, and images may be data: or https.\n" +
-			"- No forms that send anywhere, no logins, no <base> tag, and no localStorage or cookies.\n" +
-			"- When a file is empty or missing, show \"No data yet\" in place of what it would show.\n" +
-			"- The data changes every hour (Sync), so read it each time the page opens and never copy it into the page.\n" +
-			"- Put everything in one HTML file under 5 MB.\n" +
-			"- Reply with the whole HTML in one code block in your answer, not as a file to download.",
-		ms: "Peraturan. Halaman saya berada dalam kotak pasir, dan pelayar menyekat yang lain:\n" +
-			"- Muatkan data dengan fetch() daripada alamat relatif di atas sahaja, seperti fetch(\"./data.json\"). Jangan ambil apa-apa lagi daripada internet.\n" +
-			"- Muatkan skrip, gaya dan fon hanya daripada CDN ini: %s. Fon juga boleh datang daripada fonts.googleapis.com dan fonts.gstatic.com. Contohnya, muatkan Chart.js daripada cdn.jsdelivr.net. <script> dan <style> sebaris dibenarkan, dan imej boleh berupa data: atau https.\n" +
-			"- Tiada borang yang menghantar ke mana-mana, tiada log masuk, tiada tag <base>, dan tiada localStorage atau kuki.\n" +
-			"- Apabila sesuatu fail kosong atau tiada, paparkan \"Belum ada data\" di tempat apa yang sepatutnya dipaparkan.\n" +
-			"- Data berubah setiap jam (Penyegerakan), jadi baca ia setiap kali halaman dibuka dan jangan salin ke dalam halaman.\n" +
-			"- Letakkan semuanya dalam satu fail HTML kurang daripada 5 MB.\n" +
-			"- Balas dengan seluruh HTML dalam satu blok kod dalam jawapan anda, bukan sebagai fail untuk dimuat turun.",
-	},
-	"cavehost.chatbot.ask": {
-		en: "What I want the dashboard to show: [for example, total sales by month as a bar chart, and a table of the top 10 items]",
-		ms: "Apa yang saya mahu papan pemuka tunjukkan: [contohnya, jumlah jualan mengikut bulan sebagai carta bar, dan jadual 10 item teratas]",
-	},
-	"cavehost.page.go":         {en: "Put page online", ms: "Letakkan halaman dalam talian"},
-	"cavehost.page.replace":    {en: "Replace your page", ms: "Gantikan halaman anda"},
-	"cavehost.page.replace-go": {en: "Replace page", ms: "Gantikan halaman"},
-	"cavehost.sleeping.title":  {en: "This CaveHost page is asleep", ms: "Halaman CaveHost ini sedang tidur"},
+	"cavehost.pick":           {en: "Build from this sheet", ms: "Bina daripada helaian ini"},
+	"cavehost.sleeping.title": {en: "This CaveHost page is asleep", ms: "Halaman CaveHost ini sedang tidur"},
 	"cavehost.sleeping": {
 		en: "The CaveHost Plan of the person who shared it has ended. Nothing has been deleted; ask them about it.",
 		ms: "Pelan CaveHost orang yang berkongsi pautan ini telah tamat. Tiada apa yang dipadam; tanya mereka mengenainya.",
 	},
 
 	"cavehost.taken-down-body": {
-		en: "Your data and pages are still here, and the link now says it is inactive. You can still delete this Deployment.",
+		en: "Your data and page are still here, and the link now says it is inactive. You can still delete this Deployment.",
 		ms: "Data dan halaman anda masih di sini, dan pautan itu kini menyatakan ia tidak aktif. Anda masih boleh memadam Deployment ini.",
 	},
 
 	// Deleting a CaveHost Deployment
 	"cavehost.delete": {en: "Delete Deployment", ms: "Padam Deployment"},
 	"cavehost.delete-body": {
-		en: "Deleting takes your data and your pages offline for good and removes them from Cave. The link will say \"not found\" and its name is never given to another Deployment.",
+		en: "Deleting takes your data and your page offline for good and removes them from Cave. The link will say \"not found\" and its name is never given to another Deployment.",
 		ms: "Pemadaman menurunkan data dan halaman anda secara kekal dan membuangnya daripada Cave. Pautan itu akan menyatakan \"tidak dijumpai\" dan namanya tidak akan diberikan kepada Deployment lain.",
 	},
 	"cavehost.delete-ask": {
-		en: "Delete %s? Its data and every page, the earlier ones too, are removed from Cave and its link will say \"not found\". Deleting does not give the name back. This cannot be undone.",
-		ms: "Padam %s? Datanya dan setiap halaman, termasuk yang terdahulu, dibuang daripada Cave dan pautannya akan menyatakan \"tidak dijumpai\". Pemadaman tidak memulangkan nama itu. Tindakan ini tidak boleh dibatalkan.",
+		en: "Delete %s? Its data and its page are removed from Cave and its link will say \"not found\". Deleting does not give the name back. This cannot be undone.",
+		ms: "Padam %s? Datanya dan halamannya dibuang daripada Cave dan pautannya akan menyatakan \"tidak dijumpai\". Pemadaman tidak memulangkan nama itu. Tindakan ini tidak boleh dibatalkan.",
 	},
 
 	// CaveHost Sync: the Spreadsheet read again every hour, or by Sync now
@@ -2635,7 +2585,7 @@ var catalog = map[string]entry{
 	"offers.pro-plan.ebooks":        {en: "Ebooks", ms: "Ebook"},
 	"offers.pro-plan.deploy":        {en: "Your own Dashboard deployment", ms: "Deployment Dashboard anda sendiri"},
 	"offers.pro-plan.storage":       {en: "0.5 GB of storage", ms: "Had storan 0.5 GB"},
-	"offers.pro-plan.cavehost":      {en: "CaveHost: your own HTML page online, with its data from a Google Spreadsheet", ms: "CaveHost: halaman HTML anda sendiri dalam talian, dengan datanya daripada Hamparan Google"},
+	"offers.pro-plan.cavehost":      {en: "CaveHost: Cave builds your page from a Google Spreadsheet sheet, in a Theme, and puts it online", ms: "CaveHost: Cave membina halaman anda daripada helaian Hamparan Google, dalam Tema, dan meletakkannya dalam talian"},
 	"offers.combo":                  {en: "COMBO Pro Plan", ms: "Pelan Pro COMBO"},
 	"offers.combo.tag":              {en: "Promo", ms: "Promo"},
 	"offers.combo.characters":       {en: "Unlimited characters", ms: "Aksara tanpa had"},

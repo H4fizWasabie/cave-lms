@@ -100,7 +100,6 @@ func TestACaveHostLinkFollowsTheUsernameRedirectAndNeedsItsLinkKey(t *testing.T)
 	ada, _ := caveHostLearner(t, salesSheet(t))
 	ada.linkSheet(sheetLink, "jualan-ada")
 	ada.confirmSheet("jualan-ada", nil)
-	ada.putPageOnline("jualan-ada", myPage)
 	link := ada.caveHostLink("jualan-ada")
 	visitor := ada.second()
 
@@ -129,8 +128,8 @@ func TestACaveHostLinkFollowsTheUsernameRedirectAndNeedsItsLinkKey(t *testing.T)
 			t.Errorf("GET %s = %d, want 404", p, res.StatusCode)
 		}
 	}
-	// Nothing else of a Dashboard's is there.
-	for _, file := range []string{"charts.js", "data/abc"} {
+	// Nothing else of a Dashboard's is there: the built page has its chart script and data.json, not data/<key>.
+	for _, file := range []string{"data/abc"} {
 		if res, _ := visitor.get(pagesOrigin + "/ada-baru/" + strings.TrimPrefix(pagesPath(link), "/ada-example-com/") + file); res.StatusCode != http.StatusNotFound {
 			t.Errorf("GET %s of a CaveHost Deployment = %d, want 404", file, res.StatusCode)
 		}
@@ -142,7 +141,6 @@ func TestADeploymentWhoseCaveHostPlanEndedShowsTheInactivePageAndStaysOnItsLink(
 	ada, _ := caveHostLearner(t, salesSheet(t))
 	ada.linkSheet(sheetLink, "jualan-ada")
 	ada.confirmSheet("jualan-ada", nil)
-	ada.putPageOnline("jualan-ada", myPage)
 	link := ada.caveHostLink("jualan-ada")
 	visitor := ada.second()
 
@@ -156,34 +154,6 @@ func TestADeploymentWhoseCaveHostPlanEndedShowsTheInactivePageAndStaysOnItsLink(
 			t.Fatalf("an asleep Deployment shows its content: %s", body)
 		}
 	}
-}
-
-func TestAPageNeedsAConfirmedSheetAndMustBeAnHTMLPage(t *testing.T) {
-	t.Parallel()
-	ada, _ := caveHostLearner(t, salesSheet(t))
-	ada.linkSheet(sheetLink, "jualan-ada")
-
-	// Before the sheet is confirmed there is nowhere for a page to go.
-	res, body := ada.post("/cavehost/jualan-ada/page", url.Values{"html": {myPage}})
-	expectRedirect(t, res, body, "/cavehost/jualan-ada")
-	if _, body := ada.get("/cavehost/jualan-ada"); strings.Contains(body, `action="/cavehost/jualan-ada/page"`) {
-		t.Fatalf("an unconfirmed sheet offers the page form: %s", body)
-	}
-	ada.confirmSheet("jualan-ada", nil)
-
-	res, body = ada.post("/cavehost/jualan-ada/page", url.Values{"html": {"   "}})
-	expectStatus(t, res, body, http.StatusUnprocessableEntity, "Paste your page")
-	res, body = ada.postFile("/cavehost/jualan-ada/page", "page.txt", []byte(myPage))
-	expectStatus(t, res, body, http.StatusUnprocessableEntity, "page.txt")
-	res, body = ada.post("/cavehost/jualan-ada/page", url.Values{"html": {strings.Repeat("a", 5<<20+1)}})
-	expectStatus(t, res, body, http.StatusUnprocessableEntity, "")
-
-	// A picked .html file works as a pasted page does.
-	res, body = ada.postFile("/cavehost/jualan-ada/page", "page.html", []byte(myPage))
-	expectRedirect(t, res, body, "/cavehost/jualan-ada")
-	link := ada.caveHostLink("jualan-ada")
-	res, body = ada.second().get(link)
-	expectStatus(t, res, body, http.StatusOK, "Jualan bulan ini")
 }
 
 func TestCaveHostScreensAndMessagesReadInMalay(t *testing.T) {
@@ -212,13 +182,7 @@ func TestCaveHostScreensAndMessagesReadInMalay(t *testing.T) {
 	}
 	ada.confirmSheet("jualan-ada", nil)
 	res, body = ada.getAsking("/cavehost/jualan-ada", "ms")
-	for _, want := range []string{"Helaian Sales sudah sedia", "Letakkan halaman dalam talian"} {
-		expectStatus(t, res, body, http.StatusOK, want)
-	}
-	ada.putPageOnline("jualan-ada", versionOf(1))
-	ada.putPageOnline("jualan-ada", versionOf(2))
-	res, body = ada.getAsking("/cavehost/jualan-ada", "ms")
-	for _, want := range []string{"Gantikan halaman anda", "Gantikan halaman", "Halaman terdahulu", "Pulihkan", "Dimuat naik"} {
+	for _, want := range []string{"Helaian Sales sudah sedia"} {
 		expectStatus(t, res, body, http.StatusOK, want)
 	}
 }

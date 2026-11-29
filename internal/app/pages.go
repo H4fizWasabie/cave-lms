@@ -213,14 +213,10 @@ func (a *App) createPageDashboard(w http.ResponseWriter, r *http.Request, acc la
 	http.Redirect(w, r, dashboardURL(&dashboard{ID: id}), http.StatusSeeOther)
 }
 
-// pageTable is a table of page records, a Dashboard's or a CaveHost Deployment's: its name, and the column that says whose a page
-// is. Both have the same other columns, so replacing and restoring a page work the same on either.
+// pageTable is a table of page records, a Dashboard's: its name, and the column that says whose a page is.
 type pageTable struct{ name, owner string }
 
-var (
-	labPages      = pageTable{"dashboard_pages", "dashboard_id"}
-	caveHostPages = pageTable{"cavehost_pages", "deployment_id"}
-)
+var labPages = pageTable{"dashboard_pages", "dashboard_id"}
 
 // errNotEarlier is restore's error when the page asked for is not an earlier page of that owner.
 var errNotEarlier = errors.New("not an earlier page")

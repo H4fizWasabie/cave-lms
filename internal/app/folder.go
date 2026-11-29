@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/H4fizWasabie/cave-lms/internal/dataset"
+	"github.com/H4fizWasabie/cave-lms/internal/lab"
 	"github.com/H4fizWasabie/cave-lms/internal/text"
 )
 
@@ -40,12 +41,12 @@ type folderDashboard struct {
 	Workbooks []workbook // the Workbooks it has a Part cleaned from, as far as the Folder lists them
 }
 
-// folderCaveHost is a CaveHost Deployment in a Learner's Folder, with its current page if it has one.
+// folderCaveHost is a CaveHost Deployment in a Learner's Folder, with the name of its page's Theme once the page is built.
 type folderCaveHost struct {
 	Name  string
 	Link  string
 	State string // the Deployment's: awake, asleep or taken-down
-	Page  *folderPageFile
+	Theme string // "" until its sheet's first Clean-up is confirmed
 }
 
 type folderPageFile struct {
@@ -147,7 +148,7 @@ func (a *App) renderFolder(w http.ResponseWriter, r *http.Request, learner *lear
 		page.Dashboards, err = a.folderDashboards(r.Context(), lang, learner, books)
 	}
 	if err == nil {
-		page.CaveHost, err = a.folderCaveHost(r.Context(), lang, learner)
+		page.CaveHost, err = a.folderCaveHost(r.Context(), learner)
 	}
 	if err == nil && page.WorkbooksPart() {
 		if acc.Period != nil {
@@ -205,14 +206,12 @@ func (a *App) folderDashboards(ctx context.Context, lang string, owner *learner,
 	return list, rows.Err()
 }
 
-// folderCaveHost lists the Learner's CaveHost Deployments, most recently changed first: by their current page's upload,
-// else by when they were made.
-func (a *App) folderCaveHost(ctx context.Context, lang string, owner *learner) ([]folderCaveHost, error) {
+// folderCaveHost lists the Learner's CaveHost Deployments, most recently made first.
+func (a *App) folderCaveHost(ctx context.Context, owner *learner) ([]folderCaveHost, error) {
 	rows, err := a.db.QueryContext(ctx, `SELECT dep.name, dep.link_key, dep.taken_down_at IS NOT NULL, `+caveHostAwakeSQL+`,
-			pg.id, pg.size, pg.uploaded_at
-		FROM deployments dep JOIN cavehost_deployments ch ON ch.deployment_id = dep.id
-		LEFT JOIN cavehost_pages pg ON pg.deployment_id = dep.id AND pg.current WHERE dep.learner_id = $1
-		ORDER BY COALESCE(pg.uploaded_at, dep.deployed_at) DESC, dep.id DESC`, owner.ID)
+			ch.theme, EXISTS (SELECT 1 FROM cavehost_sheets sh WHERE sh.deployment_id = dep.id AND sh.ticked AND sh.rows_key IS NOT NULL)
+		FROM deployments dep JOIN cavehost_deployments ch ON ch.deployment_id = dep.id WHERE dep.learner_id = $1
+		ORDER BY dep.deployed_at DESC, dep.id DESC`, owner.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -221,16 +220,15 @@ func (a *App) folderCaveHost(ctx context.Context, lang string, owner *learner) (
 	for rows.Next() {
 		var c folderCaveHost
 		var linkKey sql.NullString
-		var takenDown, awake bool
-		var pageID, size sql.NullInt64
-		var at sql.NullTime
-		if err := rows.Scan(&c.Name, &linkKey, &takenDown, &awake, &pageID, &size, &at); err != nil {
+		var takenDown, awake, built bool
+		var theme string
+		if err := rows.Scan(&c.Name, &linkKey, &takenDown, &awake, &theme, &built); err != nil {
 			return nil, err
 		}
 		c.Link = a.deploymentLink(owner.Username, c.Name, linkKey.String)
 		c.State = deploymentState(awake, takenDown)
-		if pageID.Valid {
-			c.Page = &folderPageFile{Size: size.Int64, Uploaded: dateTimeIn(lang, at.Time)}
+		if t, ok := lab.ThemeByKey(theme); built && ok {
+			c.Theme = t.Name
 		}
 		list = append(list, c)
 	}

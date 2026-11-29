@@ -53,15 +53,17 @@
         <ul class="ds-earlier">
           {{- range .Sheets}}
           <li><div><strong>{{.Name}}</strong>
-              {{- if and .Ticked .Confirmed (not .Reset) .SyncFailed}}<span class="muted">{{t $.Lang "cavehost.sheet.sync-failed" .Name}} {{t $.Lang "lab.data.columns" .ColumnList}}</span>
-              {{- else if and .Ticked .Confirmed (not .Reset)}}<span class="muted">{{t $.Lang "cavehost.sheet-ready" .Name}} {{t $.Lang "lab.data.columns" .ColumnList}}</span>
-              {{- else if and .Ticked .Reset}}<span class="muted">{{t $.Lang "cavehost.sheet.reset"}}</span>
-              {{- else if .Ticked}}<span class="muted">{{t $.Lang "cavehost.sheet.waiting"}}</span>
-              {{- else}}<span class="muted">{{t $.Lang "cavehost.sheet.unticked"}}</span>{{end}}</div>
-            {{- if and .Ticked .Confirmed (not .Reset)}}
+              {{- if and .Picked .Confirmed (not .Reset) .SyncFailed}}<span class="muted">{{t $.Lang "cavehost.sheet.sync-failed" .Name}} {{t $.Lang "lab.data.columns" .ColumnList}}</span>
+              {{- else if and .Picked .Confirmed (not .Reset)}}<span class="muted">{{t $.Lang "cavehost.sheet-ready" .Name}} {{t $.Lang "lab.data.columns" .ColumnList}}</span>
+              {{- else if and .Picked .Reset}}<span class="muted">{{t $.Lang "cavehost.sheet.reset"}}</span>
+              {{- else if .Picked}}<span class="muted">{{t $.Lang "cavehost.sheet.waiting"}}</span>
+              {{- else}}<span class="muted">{{t $.Lang "cavehost.sheet.unpicked"}}</span>{{end}}</div>
+            {{- if and .Picked .Confirmed (not .Reset)}}
             <form method="post" action="/cavehost/{{$.Name}}/reset"><input type="hidden" name="sheet" value="{{.Name}}"><button class="btn btn-ghost" title="{{t $.Lang "cavehost.reset.hint"}}">{{t $.Lang "cavehost.reset"}}</button></form>
             {{- end}}
-            <form method="post" action="/cavehost/{{$.Name}}/{{if .Ticked}}untick{{else}}tick{{end}}"><input type="hidden" name="sheet" value="{{.Name}}"><button class="btn btn-ghost"{{if .Ticked}} title="{{t $.Lang "cavehost.untick.hint"}}"{{end}}>{{if .Ticked}}{{t $.Lang "cavehost.untick"}}{{else}}{{t $.Lang "cavehost.tick"}}{{end}}</button></form></li>
+            {{- if not .Picked}}
+            <form method="post" action="/cavehost/{{$.Name}}/pick"><input type="hidden" name="sheet" value="{{.Name}}"><button class="btn btn-ghost">{{t $.Lang "cavehost.pick"}}</button></form>
+            {{- end}}</li>
           {{- end}}
         </ul>
       </section>
@@ -72,35 +74,27 @@
           <label class="sr" for="dep-url">{{t .Lang "lab.dep.link"}}</label>
           <input id="dep-url" type="text" readonly value="{{.Link}}" title="{{t .Lang "lab.dep.select-link"}}">
           <button class="btn btn-ghost btn-sm" type="button" data-copy="dep-url">{{t .Lang "lab.dep.copy"}}</button>
-          {{- if .HasPage}}<a class="btn btn-ghost btn-sm" href="{{.Link}}" target="_blank" rel="noopener"><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-arrow-square-out"/></svg>{{t .Lang "lab.open"}}</a>{{end}}
+          <a class="btn btn-ghost btn-sm" href="{{.Link}}" target="_blank" rel="noopener"><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-arrow-square-out"/></svg>{{t .Lang "lab.open"}}</a>
         </div>
-        <div class="field"><label for="chatbot">{{t .Lang "cavehost.chatbot.label"}}</label><textarea id="chatbot" rows="24" readonly>{{.Chatbot}}</textarea>
-          <small>{{t .Lang "cavehost.chatbot.note"}}</small>
-          <p><button class="btn btn-solid" type="button" data-copy="chatbot">{{t .Lang "cavehost.chatbot.copy"}}</button></p></div>
         <script src="{{static "forms.js"}}" defer></script>
-        {{- if .HasPage}}
         <p class="muted">{{t .Lang "lab.page.share"}}</p>
-        <h2 class="h-md">{{t .Lang "cavehost.page.replace"}}</h2>
-        <p class="muted">{{t .Lang "lab.page.new-body"}}</p>
-        {{- else}}
-        <h2 class="h-md">{{t .Lang "cavehost.page.heading"}}</h2>
-        <p class="muted">{{t .Lang "cavehost.page.body"}}</p>
-        {{- end}}
-        <form class="form" method="post" action="/cavehost/{{.Name}}/page" enctype="multipart/form-data">
-          <div class="field"><label for="html">{{t .Lang "lab.new.paste"}}</label><textarea class="lab-code" id="html" name="html" rows="8" spellcheck="false" autocapitalize="none">{{.HTML}}</textarea></div>
-          <div class="field lab-drop"><label for="file"><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-upload-simple"/></svg>{{t .Lang "lab.new.file"}}</label><input id="file" type="file" name="file" accept=".html,text/html"><small>{{t .Lang "cavehost.page-hint"}}</small></div>
-          <div class="form-foot"><button class="btn btn-solid">{{if .HasPage}}{{t .Lang "cavehost.page.replace-go"}}{{else}}{{t .Lang "cavehost.page.go"}}{{end}}</button></div>
-        </form>
-        {{- with .Pages}}
-        <h2 class="h-md">{{t $.Lang "lab.page.earlier"}}</h2>
-        <p class="muted">{{t $.Lang "lab.page.earlier-body"}}</p>
-        <ul class="ds-earlier">
-          {{- range .}}
-          <li><div><strong>{{t $.Lang "lab.page.uploaded" (dateTime $.Lang .Uploaded)}}</strong><span class="muted">{{.SizeText}}</span></div>
-            <form method="post" action="/cavehost/{{$.Name}}/pages/{{.ID}}/restore"><button class="btn btn-ghost">{{t $.Lang "lab.w.restore"}}</button></form></li>
-          {{- end}}
-        </ul>
-        {{- end}}
+      </section>
+      <section class="card lab-card">
+        <h2 class="h-md">{{t .Lang "cavehost.page-preview"}}</h2>
+        <div class="pv-bar">
+          <p class="muted">{{t .Lang "cavehost.page-preview-note"}}</p>
+          <form class="pv-theme" method="post" action="/cavehost/{{.Name}}/theme">
+            <label for="theme">{{t .Lang "lab.d.theme"}}</label>
+            <select id="theme" name="theme">{{range .Themes}}<option value="{{.Key}}"{{if eq .Key $.Theme}} selected{{end}}>{{.Name}}</option>{{end}}</select>
+            {{- if .Phone}}<input type="hidden" name="phone" value="1">{{end}}
+            <button class="btn btn-ghost">{{t .Lang "lab.d.theme-apply"}}</button>
+          </form>
+          <nav class="lab-tabs" aria-label="{{t .Lang "lab.d.preview-width"}}">
+            <a class="lab-tab" href="/cavehost/{{.Name}}"{{if not .Phone}} aria-current="page"{{end}}>{{t .Lang "lab.d.desktop"}}</a>
+            <a class="lab-tab" href="/cavehost/{{.Name}}?phone"{{if .Phone}} aria-current="page"{{end}}>{{t .Lang "lab.d.phone"}}</a>
+          </nav>
+        </div>
+        <div class="pv-stage{{if .Phone}} is-phone{{end}}"><iframe class="pv-frame" src="/cavehost/{{.Name}}/view/" title="{{t .Lang "cavehost.page-preview-title"}}"></iframe></div>
       </section>
       <section class="card lab-card">
         <h2 class="h-md">{{t .Lang "cavehost.sync.heading"}}</h2>

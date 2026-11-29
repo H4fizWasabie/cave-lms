@@ -26,37 +26,39 @@ func TestTheFolderListsACaveHostDeploymentWithItsPageAndManageLinkWhateverTheLab
 
 	_, body := ada.getFolder()
 	card := cardOf(t, body, "jualan-ada")
-	expectAll(t, card, `<a class="folder-live" href="`+link+`" target="_blank" rel="noopener"`, ">Open<", "Current page", `href="/cavehost/jualan-ada"`, ">Manage<")
+	expectAll(t, card, `<a class="folder-live" href="`+link+`" target="_blank" rel="noopener"`, ">Open<", "Corporate Executive", `href="/cavehost/jualan-ada"`, ">Manage<")
 	expectAll(t, body, `id="cavehost"`, "<h2>CaveHost</h2>")
 	expectAll(t, body, "your CaveHost Deployments")
 	if strings.Contains(body, "<h2>Workbooks</h2>") {
 		t.Errorf("a Learner with no Lab Plan has a Workbooks part: %s", body)
 	}
 	_, body = ada.getFolderAsking("ms")
-	expectAll(t, cardOf(t, body, "jualan-ada"), ">Buka<", "Halaman semasa", ">Urus<")
+	expectAll(t, cardOf(t, body, "jualan-ada"), ">Buka<", "Corporate Executive", ">Urus<")
 }
 
-func TestACaveHostCardWithNoPageSaysNoPageYetAndAsleepOnesHaveNoOpenLink(t *testing.T) {
+func TestACaveHostCardNotBuiltYetSaysSoAndAsleepOnesHaveNoOpenLink(t *testing.T) {
 	t.Parallel()
 	admin, ada := caveHostFolderSite(t)
-	ada.linkSheet(sheetLink, "draf-ada")
-	ada.confirmSheet("draf-ada", nil)
+	ada.linkSheet(sheetLink, "draf-ada") // its sheet is not confirmed
 	onlineSales(t, ada, "jualan-ada")
 
 	_, body := ada.getFolder()
 	draft := cardOf(t, body, "draf-ada")
-	expectAll(t, draft, "No page yet", `href="/cavehost/draf-ada"`)
-	if strings.Contains(draft, "folder-live") || strings.Contains(draft, "Current page") {
-		t.Errorf("a Deployment with no page shows one: %s", draft)
+	expectAll(t, draft, "Not built yet", `href="/cavehost/draf-ada"`)
+	if strings.Contains(draft, "folder-live") || strings.Contains(draft, "Corporate Executive") {
+		t.Errorf("a Deployment not built yet shows a Theme: %s", draft)
 	}
+	_, body = ada.getFolderAsking("ms")
+	expectAll(t, cardOf(t, body, "draf-ada"), "Belum dibina")
+	_, body = ada.getFolder()
 	if first, second := strings.Index(body, "jualan-ada"), strings.Index(body, "draf-ada"); first > second {
-		t.Errorf("the Deployment whose page changed last is not first: %s", body)
+		t.Errorf("the Deployment made last is not first: %s", body)
 	}
 
 	admin.ageAllCaveHostPeriods(31) // the CaveHost Plan has ended, so the Deployments are asleep
 	_, body = ada.getFolder()
 	asleep := cardOf(t, body, "jualan-ada")
-	expectAll(t, asleep, "Asleep", "Current page")
+	expectAll(t, asleep, "Asleep", "Corporate Executive")
 	if strings.Contains(asleep, "folder-live") {
 		t.Errorf("an asleep Deployment has an Open link: %s", asleep)
 	}
@@ -86,7 +88,7 @@ func TestTheAdminReadsALearnersCaveHostDeploymentsButHasNoManageLink(t *testing.
 
 	_, body := admin.get("/my-folder/ada-example-com")
 	card := cardOf(t, body, "jualan-ada")
-	expectAll(t, card, `href="`+link+`"`, "Current page")
+	expectAll(t, card, `href="`+link+`"`, "Corporate Executive")
 	if strings.Contains(card, "/cavehost/jualan-ada") || strings.Contains(card, "Manage") {
 		t.Errorf("the Admin has a Manage link in Ada's Folder: %s", card)
 	}
