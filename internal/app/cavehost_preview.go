@@ -32,8 +32,9 @@ func (a *App) saveCaveHostTheme(w http.ResponseWriter, r *http.Request) {
 }
 
 // caveHostPreviewFile serves the built page to the Deployment's Preview, same-origin under the preview's policy so its own fetch of
-// data.json carries the Learner's session: "index.html" at view/, its chart script at view/charts.js and the picked sheet's rows at
-// view/data.json. Only the Learner whose Deployment it is reaches it, as the rest of CaveHost.
+// its sections carries the Learner's session: "index.html" at view/, its chart script at view/charts.js, each section's rows at
+// view/sections/<sheet id>.json and the first section's at view/data.json. Only the Learner whose Deployment it is reaches it, as the
+// rest of CaveHost.
 func (a *App) caveHostPreviewFile(file string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		v, ok := a.caveHostViewOf(w, r)
@@ -61,7 +62,7 @@ func (a *App) caveHostPreviewFile(file string) http.HandlerFunc {
 			_, _ = w.Write(page)
 			return
 		}
-		key, err := pickedCaveHostRowsKey(r.Context(), a.db, v.ID)
+		key, err := caveHostRowsFile(r.Context(), a.db, v.ID, file, r.PathValue("key"))
 		if errors.Is(err, sql.ErrNoRows) {
 			a.notFound(w, r)
 			return

@@ -2408,15 +2408,15 @@ var catalog = map[string]entry{
 	},
 	"cavehost.sheets.heading": {en: "Sheets", ms: "Helaian"},
 	"cavehost.sheets.body": {
-		en: "Cave builds your page from the one sheet you pick, in a Theme. Anyone with your link can see that sheet's rows, so keep salaries and personal data in other sheets. A sheet you add to the Spreadsheet later is listed here after the next Sync.",
-		ms: "Cave membina halaman anda daripada satu helaian yang anda pilih, dalam Tema. Sesiapa yang mempunyai pautan anda boleh melihat baris helaian itu, jadi simpan gaji dan data peribadi dalam helaian lain. Helaian yang anda tambah ke Hamparan kemudian disenaraikan di sini selepas Penyegerakan seterusnya.",
+		en: "Cave builds a section for each sheet you show, in your Theme, under the sheet's own name. Anyone with your link can see the rows of the sheets you show, so keep salaries and personal data in sheets you hide. A sheet you add to the Spreadsheet later is listed here after the next Sync.",
+		ms: "Cave membina satu bahagian bagi setiap helaian yang anda tunjukkan, dalam Tema anda, di bawah nama helaian itu sendiri. Sesiapa yang mempunyai pautan anda boleh melihat baris helaian yang anda tunjukkan, jadi simpan gaji dan data peribadi dalam helaian yang anda sembunyikan. Helaian yang anda tambah ke Hamparan kemudian disenaraikan di sini selepas Penyegerakan seterusnya.",
 	},
 	"cavehost.sheet.sync-failed": {
 		en: "Last Sync of %s failed, see Sync below. Your page keeps its last rows.",
 		ms: "Penyegerakan terakhir %s gagal, lihat Penyegerakan di bawah. Halaman anda mengekalkan baris terakhirnya.",
 	},
-	"cavehost.sheet.waiting":  {en: "Picked. Check how Cave reads it above and confirm it.", ms: "Dipilih. Semak cara Cave membacanya di atas dan sahkan."},
-	"cavehost.sheet.unpicked": {en: "Your page is not built from this sheet.", ms: "Halaman anda tidak dibina daripada helaian ini."},
+	"cavehost.sheet.waiting":  {en: "Shown. Check how Cave reads it above and confirm it.", ms: "Ditunjukkan. Semak cara Cave membacanya di atas dan sahkan."},
+	"cavehost.sheet.unpicked": {en: "Hidden. Your page has no section for this sheet.", ms: "Disembunyikan. Halaman anda tiada bahagian untuk helaian ini."},
 	"cavehost.sheet.reset": {
 		en: "Columns reset. Your page keeps its last rows until you confirm how Cave reads the sheet above.",
 		ms: "Lajur ditetapkan semula. Halaman anda mengekalkan baris terakhirnya sehingga anda mengesahkan cara Cave membaca helaian di atas.",
@@ -2426,7 +2426,12 @@ var catalog = map[string]entry{
 		en: "Use this after you restructure the sheet on purpose. You get a new preview at once to confirm. Until you do, your page keeps the last good rows and Sync skips this sheet.",
 		ms: "Gunakan ini selepas anda menyusun semula helaian dengan sengaja. Anda mendapat pratonton baharu serta-merta untuk disahkan. Sehingga anda mengesahkannya, halaman anda mengekalkan baris baik terakhir dan Penyegerakan melangkau helaian ini.",
 	},
-	"cavehost.pick":           {en: "Build from this sheet", ms: "Bina daripada helaian ini"},
+	"cavehost.tick":   {en: "Show on the page", ms: "Tunjukkan pada halaman"},
+	"cavehost.untick": {en: "Hide from the page", ms: "Sembunyikan daripada halaman"},
+	"cavehost.untick.hint": {
+		en: "Hiding takes this sheet's section off your page at once and drops its Clean-up, so showing it again asks you to confirm it again.",
+		ms: "Menyembunyikan menanggalkan bahagian helaian ini daripada halaman anda serta-merta dan membuang Pembersihannya, jadi menunjukkannya semula meminta anda mengesahkannya sekali lagi.",
+	},
 	"cavehost.sleeping.title": {en: "This CaveHost page is asleep", ms: "Halaman CaveHost ini sedang tidur"},
 	"cavehost.sleeping": {
 		en: "The CaveHost Plan of the person who shared it has ended. Nothing has been deleted; ask them about it.",

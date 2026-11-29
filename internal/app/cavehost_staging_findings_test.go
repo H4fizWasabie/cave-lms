@@ -16,10 +16,10 @@ func TestACaveHostDataAddressThatAnswersNotFoundIsStillReadableByASandboxedPage(
 	link := onlineSales(t, ada, "jualan-ada")
 	visitor := ada.second()
 
-	ada.pickSheet("jualan-ada", "Staff") // the picked sheet has no confirmed rows yet to answer data.json
-	res, _ := visitor.get(link + "data.json")
+	ada.showSheet("jualan-ada", "Staff") // shown, with no confirmed rows yet, so its section has no rows to answer
+	res, _ := visitor.get(link + "sections/9999.json")
 	if res.StatusCode != http.StatusNotFound || res.Header.Get("Access-Control-Allow-Origin") != "*" {
-		t.Errorf("data.json = %d with Access-Control-Allow-Origin %q, want 404 with *", res.StatusCode, res.Header.Get("Access-Control-Allow-Origin"))
+		t.Errorf("an unknown section = %d with Access-Control-Allow-Origin %q, want 404 with *", res.StatusCode, res.Header.Get("Access-Control-Allow-Origin"))
 	}
 }
 

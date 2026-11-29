@@ -273,7 +273,7 @@ func (a *App) deploymentCSP() string {
 }
 
 // deploymentFileOf names the file asked for by the path segments after a Deployment's name: "" for the name alone,
-// "index.html", "data.json", "charts.js", or "data" with its key.
+// "index.html", "data.json", "charts.js", "data" with its key, or "sections" with a CaveHost sheet's id.
 // ok is false for any other path.
 func deploymentFileOf(tail []string) (file, key string, ok bool) {
 	switch {
@@ -285,6 +285,8 @@ func deploymentFileOf(tail []string) (file, key string, ok bool) {
 		return tail[0], "", true
 	case len(tail) == 2 && tail[0] == "data" && tail[1] != "":
 		return "data", tail[1], true
+	case len(tail) == 2 && tail[0] == "sections" && strings.HasSuffix(tail[1], ".json") && len(tail[1]) > len(".json"):
+		return "sections", strings.TrimSuffix(tail[1], ".json"), true // a CaveHost section's rows, by its sheet's id
 	}
 	return "", "", false
 }
@@ -366,6 +368,8 @@ func (a *App) deploymentRoute(w http.ResponseWriter, r *http.Request) {
 			to += "data/" + key
 		case "data.json", "charts.js":
 			to += file
+		case "sections":
+			to += "sections/" + key + ".json"
 		}
 		if r.URL.RawQuery != "" {
 			to += "?" + r.URL.RawQuery

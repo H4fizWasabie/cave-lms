@@ -23,7 +23,7 @@ func TestAConfirmedSheetIsBuiltIntoACorporateExecutivePageAtTheLinkWithItsChartS
 
 	res, page := visitor.get(link)
 	expectStatus(t, res, page, http.StatusOK, `"theme": "corporate"`)
-	expectAll(t, page, `charts.js`, `data.json`, `"Qty"`)
+	expectAll(t, page, `charts.js`, `sections/`, `"Qty"`)
 	if csp := res.Header.Get("Content-Security-Policy"); csp != deploymentCSP {
 		t.Errorf("the built page's Content-Security-Policy is %q, want the Deployment's", csp)
 	}
@@ -40,8 +40,8 @@ func TestAnUploadedPageIsNoLongerServedAndAnExistingDeploymentWithNoBlocksIsBuil
 	ada.linkSheet(sheetLink, "jualan-ada")
 	ada.confirmSheet("jualan-ada", nil)
 	link := ada.caveHostLink("jualan-ada")
-	// A Deployment from before this change has no stored blocks.
-	if _, err := ada.db.Exec(`UPDATE cavehost_deployments SET config = NULL`); err != nil {
+	// A Deployment from before sections has no stored blocks on its sheet.
+	if _, err := ada.db.Exec(`UPDATE cavehost_sheets SET config = NULL`); err != nil {
 		t.Fatal(err)
 	}
 
@@ -51,7 +51,7 @@ func TestAnUploadedPageIsNoLongerServedAndAnExistingDeploymentWithNoBlocksIsBuil
 		t.Errorf("the uploaded page is still served: %s", page)
 	}
 	var stored bool
-	if err := ada.db.QueryRow(`SELECT config IS NOT NULL FROM cavehost_deployments`).Scan(&stored); err != nil || !stored {
+	if err := ada.db.QueryRow(`SELECT config IS NOT NULL FROM cavehost_sheets`).Scan(&stored); err != nil || !stored {
 		t.Errorf("the blocks built on first need were not stored (%v, %v)", stored, err)
 	}
 }
@@ -73,7 +73,7 @@ func TestAnUnconfirmedOrTakenDownDeploymentShowsNoBuiltPage(t *testing.T) {
 	if _, err := ada.db.Exec(`UPDATE deployments SET taken_down_at = now()`); err != nil {
 		t.Fatal(err)
 	}
-	for _, file := range []string{"", "charts.js", "data.json"} {
+	for _, file := range []string{"", "charts.js", "data.json", "sections/1.json"} {
 		res, body := visitor.get(link + file)
 		expectStatus(t, res, body, http.StatusOK, "")
 		if strings.Contains(body, "function drawDashboard") || strings.Contains(body, `"Qty"`) {
@@ -90,7 +90,7 @@ func TestASyncUpdatesTheRowsAndKeepsTheBlocksAndResetColumnsRebuildsThem(t *test
 	link := ada.caveHostLink("jualan-ada")
 	visitor := ada.second()
 	// Stand-in for blocks the Learner has kept: a label the builder would never write.
-	if _, err := ada.db.Exec(`UPDATE cavehost_deployments SET config = jsonb_set(config, '{blocks,0,label}', '"Kept label"')`); err != nil {
+	if _, err := ada.db.Exec(`UPDATE cavehost_sheets SET config = jsonb_set(config, '{blocks,0,label}', '"Kept label"')`); err != nil {
 		t.Fatal(err)
 	}
 

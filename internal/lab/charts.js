@@ -324,11 +324,26 @@
     return need.some(function (n) { return n[1] && (!cols[n[1]] || (n[0] && cols[n[1]].type !== n[0])); });
   }
 
-  function drawDashboard(dash, data) {
-    var style = document.createElement('style');
+  // styledThemes are the Themes whose stylesheet this page has already written, by Theme key.
+  var styledThemes = {};
+
+  // byRole is the page's element for a part of a Dashboard, within root: a page of several sections has one of each per
+  // section, found by data-role, and a page of one has them by id.
+  function byRole(root, role) {
+    return root === document ? document.getElementById(role) : root.querySelector('[data-role="' + role + '"]');
+  }
+
+  // drawDashboard draws dash's blocks and filter bar over data. root is the section to draw them in: the whole page for a
+  // Dashboard, one section of CaveHost's page of several. A Theme's stylesheet goes in once, so sections share it.
+  function drawDashboard(dash, data, root) {
+    root = root || document;
     var theme = themeOf(dash.theme);
-    style.textContent = themeCSS(theme);
-    document.head.appendChild(style);
+    if (!styledThemes[dash.theme]) { // a page of several sections writes its Theme's stylesheet once
+      styledThemes[dash.theme] = true;
+      var style = document.createElement('style');
+      style.textContent = themeCSS(theme);
+      document.head.appendChild(style);
+    }
 
     var cols = dash.columns, blocks = dash.blocks || [], filters = dash.filters || [], state = {};
     // Blocks and the filter bar name columns, so one whose column the Dataset lacks is left off. The blocks are
@@ -342,8 +357,8 @@
     if (dateKey) all.forEach(function (r) { var m = String(r[dateKey] || '').slice(0, 7); if (m && months.indexOf(m) < 0) months.push(m); });
     months.sort();
 
-    document.getElementById('count').textContent = data.length + (data.length === 1 ? ' row' : ' rows');
-    var form = document.getElementById('filters');
+    byRole(root, 'count').textContent = data.length + (data.length === 1 ? ' row' : ' rows');
+    var form = byRole(root, 'filters');
     form.innerHTML = filters.map(function (k) {
       if (cols[k].type === 'date') {
         var o = months.map(function (m) { return '<option value="' + esc(m) + '">' + esc(monthName(m)) + '</option>'; }).join('');
@@ -362,7 +377,7 @@
       Array.prototype.forEach.call(form.querySelectorAll('select'), function (s) { state[s.getAttribute('data-f')] = s.value; });
       draw();
     });
-    var cardsEl = document.getElementById('cards'), chartsEl = document.getElementById('charts');
+    var cardsEl = byRole(root, 'cards'), chartsEl = byRole(root, 'charts');
     // One row of up to four cards, the first twice as wide, so the row ends flush with the charts below.
     // ponytail: a fifth card and on (General, one per Number column) wraps to a second row; cap or regrid if that shows up.
     // Five to eight cards sit in two even rows instead.

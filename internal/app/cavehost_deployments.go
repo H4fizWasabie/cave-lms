@@ -277,8 +277,8 @@ type caveHostView struct {
 	XlsxKey     string // the fetched xlsx, kept while the picked sheet waits for the Learner to confirm it
 	Theme       string // the key of the Theme the built page draws in
 	Sheets      []caveHostSheetView
-	Pending     *caveHostSheetView // the picked sheet, if its Clean-up waits for the Learner to confirm, first or after Reset columns
-	Confirmed   bool               // the picked sheet is confirmed, so there is data for a page to read
+	Pending     *caveHostSheetView // the first shown sheet whose Clean-up waits for the Learner to confirm, first or after Reset columns
+	Confirmed   bool               // a shown sheet is confirmed, so there is data for the page to read
 	Sync        caveHostSync       // the last Sync
 }
 
@@ -331,8 +331,8 @@ func (a *App) caveHostViewOf(w http.ResponseWriter, r *http.Request) (*caveHostV
 	return v, true
 }
 
-// loadCaveHostSheets fills in the sheets of v, in order, and what follows from them: the one waiting to be confirmed, and whether the
-// picked sheet is confirmed.
+// loadCaveHostSheets fills in the sheets of v, in order, and what follows from them: the first shown sheet waiting to be confirmed,
+// and whether any shown sheet is confirmed.
 func (a *App) loadCaveHostSheets(ctx context.Context, v *caveHostView) error {
 	rows, err := a.db.QueryContext(ctx, `SELECT id, name, ticked, rows_key IS NOT NULL, reset, COALESCE(columns, '[]'::jsonb) FROM cavehost_sheets
 		WHERE deployment_id = $1 ORDER BY position, id`, v.ID)
@@ -353,7 +353,7 @@ func (a *App) loadCaveHostSheets(ctx context.Context, v *caveHostView) error {
 	}
 	for i, sh := range v.Sheets {
 		v.Confirmed = v.Confirmed || sh.Picked && sh.Confirmed
-		if sh.Picked && (!sh.Confirmed || sh.Reset) {
+		if sh.Picked && (!sh.Confirmed || sh.Reset) && v.Pending == nil {
 			v.Pending = &v.Sheets[i]
 		}
 	}
@@ -562,14 +562,20 @@ func (a *App) confirmCaveHostSheet(w http.ResponseWriter, r *http.Request) {
 		a.serverError(w, r, err)
 		return
 	}
+	// Its section's blocks: built at its first confirm, and again after Reset columns.
+	config, err := json.Marshal(lab.Build(res.Dataset))
+	if err != nil {
+		a.serverError(w, r, err)
+		return
+	}
 	confirmed := false
 	var replaced, xlsx sql.NullString // the rows of a sheet after Reset columns, which these replace; the fetched file, if nothing waits now
 	err = a.inTx(r.Context(), func(tx *sql.Tx) error {
 		// Two confirms at once: the first sets the rows, the second finds them set and changes nothing.
-		err := tx.QueryRowContext(r.Context(), `UPDATE cavehost_sheets sh SET columns = $2, settings = $3, rows_key = $4, reset = false,
-				confirmed_at = COALESCE(sh.confirmed_at, now())
+		err := tx.QueryRowContext(r.Context(), `UPDATE cavehost_sheets sh SET columns = $2, settings = $3, rows_key = $4, config = $5,
+				reset = false, confirmed_at = COALESCE(sh.confirmed_at, now())
 			FROM (SELECT id, rows_key FROM cavehost_sheets WHERE id = $1 AND ticked AND (rows_key IS NULL OR reset) FOR UPDATE) old
-			WHERE sh.id = old.id RETURNING old.rows_key`, v.Pending.ID, columns, saved, key).Scan(&replaced)
+			WHERE sh.id = old.id RETURNING old.rows_key`, v.Pending.ID, columns, saved, key, config).Scan(&replaced)
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil
 		}
@@ -577,14 +583,6 @@ func (a *App) confirmCaveHostSheet(w http.ResponseWriter, r *http.Request) {
 			return err
 		}
 		confirmed = true
-		// The page is built from the picked sheet: at its first confirm, and again after Reset columns.
-		config, err := json.Marshal(lab.Build(res.Dataset))
-		if err != nil {
-			return err
-		}
-		if _, err = tx.ExecContext(r.Context(), `UPDATE cavehost_deployments SET config = $2 WHERE deployment_id = $1`, v.ID, config); err != nil {
-			return err
-		}
 		xlsx, err = dropCaveHostXlsx(r.Context(), tx, v.ID)
 		return err
 	})
@@ -604,51 +602,61 @@ func (a *App) confirmCaveHostSheet(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/cavehost/"+v.Name, http.StatusSeeOther)
 }
 
-// builtCaveHostPage is the page Cave builds for the CaveHost Deployment with this id, called name: the blocks stored on it,
-// built now from the picked sheet's rows if it has none (a Deployment from before pages were built), drawn in its Theme. The
-// picked sheet is the ticked one. It is nil while it has no rows.
+// builtCaveHostPage is the page Cave builds for the CaveHost Deployment with this id, called name: one section per shown sheet that
+// has rows, in sheet order, each drawn in the Deployment's Theme under the sheet's name. A section's blocks are the ones stored on
+// its sheet, built now from the sheet's last good rows when it has none (a sheet shown before Cave built sections, or one from
+// before them). It is nil while no shown sheet has rows.
 func (a *App) builtCaveHostPage(ctx context.Context, id int64, name string) ([]byte, error) {
-	var theme, rowsKey string
-	var config, columns []byte
-	err := a.db.QueryRowContext(ctx, `SELECT ch.theme, ch.config, sh.columns, sh.rows_key FROM cavehost_deployments ch
-		JOIN cavehost_sheets sh ON sh.deployment_id = ch.deployment_id AND sh.ticked AND sh.rows_key IS NOT NULL
-		WHERE ch.deployment_id = $1`, id).Scan(&theme, &config, &columns, &rowsKey)
-	if errors.Is(err, sql.ErrNoRows) {
+	var theme string
+	if err := a.db.QueryRowContext(ctx, `SELECT theme FROM cavehost_deployments WHERE deployment_id = $1`, id).Scan(&theme); err != nil {
+		return nil, err
+	}
+	rows, err := a.db.QueryContext(ctx, `SELECT id, name, columns, config, rows_key FROM cavehost_sheets
+		WHERE deployment_id = $1 AND ticked AND rows_key IS NOT NULL ORDER BY position, id`, id)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var sections []lab.Section
+	for rows.Next() {
+		var sheetID int64
+		var title, rowsKey string
+		var columns, config []byte
+		if err := rows.Scan(&sheetID, &title, &columns, &config, &rowsKey); err != nil {
+			return nil, err
+		}
+		var cols []lab.Column
+		if err := json.Unmarshal(columns, &cols); err != nil {
+			return nil, err
+		}
+		cfg := &lab.Config{}
+		if config == nil { // blocks built on first need
+			if config, err = a.buildCaveHostBlocks(ctx, rowsKey, columns); err != nil {
+				return nil, err
+			}
+			// A Sync or another request may have built them first: theirs stays.
+			if _, err := a.db.ExecContext(ctx, `UPDATE cavehost_sheets SET config = $2 WHERE id = $1 AND config IS NULL`, sheetID, config); err != nil {
+				return nil, err
+			}
+		}
+		if err := json.Unmarshal(config, cfg); err != nil {
+			return nil, err
+		}
+		sections = append(sections, lab.Section{Title: title, Config: cfg, Columns: cols,
+			DataURL: "sections/" + strconv.FormatInt(sheetID, 10) + ".json"})
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	if len(sections) == 0 {
 		return nil, nil
 	}
-	if err != nil {
-		return nil, err
-	}
-	var cols []lab.Column
-	if err := json.Unmarshal(columns, &cols); err != nil {
-		return nil, err
-	}
-	cfg := &lab.Config{}
-	if config != nil {
-		err = json.Unmarshal(config, cfg)
-	} else {
-		var rows []byte
-		var d *lab.Dataset
-		if rows, err = a.store.Get(ctx, rowsKey); err == nil {
-			d, err = lab.PartDataset(rows, cols)
-		}
-		if err == nil {
-			cfg = lab.Build(d)
-			config, err = json.Marshal(cfg)
-		}
-		if err == nil { // a Sync or another request may have built it first: theirs stays
-			_, err = a.db.ExecContext(ctx, `UPDATE cavehost_deployments SET config = $2 WHERE deployment_id = $1 AND config IS NULL`, id, config)
-		}
-	}
-	if err != nil {
-		return nil, err
-	}
-	return lab.Page(name, theme, cfg, cols, "data.json")
+	return lab.SectionsPage(name, theme, sections)
 }
 
 // serveCaveHost serves the file of a CaveHost Deployment named name, with this Link key, at its link on the Deployments host: the
-// built page at the link, its chart script at charts.js and the rows of the picked sheet at data.json. served is false when no CaveHost Deployment has that name
-// and key. An asleep or taken down Deployment shows the inactive page, as a Lab one does.
+// built page at the link, its chart script at charts.js, each section's rows at sections/<sheet id>.json and the first section's at
+// data.json. served is false when no CaveHost Deployment has that name and key. An asleep or taken down Deployment shows the inactive page, as a Lab one does.
 func (a *App) serveCaveHost(w http.ResponseWriter, r *http.Request, name, linkKey, file string) (served bool, err error) {
 	var id int64
 	var awake, takenDown bool
@@ -688,8 +696,8 @@ func (a *App) serveCaveHost(w http.ResponseWriter, r *http.Request, name, linkKe
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		_, _ = w.Write(page)
 		return true, nil
-	case "data.json": // the picked sheet's
-		key, err = pickedCaveHostRowsKey(r.Context(), a.db, id)
+	case "data.json", "sections":
+		key, err = caveHostRowsFile(r.Context(), a.db, id, file, r.PathValue("key"))
 	default:
 		err = sql.ErrNoRows
 	}
@@ -711,13 +719,23 @@ func (a *App) serveCaveHost(w http.ResponseWriter, r *http.Request, name, linkKe
 	return true, nil
 }
 
-// pickedCaveHostRowsKey is the Disk store key of the picked sheet's last good rows: ErrNoRows while no sheet is picked, or the
-// picked one has none yet.
-func pickedCaveHostRowsKey(ctx context.Context, db *sql.DB, id int64) (string, error) {
-	var key string
-	err := db.QueryRowContext(ctx, `SELECT rows_key FROM cavehost_sheets
-		WHERE deployment_id = $1 AND ticked AND rows_key IS NOT NULL`, id).Scan(&key)
-	return key, err
+// caveHostRowsFile is the Disk store key of the rows a page's data address names: for "sections", the section of the sheet whose id
+// is key (with or without its .json), and for "data.json", the first shown sheet that has rows, as a page of one section always
+// served them. ErrNoRows when there are none.
+func caveHostRowsFile(ctx context.Context, db *sql.DB, id int64, file, key string) (string, error) {
+	var rowsKey string
+	if file != "sections" {
+		err := db.QueryRowContext(ctx, `SELECT rows_key FROM cavehost_sheets
+			WHERE deployment_id = $1 AND ticked AND rows_key IS NOT NULL ORDER BY position, id LIMIT 1`, id).Scan(&rowsKey)
+		return rowsKey, err
+	}
+	sheetID, err := strconv.ParseInt(strings.TrimSuffix(key, ".json"), 10, 64)
+	if err != nil {
+		return "", sql.ErrNoRows
+	}
+	err = db.QueryRowContext(ctx, `SELECT rows_key FROM cavehost_sheets
+		WHERE deployment_id = $1 AND id = $2 AND ticked AND rows_key IS NOT NULL`, id, sheetID).Scan(&rowsKey)
+	return rowsKey, err
 }
 
 // writeCaveHostData writes a sheet's rows as a Lab Dataset's data.json: one JSON array, each row as stored.
