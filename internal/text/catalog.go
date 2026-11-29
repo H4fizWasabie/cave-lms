@@ -1799,6 +1799,7 @@ var catalog = map[string]entry{
 	"my-folder.pages":          {en: "Dashboard pages", ms: "Halaman Dashboard"},
 	"my-folder.cavehost":       {en: "CaveHost", ms: "CaveHost"},
 	"my-folder.manage":         {en: "Manage", ms: "Urus"},
+	"my-folder.no-page":        {en: "No page yet", ms: "Belum ada halaman"},
 	"my-folder.manage-named":   {en: "Manage %s", ms: "Urus %s"},
 	"my-folder.page-current":   {en: "Current page", ms: "Halaman semasa"},
 	"my-folder.page-earlier":   {en: "Earlier page", ms: "Halaman terdahulu"},

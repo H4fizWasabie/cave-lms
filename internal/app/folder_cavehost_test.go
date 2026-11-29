@@ -28,6 +28,7 @@ func TestTheFolderListsACaveHostDeploymentWithItsPageAndManageLinkWhateverTheLab
 	card := cardOf(t, body, "jualan-ada")
 	expectAll(t, card, `<a class="folder-live" href="`+link+`" target="_blank" rel="noopener"`, ">Open<", "Current page", `href="/cavehost/jualan-ada"`, ">Manage<")
 	expectAll(t, body, `id="cavehost"`, "<h2>CaveHost</h2>")
+	expectAll(t, body, "your CaveHost Deployments")
 	if strings.Contains(body, "<h2>Workbooks</h2>") {
 		t.Errorf("a Learner with no Lab Plan has a Workbooks part: %s", body)
 	}
@@ -44,7 +45,7 @@ func TestACaveHostCardWithNoPageYetSaysNotDeployedAndAsleepOnesHaveNoOpenLink(t 
 
 	_, body := ada.getFolder()
 	draft := cardOf(t, body, "draf-ada")
-	expectAll(t, draft, "Not deployed", `href="/cavehost/draf-ada"`)
+	expectAll(t, draft, "No page yet", `href="/cavehost/draf-ada"`)
 	if strings.Contains(draft, "folder-live") || strings.Contains(draft, "Current page") {
 		t.Errorf("a Deployment with no page shows one: %s", draft)
 	}

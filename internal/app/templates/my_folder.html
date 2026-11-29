@@ -4,7 +4,7 @@
       {{if not .Owner}}{{template "classroom-tabs" (classroomTab "folder" .Lang .Learner.Username)}}{{end}}
       <div class="page-head">
         <h1>{{if .Owner}}{{t .Lang "my-folder.of" .Owner.Name}}{{else}}{{t .Lang "my-folder.title"}}{{end}}</h1>
-        <p>{{if .Owner}}{{t .Lang "my-folder.intro-admin"}}{{else if or .LabPart .Workbooks}}{{t .Lang "my-folder.intro-lab"}}{{else}}{{t .Lang "my-folder.intro"}}{{end}}</p>
+        <p>{{if .Owner}}{{t .Lang "my-folder.intro-admin"}}{{else if or .LabPart .Workbooks .CaveHost}}{{t .Lang "my-folder.intro-lab"}}{{else}}{{t .Lang "my-folder.intro"}}{{end}}</p>
       </div>
       <div class="folder-grid{{if .WorkbooksPart}} has-rail{{end}}">
       {{if .WorkbooksPart}}
@@ -112,7 +112,7 @@
         <article class="card folder-dash">
           <header class="folder-dash-head">
             <h3 class="folder-dash-name">{{.Name}}</h3>
-            {{if eq .State "taken-down"}}<span class="muted">{{t $.Lang "lab.dep.taken-down"}}</span>{{else if eq .State "asleep"}}<span class="muted">{{t $.Lang "lab.dep.asleep"}}</span>{{else if .Page}}<a class="folder-live" href="{{.Link}}" target="_blank" rel="noopener" aria-label="{{t $.Lang "my-folder.open-named" .Name}}"><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-arrow-square-out"/></svg>{{t $.Lang "lab.open"}}</a>{{else}}<span class="muted">{{t $.Lang "lab.page.not-deployed"}}</span>{{end}}
+            {{if eq .State "taken-down"}}<span class="muted">{{t $.Lang "lab.dep.taken-down"}}</span>{{else if eq .State "asleep"}}<span class="muted">{{t $.Lang "lab.dep.asleep"}}</span>{{else if .Page}}<a class="folder-live" href="{{.Link}}" target="_blank" rel="noopener" aria-label="{{t $.Lang "my-folder.open-named" .Name}}"><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-arrow-square-out"/></svg>{{t $.Lang "lab.open"}}</a>{{else}}<span class="muted">{{t $.Lang "my-folder.no-page"}}</span>{{end}}
           </header>
           {{if or .Page (not $.Owner)}}
           <ul class="folder-pages">
