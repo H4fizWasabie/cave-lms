@@ -42,7 +42,7 @@ func oprPromptText(lang string, d oprDetails, style oprStyle) string {
 	}
 	fmt.Fprintf(&b, "Create ONE finished, high-resolution A4 infographic image in %s, in the orientation the selected OPR style states (portrait if it states none). This is an official ONE-PAGE REPORT (OPR), not a text draft and not a blank template.\n\n", w.Language)
 	b.WriteString("SOURCE RULE:\n" +
-		"Read the attached reference (a PDF, a text file or a picture) carefully and use ONLY it and the locked details below. Use the locked details exactly as written. " +
+		"Read the attached reference (a PDF, a text file or a picture) carefully and use ONLY it, any attached activity photos and the locked details below. Use the locked details exactly as written. " +
 		"Do not invent, infer, embellish or insert placeholders. If a requested fact is absent from the reference, omit that point or use a neutral heading without a claim.\n\n")
 	b.WriteString("LOCKED DETAILS (use exactly as written):\n")
 	line("Main title", "ONE-PAGE REPORT (OPR)")
@@ -66,8 +66,8 @@ func oprPromptText(lang string, d oprDetails, style oprStyle) string {
 		b.WriteString("SCHOOL LOGO:\nPlace the attached school logo in the header, beside the institution name. Do not redraw or alter it.\n\n")
 	}
 	b.WriteString("ACTIVITY PHOTOS:\n" +
-		"Use only the activity photos the Teacher attaches, and place them as the selected OPR style says. Never generate, draw or invent people, faces, students or event scenes. " +
-		"Do not alter the content of the photos. If no activity photos are attached, leave the photo areas out entirely: no placeholders and no stock-looking art.\n\n")
+		"Use only the attached activity photos, and place them as the selected OPR style says. You may crop or resize them, but never change what they show. " +
+		"Never generate or invent people, faces, students or event scenes. If no activity photos are attached, leave the photo areas out entirely: no placeholders and no stock-looking art.\n\n")
 	b.WriteString("VISUAL DIRECTION:\n")
 	if d.Colour != "" {
 		b.WriteString("Main colour: " + d.Colour + ". It overrides any colours in the selected OPR style. ")

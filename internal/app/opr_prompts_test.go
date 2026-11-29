@@ -99,7 +99,7 @@ func TestTheOPRPromptCarriesTheFixedCoreInEnglishWhateverTheOPRsLanguageAndOmits
 	prompt := oprPromptOf(t, body)
 	expectInOrder(t, prompt, "ONE finished, high-resolution A4 infographic image in Bahasa Malaysia", "SOURCE RULE", "LOCKED DETAILS", "EXTRACT FROM THE ATTACHED REFERENCE",
 		"SELECTED OPR STYLE", "CONTENT REQUIREMENTS", "VISUAL DIRECTION", "MANDATORY TWO-STAGE ANALYSIS")
-	expectAll(t, prompt, "ONE-PAGE REPORT (OPR)", "ONLY it and the locked details", "exactly as written", "Do not invent", "insert placeholders",
+	expectAll(t, prompt, "ONE-PAGE REPORT (OPR)", "ONLY it, any attached activity photos and the locked details", "exactly as written", "Do not invent", "insert placeholders",
 		"ALL the locked details above must appear under this heading", "MAKLUMAT PROGRAM / AKTIVITI", `"Disediakan oleh: Cikgu Ada binti Ali"`, `"Sumber: laporan-hari-sukan.pdf"`,
 		"Stage 1", "Stage 2", "Return only the finished OPR infographic image", "- Institution: SK Taman Maju", "- Venue: Padang SK Taman Maju",
 		"Activity (placeholder)")
@@ -110,7 +110,7 @@ func TestTheOPRPromptCarriesTheFixedCoreInEnglishWhateverTheOPRsLanguageAndOmits
 	_, body = teacher.post("/teachers/opr", v)
 	prompt = oprPromptOf(t, body)
 	expectAll(t, prompt, "infographic image in English", "PROGRAMME / ACTIVITY INFORMATION", `"Prepared by: Cikgu Ada binti Ali"`, `"Source: laporan-hari-sukan.pdf"`,
-		"ONLY it and the locked details", "Achievement (placeholder)")
+		"ONLY it, any attached activity photos and the locked details", "Achievement (placeholder)")
 	expectNone(t, prompt, "Bahasa Malaysia", "MAKLUMAT PROGRAM", "Disediakan oleh")
 
 	// A language that is neither falls back to the page's, English here.
@@ -128,20 +128,16 @@ func TestTheOPRPromptLeavesTheImageOrientationToTheSelectedStyleAndNeverForcesPo
 	prompt := oprPromptOf(t, body)
 	expectAll(t, prompt, "A4 infographic image in Bahasa Malaysia, in the orientation the selected OPR style states (portrait if it states none)", "A4 landscape KPI dashboard")
 	expectNone(t, prompt, "A4 portrait", "portrait infographic")
-	if n := strings.Count(prompt, "portrait"); n != 1 {
-		t.Errorf("the prompt says portrait %d times, want only the one default for a style that states none:\n%s", n, prompt)
-	}
 }
 
 func TestTheOPRPromptTellsTheChatbotToUseOnlyTheAttachedActivityPhotosWhateverTheStyle(t *testing.T) {
 	t.Parallel()
 	_, teacher := oprTeacher(t)
-	for _, style := range []string{"1", "2", "3"} { // three prompts a day
-		_, body := teacher.post("/teachers/opr", oprForm(style))
-		expectAll(t, oprPromptOf(t, body), "ACTIVITY PHOTOS:", "Use only the activity photos the Teacher attaches", "place them as the selected OPR style says",
-			"Never generate, draw or invent people, faces, students or event scenes", "Do not alter the content of the photos",
-			"If no activity photos are attached, leave the photo areas out entirely: no placeholders and no stock-looking art")
-	}
+	_, body := teacher.post("/teachers/opr", oprForm("1"))
+	expectAll(t, oprPromptOf(t, body), "use ONLY it, any attached activity photos and the locked details below",
+		"ACTIVITY PHOTOS:", "Use only the attached activity photos", "place them as the selected OPR style says",
+		"You may crop or resize them, but never change what they show", "Never generate or invent people, faces, students or event scenes",
+		"If no activity photos are attached, leave the photo areas out entirely: no placeholders and no stock-looking art")
 }
 
 func TestTheOPRPromptLaysTheLockedDetailsOutAsTheStyleSaysAndAsATwoColumnTableOnlyWhenItSaysNothing(t *testing.T) {

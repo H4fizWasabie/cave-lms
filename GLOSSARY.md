@@ -458,7 +458,7 @@ _Malay_: OPR
 _Avoid_: Report (alone), Reports (the Admin's Reports page), poster
 
 **OPR style**:
-One of the five ways an OPR can be laid out and look, portrait or landscape included, such as an infographic or a KPI dashboard, each a name and a prompt text the Admin writes; there are always five, and the Admin hides one that is not ready. The OPR prompt's own rules (use only the reference and the details typed, never invent facts) stay the same whichever style is picked.
+One of the five ways an OPR can be laid out and look, portrait or landscape included, such as an infographic or a KPI dashboard, each a name and a prompt text the Admin writes; there are always five, and the Admin hides one that is not ready. The OPR prompt's own rules (use only the reference, any activity photos and the details typed, never invent facts) stay the same whichever style is picked.
 _Malay_: Gaya OPR
 _Avoid_: Theme (which means a Dashboard's look), template, format
 
