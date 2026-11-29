@@ -193,7 +193,7 @@ func TestEveryPageOpensWithALinkThatSkipsTheHeaderToTheContent(t *testing.T) {
 	t.Parallel()
 	s := newSite(t)
 	_, body := s.getAsking("/", "en")
-	expectInOrder(t, body, "<body>", `<a class="skip" href="#main">Skip to content</a>`, `<header class="site-header">`, `<main id="main">`)
+	expectInOrder(t, body, "<body ", `<a class="skip" href="#main">Skip to content</a>`, `<header class="site-header">`, `<main id="main">`)
 	_, body = s.getAsking("/courses", "ms")
 	expectInOrder(t, body, `<a class="skip" href="#main">Langkau ke kandungan</a>`, `<main id="main">`)
 }

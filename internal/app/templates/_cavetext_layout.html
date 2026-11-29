@@ -41,7 +41,7 @@
   </style>
   <title>{{template "title" .}}</title>
 </head>
-<body>
+<body data-copied="{{t .Lang "copied"}}">
   <header class="bar">
     <a class="brand" href="{{.Prefix}}/"><img src="/logo-horizontal.svg" alt="{{t .Lang "cavetext.site.brand-alt"}}" height="52"></a>
     <nav aria-label="{{t .Lang "header.main-nav"}}">
