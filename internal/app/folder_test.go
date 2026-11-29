@@ -136,7 +136,7 @@ func pastIntro(t *testing.T, body string) string {
 	return rest
 }
 
-const labIntro = "Your Workbooks, your Dashboards&#39; pages and your Submissions"
+const labIntro = "Your Workbooks, your Dashboards&#39; pages, your CaveHost Deployments and your Submissions"
 
 func TestALearnerWithAPlanAndNoCourseSeesTheLabPartAndNoJoinACourseEmptyState(t *testing.T) {
 	t.Parallel()
@@ -251,7 +251,7 @@ func TestTheFolderLabPartIsInMalay(t *testing.T) {
 	ada.createPage("Jualan", myPage)
 	ada.switchLanguage("ms", "/")
 	res, body := ada.getFolderAsking("ms")
-	expectStatus(t, res, body, http.StatusOK, "Buku kerja, halaman Dashboard dan Serahan anda")
+	expectStatus(t, res, body, http.StatusOK, "Buku kerja, halaman Dashboard, Deployment CaveHost dan Serahan anda")
 	expectStatus(t, res, body, http.StatusOK, "Halaman Dashboard")
 	expectStatus(t, res, body, http.StatusOK, "Halaman semasa")
 	res, body = ada.getAsking("/lab", "ms")
