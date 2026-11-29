@@ -97,10 +97,10 @@ func TestTheOPRPromptCarriesTheFixedCoreInEnglishWhateverTheOPRsLanguageAndOmits
 
 	_, body := teacher.post("/teachers/opr", oprForm("1")) // Malay, with no optional detail
 	prompt := oprPromptOf(t, body)
-	expectInOrder(t, prompt, "ONE finished, high-resolution A4 portrait infographic image in Bahasa Malaysia", "SOURCE RULE", "LOCKED DETAILS", "EXTRACT FROM THE ATTACHED REFERENCE",
+	expectInOrder(t, prompt, "ONE finished, high-resolution A4 infographic image in Bahasa Malaysia", "SOURCE RULE", "LOCKED DETAILS", "EXTRACT FROM THE ATTACHED REFERENCE",
 		"SELECTED OPR STYLE", "CONTENT REQUIREMENTS", "VISUAL DIRECTION", "MANDATORY TWO-STAGE ANALYSIS")
 	expectAll(t, prompt, "ONE-PAGE REPORT (OPR)", "ONLY it and the locked details", "exactly as written", "Do not invent", "insert placeholders",
-		"two-column table containing ALL the locked details", "MAKLUMAT PROGRAM / AKTIVITI", `"Disediakan oleh: Cikgu Ada binti Ali"`, `"Sumber: laporan-hari-sukan.pdf"`,
+		"ALL the locked details above must appear under this heading", "MAKLUMAT PROGRAM / AKTIVITI", `"Disediakan oleh: Cikgu Ada binti Ali"`, `"Sumber: laporan-hari-sukan.pdf"`,
 		"Stage 1", "Stage 2", "Return only the finished OPR infographic image", "- Institution: SK Taman Maju", "- Venue: Padang SK Taman Maju",
 		"Activity (placeholder)")
 	expectNone(t, prompt, "Main colour", "ADDITIONAL INSTRUCTION", "- Time:", "- Target group:", "Prepared by")
@@ -119,12 +119,63 @@ func TestTheOPRPromptCarriesTheFixedCoreInEnglishWhateverTheOPRsLanguageAndOmits
 	expectAll(t, oprPromptOf(t, body), "infographic image in English")
 }
 
+func TestTheOPRPromptLeavesTheImageOrientationToTheSelectedStyleAndNeverForcesPortrait(t *testing.T) {
+	t.Parallel()
+	admin, teacher := oprTeacher(t)
+	admin.saveOPRStyle("2", "Dashboard", "A4 landscape KPI dashboard with no traditional boxes.")
+
+	_, body := teacher.post("/teachers/opr", oprForm("2"))
+	prompt := oprPromptOf(t, body)
+	expectAll(t, prompt, "A4 infographic image in Bahasa Malaysia, in the orientation the selected OPR style states (portrait if it states none)", "A4 landscape KPI dashboard")
+	expectNone(t, prompt, "A4 portrait", "portrait infographic")
+	if n := strings.Count(prompt, "portrait"); n != 1 {
+		t.Errorf("the prompt says portrait %d times, want only the one default for a style that states none:\n%s", n, prompt)
+	}
+}
+
+func TestTheOPRPromptTellsTheChatbotToUseOnlyTheAttachedActivityPhotosWhateverTheStyle(t *testing.T) {
+	t.Parallel()
+	_, teacher := oprTeacher(t)
+	for _, style := range []string{"1", "2", "3"} { // three prompts a day
+		_, body := teacher.post("/teachers/opr", oprForm(style))
+		expectAll(t, oprPromptOf(t, body), "ACTIVITY PHOTOS:", "Use only the activity photos the Teacher attaches", "place them as the selected OPR style says",
+			"Never generate, draw or invent people, faces, students or event scenes", "Do not alter the content of the photos",
+			"If no activity photos are attached, leave the photo areas out entirely: no placeholders and no stock-looking art")
+	}
+}
+
+func TestTheOPRPromptLaysTheLockedDetailsOutAsTheStyleSaysAndAsATwoColumnTableOnlyWhenItSaysNothing(t *testing.T) {
+	t.Parallel()
+	_, teacher := oprTeacher(t)
+	_, body := teacher.post("/teachers/opr", oprForm("1")) // Malay
+	expectAll(t, oprPromptOf(t, body), `Section 1, "MAKLUMAT PROGRAM / AKTIVITI": ALL the locked details above must appear under this heading, laid out as the selected OPR style says; `+
+		`if it says nothing about this, use a tidy two-column table.`)
+	expectNone(t, oprPromptOf(t, body), "a tidy two-column table containing")
+}
+
+func TestTheOPRPromptUsesTheStylesColoursUnlessTheTeacherTypedAColourWhichOverridesThem(t *testing.T) {
+	t.Parallel()
+	_, teacher := oprTeacher(t)
+
+	_, body := teacher.post("/teachers/opr", oprForm("1"))
+	prompt := oprPromptOf(t, body)
+	expectAll(t, prompt, "Use the colour scheme of the selected OPR style; if it names none, use a professional palette.")
+	expectNone(t, prompt, "Main colour")
+
+	v := oprForm("1")
+	v.Set("colour", "biru tua #1F3A68")
+	_, body = teacher.post("/teachers/opr", v)
+	prompt = oprPromptOf(t, body)
+	expectAll(t, prompt, "Main colour: biru tua #1F3A68. It overrides any colours in the selected OPR style.")
+	expectNone(t, prompt, "Use the colour scheme of the selected OPR style")
+}
+
 func TestTheOPRPromptPageShowsItReadOnlyWithACopyButtonAndAReminderToAttachTheReference(t *testing.T) {
 	t.Parallel()
 	_, teacher := oprTeacher(t)
 	res, body := teacher.post("/teachers/opr", oprForm("1"))
 	expectStatus(t, res, body, http.StatusOK, "Your OPR prompt")
-	expectAll(t, body, `<textarea id="opr-prompt" readonly`, `data-copy="opr-prompt"`, "Attach your reference (laporan-hari-sukan.pdf) in your chatbot", "a PDF, text or picture. CAVELMS does not keep it.",
+	expectAll(t, body, `<textarea id="opr-prompt" readonly`, `data-copy="opr-prompt"`, "Attach your reference (laporan-hari-sukan.pdf) in your chatbot", "a PDF, text or picture. Attach 3 to 5 activity photos too, if you have them. CAVELMS does not keep them.",
 		`href="/teachers/opr"`, "CAVELMS does not keep your prompts")
 	expectNone(t, body, `type="file"`)
 }
@@ -382,4 +433,14 @@ func (s *site) countOPRPrompts() int {
 	}
 	left, _ := strconv.Atoi(m[1])
 	return 3 - left
+}
+
+func TestTheOPRPromptPageRemindsTheTeacherToAttachThreeToFiveActivityPhotosToo(t *testing.T) {
+	t.Parallel()
+	_, teacher := oprTeacher(t)
+	_, body := teacher.post("/teachers/opr", oprForm("1"))
+	expectAll(t, body, "Attach 3 to 5 activity photos too, if you have them.")
+	teacher.switchLanguage("ms", "/teachers/opr")
+	_, body = teacher.post("/teachers/opr", oprForm("1"))
+	expectAll(t, body, "Lampirkan juga 3 hingga 5 gambar aktiviti jika ada.")
 }

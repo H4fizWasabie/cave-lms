@@ -453,17 +453,17 @@ _Malay_: Logo sekolah
 _Avoid_: Profile picture (which is the Account holder's own), badge, crest
 
 **OPR**:
-A One-Page Report: a single A4 page a Teacher hands in about a programme or activity, with its details, what happened and its impact, drawn as an infographic. CAVELMS does not draw it; the Teacher's AI chatbot does, from the OPR prompt and the reference the Teacher attaches there.
+A One-Page Report: a single A4 page a Teacher hands in about a programme or activity, with its details, what happened and its impact, drawn as an infographic. CAVELMS does not draw it; the Teacher's AI chatbot does, from the OPR prompt and the reference and any activity photos the Teacher attaches there; with no photos attached it shows none, never made-up ones.
 _Malay_: OPR
 _Avoid_: Report (alone), Reports (the Admin's Reports page), poster
 
 **OPR style**:
-One of the five ways an OPR can be laid out and look, such as an activity report or a KPI dashboard, each a name and a prompt text the Admin writes; there are always five, and the Admin hides one that is not ready. The OPR prompt's own rules (use only the reference and the details typed, never invent facts) stay the same whichever style is picked.
+One of the five ways an OPR can be laid out and look, portrait or landscape included, such as an infographic or a KPI dashboard, each a name and a prompt text the Admin writes; there are always five, and the Admin hides one that is not ready. The OPR prompt's own rules (use only the reference and the details typed, never invent facts) stay the same whichever style is picked.
 _Malay_: Gaya OPR
 _Avoid_: Theme (which means a Dashboard's look), template, format
 
 **OPR prompt**:
-The prompt CAVELMS builds from the details a Teacher types and the OPR style they pick, which the Teacher pastes into their AI chatbot, with their reference attached, or saves as a Snippet.
+The prompt CAVELMS builds from the details a Teacher types and the OPR style they pick, which the Teacher pastes into their AI chatbot, with their reference and any activity photos attached, or saves as a Snippet.
 _Malay_: Prompt OPR
 _Avoid_: Image prompt, generated OPR
 
