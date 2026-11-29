@@ -80,6 +80,23 @@
         <p class="muted">{{t .Lang "lab.page.share"}}</p>
       </section>
       <section class="card lab-card">
+        <h2 class="h-md">{{t .Lang "cavehost.page-preview"}}</h2>
+        <div class="pv-bar">
+          <p class="muted">{{t .Lang "cavehost.page-preview-note"}}</p>
+          <form class="pv-theme" method="post" action="/cavehost/{{.Name}}/theme">
+            <label for="theme">{{t .Lang "lab.d.theme"}}</label>
+            <select id="theme" name="theme">{{range .Themes}}<option value="{{.Key}}"{{if eq .Key $.Theme}} selected{{end}}>{{.Name}}</option>{{end}}</select>
+            {{- if .Phone}}<input type="hidden" name="phone" value="1">{{end}}
+            <button class="btn btn-ghost">{{t .Lang "lab.d.theme-apply"}}</button>
+          </form>
+          <nav class="lab-tabs" aria-label="{{t .Lang "lab.d.preview-width"}}">
+            <a class="lab-tab" href="/cavehost/{{.Name}}"{{if not .Phone}} aria-current="page"{{end}}>{{t .Lang "lab.d.desktop"}}</a>
+            <a class="lab-tab" href="/cavehost/{{.Name}}?phone"{{if .Phone}} aria-current="page"{{end}}>{{t .Lang "lab.d.phone"}}</a>
+          </nav>
+        </div>
+        <div class="pv-stage{{if .Phone}} is-phone{{end}}"><iframe class="pv-frame" src="/cavehost/{{.Name}}/view/" title="{{t .Lang "cavehost.page-preview-title"}}"></iframe></div>
+      </section>
+      <section class="card lab-card">
         <h2 class="h-md">{{t .Lang "cavehost.sync.heading"}}</h2>
         <p class="muted">{{t .Lang "cavehost.sync.about"}}</p>
         {{- if not .Sync.At}}

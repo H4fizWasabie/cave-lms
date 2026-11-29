@@ -2399,7 +2399,13 @@ var catalog = map[string]entry{
 		en: "Cave finds the row with your column names. If the preview shows the wrong one, type its row number and press Read again.",
 		ms: "Cave mencari baris yang mengandungi nama lajur anda. Jika pratonton menunjukkan baris yang salah, taip nombor barisnya dan tekan Baca semula.",
 	},
-	"cavehost.online":         {en: "Your link", ms: "Pautan anda"},
+	"cavehost.online":             {en: "Your link", ms: "Pautan anda"},
+	"cavehost.page-preview":       {en: "Preview", ms: "Pratonton"},
+	"cavehost.page-preview-title": {en: "Preview of your page", ms: "Pratonton halaman anda"},
+	"cavehost.page-preview-note": {
+		en: "This is what people with your link see. Change the Theme and the link shows it straight away.",
+		ms: "Inilah yang dilihat oleh orang yang mempunyai pautan anda. Tukar Tema dan pautan itu menunjukkannya serta-merta.",
+	},
 	"cavehost.sheets.heading": {en: "Sheets", ms: "Helaian"},
 	"cavehost.sheets.body": {
 		en: "Cave builds your page from the one sheet you pick, in a Theme. Anyone with your link can see that sheet's rows, so keep salaries and personal data in other sheets. A sheet you add to the Spreadsheet later is listed here after the next Sync.",

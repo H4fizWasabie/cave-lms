@@ -275,6 +275,7 @@ type caveHostView struct {
 	ID          int64
 	Spreadsheet string
 	XlsxKey     string // the fetched xlsx, kept while the picked sheet waits for the Learner to confirm it
+	Theme       string // the key of the Theme the built page draws in
 	Sheets      []caveHostSheetView
 	Pending     *caveHostSheetView // the picked sheet, if its Clean-up waits for the Learner to confirm, first or after Reset columns
 	Confirmed   bool               // the picked sheet is confirmed, so there is data for a page to read
@@ -299,11 +300,11 @@ func (a *App) caveHostViewOf(w http.ResponseWriter, r *http.Request) (*caveHostV
 	var syncedAt sql.NullTime
 	var status sql.NullString
 	dep, err := a.scanDeployment(lang, a.db.QueryRowContext(r.Context(), `SELECT dep.id, ch.spreadsheet_id, COALESCE(ch.xlsx_key, ''),
-			ch.synced_at, ch.sync_status, ch.sync_reason, ch.sync_changes, ch.sync_failed_sheets, `+caveHostColumns+`
+			ch.theme, ch.synced_at, ch.sync_status, ch.sync_reason, ch.sync_changes, ch.sync_failed_sheets, `+caveHostColumns+`
 		FROM deployments dep
 		JOIN cavehost_deployments ch ON ch.deployment_id = dep.id
 		WHERE dep.name = $1 AND dep.learner_id = $2`, r.PathValue("name"), learner.ID),
-		&v.ID, &v.Spreadsheet, &v.XlsxKey, &syncedAt, &status, &reason, &changes, &failedSheets)
+		&v.ID, &v.Spreadsheet, &v.XlsxKey, &v.Theme, &syncedAt, &status, &reason, &changes, &failedSheets)
 	if errors.Is(err, sql.ErrNoRows) {
 		a.notFound(w, r)
 		return nil, false
@@ -368,6 +369,8 @@ type caveHostDeploymentPage struct {
 	Rows    [][]string   // the first of its cleaned rows
 	Header  int          // the header row the Learner typed; 0 lets Cave find it
 	TwoRow  bool
+	Themes  []lab.Theme // the Themes the built page may draw in, for the Preview's picker
+	Phone   bool        // the Preview at phone width
 }
 
 // ColumnList is the columns of the sheet waiting to be confirmed, as the preview reads them.
@@ -476,7 +479,8 @@ func (a *App) renderCaveHostDeployment(w http.ResponseWriter, r *http.Request, s
 		a.serverError(w, r, err)
 		return
 	}
-	p := &caveHostDeploymentPage{pageBase: pageBase{Error: msg}, caveHostView: v}
+	p := &caveHostDeploymentPage{pageBase: pageBase{Error: msg}, caveHostView: v, Themes: lab.Themes,
+		Phone: r.URL.Query().Has("phone")}
 	if v.Pending != nil {
 		settings := caveHostSettings(r, v.Pending.Name)
 		p.Header, p.TwoRow = settings.HeaderRow, settings.TwoRowHeader
@@ -701,13 +705,17 @@ func (a *App) serveCaveHost(w http.ResponseWriter, r *http.Request, name, linkKe
 	if err != nil {
 		return true, err
 	}
-	// The same rows as a Lab Dataset's data.json, in the same shape. Any origin may read them, as a sandboxed page's origin is
-	// null; five minutes' cache, so sleep and Takedown take effect soon.
+	// Any origin may read them, as a sandboxed page's origin is null; five minutes' cache, so sleep and Takedown take effect soon.
 	w.Header().Set("Access-Control-Allow-Origin", "*")
-	w.Header().Set("Cache-Control", "public, max-age=300")
+	writeCaveHostData(w, "public, max-age=300", data)
+	return true, nil
+}
+
+// writeCaveHostData writes a sheet's rows as a Lab Dataset's data.json: one JSON array, each row as stored.
+func writeCaveHostData(w http.ResponseWriter, cache string, data []byte) {
+	w.Header().Set("Cache-Control", cache)
 	w.Header().Set("Content-Type", "application/json")
 	_, _ = w.Write([]byte("[\n"))
 	_, _ = w.Write(data)
 	_, _ = w.Write([]byte("\n]\n"))
-	return true, nil
 }
