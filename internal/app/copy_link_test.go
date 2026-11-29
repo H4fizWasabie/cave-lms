@@ -8,6 +8,15 @@ import (
 // copyLink is the Copy link button for a Deployment's link, as the Folder cards show it.
 func copyLink(link string) string { return `data-copy-link="` + link + `"` }
 
+// loadsFormsOnce fails unless the page loads forms.js, which its Copy buttons need, exactly once: twice would bind its
+// handlers twice.
+func loadsFormsOnce(t *testing.T, page string) {
+	t.Helper()
+	if n := strings.Count(page, "forms.js"); n != 1 {
+		t.Errorf("page loads forms.js %d times, want 1", n)
+	}
+}
+
 func TestTheDeployTabAndTheFolderCardCopyAnAwakeLabDeploymentsLink(t *testing.T) {
 	t.Parallel()
 	_, ada := labLearner(t)
@@ -16,10 +25,11 @@ func TestTheDeployTabAndTheFolderCardCopyAnAwakeLabDeploymentsLink(t *testing.T)
 	ada.createPage("Draf", versionOf(1))
 
 	_, tab := ada.get(path + "/deploy")
-	expectAll(t, tab, `data-copy="dep-url"`, ">Copy link<", "forms.js")
+	expectAll(t, tab, `data-copy="dep-url"`, ">Copy link<")
+	loadsFormsOnce(t, tab)
 	_, body := ada.getFolder()
 	expectAll(t, cardOf(t, body, "Kewangan"), copyLink(link), ">Copy link<")
-	expectAll(t, body, "forms.js")
+	loadsFormsOnce(t, body)
 	if strings.Contains(cardOf(t, body, "Draf"), "data-copy-link") {
 		t.Errorf("a Dashboard with no Deployment has a Copy link button")
 	}
@@ -34,7 +44,7 @@ func TestTheCaveHostPageAndTheFolderCardCopyACaveHostDeploymentsLinkWhateverTheL
 	expectAll(t, page, `data-copy="dep-url"`, ">Copy link<")
 	_, body := ada.getFolder()
 	expectAll(t, cardOf(t, body, "jualan-ada"), copyLink(link), ">Copy link<")
-	expectAll(t, body, "forms.js")
+	loadsFormsOnce(t, body)
 
 	_, theirs := admin.get(folderAddress)
 	expectAll(t, cardOf(t, theirs, "jualan-ada"), copyLink(link))

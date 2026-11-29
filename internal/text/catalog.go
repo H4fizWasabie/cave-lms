@@ -1804,7 +1804,7 @@ var catalog = map[string]entry{
 	"my-folder.manage-named":   {en: "Manage %s", ms: "Urus %s"},
 	"my-folder.page-current":   {en: "Current page", ms: "Halaman semasa"},
 	"my-folder.page-earlier":   {en: "Earlier page", ms: "Halaman terdahulu"},
-	"my-folder.copy-named":     {en: "Copy the link of %s", ms: "Salin pautan %s"},
+	"my-folder.copy-named":     {en: "Copy link to %s", ms: "Salin pautan %s"},
 	"my-folder.open-named":     {en: "Open %s", ms: "Buka %s"},
 	"my-folder.restore-named":  {en: "Restore the earlier page from %s", ms: "Pulihkan halaman terdahulu dari %s"},
 	"my-folder.restored":       {en: "Restored", ms: "Dipulihkan"},
