@@ -244,6 +244,7 @@ func New(ctx context.Context, cfg config.Config, mailer mailer.Mailer, writer ai
 	if err = a.failInterruptedDSKPReads(ctx); err != nil {
 		return nil, err
 	}
+	a.deleteCaveHostPageFiles(cfg.StorageDir)
 	a.dailyPrune(ctx)
 	a.checkBCLToken(ctx)
 	go a.pruneDaily(a.done)
@@ -309,8 +310,6 @@ func New(ctx context.Context, cfg config.Config, mailer mailer.Mailer, writer ai
 	mux.HandleFunc("POST /cavehost/{name}/tick", a.caveHost(a.tickCaveHostSheet))
 	mux.HandleFunc("POST /cavehost/{name}/untick", a.caveHost(a.untickCaveHostSheet))
 	mux.HandleFunc("POST /cavehost/{name}/reset", a.caveHost(a.resetCaveHostSheet))
-	mux.HandleFunc("POST /cavehost/{name}/page", a.caveHost(a.uploadCaveHostPage))
-	mux.HandleFunc("POST /cavehost/{name}/pages/{pg}/restore", a.caveHost(a.restoreCaveHostPage))
 	mux.HandleFunc("POST /cavehost/{name}/sync", a.caveHost(a.syncCaveHostNow))
 	// Deleting needs no CaveHost Plan: a Learner may delete a sleeping Deployment during its 90 days.
 	mux.HandleFunc("GET /cavehost/{name}/delete", a.requireLearner(a.confirmDeleteCaveHost))

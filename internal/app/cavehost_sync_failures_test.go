@@ -326,8 +326,8 @@ func TestResetColumnsKeepsTheLastRowsOnlineAndShowsANewPreviewToConfirmInPlaceOf
 	if _, body := ada.get("/cavehost/jualan-ada"); strings.Contains(body, "Check Sales before") {
 		t.Errorf("the page still asks to confirm Sales: %s", body)
 	}
-	if files, _ := filepath.Glob(filepath.Join(ada.storageDir, "cavehost-*")); len(files) != 2 {
-		t.Errorf("the store holds %v after confirming, want the page and one set of rows", files)
+	if files, _ := filepath.Glob(filepath.Join(ada.storageDir, "cavehost-*")); len(files) != 1 {
+		t.Errorf("the store holds %v after confirming, want one set of rows", files)
 	}
 
 	// The next Sync reads Sales with the new columns.

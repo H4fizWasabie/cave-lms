@@ -39,8 +39,6 @@ func TestAnUploadedPageIsNoLongerServedAndAnExistingDeploymentWithNoBlocksIsBuil
 	ada, _ := caveHostLearner(t, salesSheet(t))
 	ada.linkSheet(sheetLink, "jualan-ada")
 	ada.confirmSheet("jualan-ada", nil)
-	const uploaded = `<!doctype html><title>Mine</title>`
-	ada.putPageOnline("jualan-ada", uploaded)
 	link := ada.caveHostLink("jualan-ada")
 	// A Deployment from before this change has no stored blocks.
 	if _, err := ada.db.Exec(`UPDATE cavehost_deployments SET config = NULL`); err != nil {

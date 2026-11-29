@@ -17,13 +17,6 @@ func (s *site) confirmSheet(name string, form url.Values) {
 	expectRedirect(s.t, res, body, "/cavehost/"+name)
 }
 
-// putPageOnline pastes html as the page of the Deployment called name.
-func (s *site) putPageOnline(name, html string) {
-	s.t.Helper()
-	res, body := s.post("/cavehost/"+name+"/page", url.Values{"html": {html}})
-	expectRedirect(s.t, res, body, "/cavehost/"+name)
-}
-
 // caveHostLink is the link to share that the page of the Deployment called name shows.
 func (s *site) caveHostLink(name string) string {
 	s.t.Helper()

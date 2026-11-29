@@ -128,7 +128,7 @@ func TestCaveHostWordsItsOwnFormsNotTheLabs(t *testing.T) {
 	ada.confirmSheet("jualan-ada", nil)
 	for _, lang := range []string{"en", "ms"} {
 		res, body := ada.getAsking("/cavehost/jualan-ada", lang)
-		expectStatus(t, res, body, http.StatusOK, "5 MB")
+		expectStatus(t, res, body, http.StatusOK, `data-copy="dep-url"`)
 		if strings.Contains(body, "Storage allowance") || strings.Contains(body, "had storan") {
 			t.Errorf("a CaveHost page counts against a Storage allowance it does not have (%s): %s", lang, body)
 		}

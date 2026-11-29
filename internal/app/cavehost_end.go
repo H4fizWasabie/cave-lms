@@ -23,8 +23,7 @@ func (a *App) deleteCaveHost(ctx context.Context, id int64, by string) error {
 	var keys []string
 	err := a.inTx(ctx, func(tx *sql.Tx) error {
 		rows, err := tx.QueryContext(ctx, `SELECT xlsx_key FROM cavehost_deployments WHERE deployment_id = $1 AND xlsx_key IS NOT NULL
-			UNION ALL SELECT rows_key FROM cavehost_sheets WHERE deployment_id = $1 AND rows_key IS NOT NULL
-			UNION ALL SELECT storage_key FROM cavehost_pages WHERE deployment_id = $1`, id)
+			UNION ALL SELECT rows_key FROM cavehost_sheets WHERE deployment_id = $1 AND rows_key IS NOT NULL`, id)
 		if err != nil {
 			return err
 		}
@@ -43,7 +42,7 @@ func (a *App) deleteCaveHost(ctx context.Context, id int64, by string) error {
 		if _, err = tx.ExecContext(ctx, `UPDATE deployments SET deleted_by = $2 WHERE id = $1`, id, by); err != nil {
 			return err
 		}
-		_, err = tx.ExecContext(ctx, `DELETE FROM cavehost_deployments WHERE deployment_id = $1`, id) // its sheets and pages cascade
+		_, err = tx.ExecContext(ctx, `DELETE FROM cavehost_deployments WHERE deployment_id = $1`, id) // its sheets cascade
 		return err
 	})
 	if err != nil {
