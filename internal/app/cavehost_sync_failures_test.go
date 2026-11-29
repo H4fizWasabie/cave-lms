@@ -175,39 +175,6 @@ func TestASheetOverTheRowLimitFailsTheSyncAndKeepsTheLastRows(t *testing.T) {
 	}
 }
 
-func TestAFailingSheetKeepsItsRowsWhileTheOtherSheetsOfTheSpreadsheetStillSync(t *testing.T) {
-	t.Parallel()
-	ada, google := caveHostLearner(t, threeSheets(t))
-	ada.linkSheet(sheetLink, "jualan-ada")
-	ada.confirmSheet("jualan-ada", nil)
-	ada.tickSheet("jualan-ada", "Cost Q1")
-	ada.confirmSheet("jualan-ada", nil)
-	link := ada.caveHostLink("jualan-ada")
-	visitor := ada.second()
-	costBefore := visitor.rowsAt(link + "sheets/Cost%20Q1.json")
-
-	// Sales loses its Qty column, while Cost Q1 gets a row.
-	google.swap(testutil.Workbook(t,
-		testutil.Sheet{Name: "Sales", Rows: [][]any{{"Item", "Price"}, {"Pen", 2}}},
-		testutil.Sheet{Name: "Staff", Rows: [][]any{{"Name", "Salary"}, {"Ali", 3000}}},
-		testutil.Sheet{Name: "Cost Q1", Rows: [][]any{{"Item", "Cost"}, {"Pen", 1.5}, {"Ink", 4}}},
-	))
-	ada.syncNow("jualan-ada")
-
-	day := partDate()
-	if got, want := visitor.rowsAt(link+"data.json"), []map[string]any{{"Item": "Pen", "Qty": 3.0, "Part date": day}, {"Item": "Ink", "Qty": 5.0, "Part date": day}}; !reflect.DeepEqual(got, want) {
-		t.Errorf("the failing sheet's data.json = %v, want its last good rows", got)
-	}
-	got, want := visitor.rowsAt(link+"sheets/Cost%20Q1.json"), []map[string]any{{"Item": "Pen", "Cost": 1.5, "Part date": day}, {"Item": "Ink", "Cost": 4.0, "Part date": day}}
-	if !reflect.DeepEqual(got, want) || reflect.DeepEqual(got, costBefore) {
-		t.Errorf("the other sheet's rows = %v, want it Synced to %v", got, want)
-	}
-	_, body := ada.get("/cavehost/jualan-ada")
-	if !strings.Contains(body, "Sales: The sheet lacks columns") || strings.Contains(body, "Cost Q1: ") {
-		t.Errorf("the page does not name Sales alone as failing: %s", body)
-	}
-}
-
 // syncFailureEmails is the emails to the address about a failing Sync of the Deployment called name, whatever their language.
 func (s *site) syncFailureEmails(to, name string) []mailer.Message {
 	var found []mailer.Message

@@ -8,7 +8,6 @@ import (
 	"errors"
 	"io/fs"
 	"net/http"
-	"net/url"
 	"os"
 	"path/filepath"
 	"slices"
@@ -260,17 +259,12 @@ func (a *App) createCaveHostDeployment(w http.ResponseWriter, r *http.Request) {
 type caveHostSheetView struct {
 	ID         int64
 	Name       string
-	Ticked     bool // the page may read it
+	Ticked     bool // the page is built from it: the one picked sheet
 	Confirmed  bool // its first Clean-up is confirmed
 	Reset      bool // Reset columns was pressed: its rows stay online until a new Clean-up is confirmed
 	Columns    []lab.Column
 	SyncFailed bool // the last Sync could not read it
-
-	confirmedAt time.Time // when it was first confirmed
 }
-
-// Path is where the page reads the sheet's rows, the name URL-encoded.
-func (s caveHostSheetView) Path() string { return "./sheets/" + url.PathEscape(s.Name) + ".json" }
 
 // ColumnList is the sheet's confirmed columns, by name.
 func (s caveHostSheetView) ColumnList() string { return columnList(s.Columns) }
@@ -280,11 +274,10 @@ type caveHostView struct {
 	deployment
 	ID          int64
 	Spreadsheet string
-	XlsxKey     string // the fetched xlsx, kept while a ticked sheet waits for the Learner to confirm it
+	XlsxKey     string // the fetched xlsx, kept while the picked sheet waits for the Learner to confirm it
 	Sheets      []caveHostSheetView
-	Pending     *caveHostSheetView // the first ticked sheet whose Clean-up waits for the Learner to confirm, first or after Reset columns
-	Data        *caveHostSheetView // the sheet data.json is: the ticked, confirmed sheet that was confirmed first
-	Confirmed   bool               // a ticked sheet is confirmed, so there is data for a page to read
+	Pending     *caveHostSheetView // the picked sheet, if its Clean-up waits for the Learner to confirm, first or after Reset columns
+	Confirmed   bool               // the picked sheet is confirmed, so there is data for a page to read
 	Sync        caveHostSync       // the last Sync
 }
 
@@ -337,10 +330,10 @@ func (a *App) caveHostViewOf(w http.ResponseWriter, r *http.Request) (*caveHostV
 	return v, true
 }
 
-// loadCaveHostSheets fills in the sheets of v, in order, and what follows from them: the one waiting to be confirmed, and whether a
-// ticked sheet is confirmed.
+// loadCaveHostSheets fills in the sheets of v, in order, and what follows from them: the one waiting to be confirmed, and whether the
+// picked sheet is confirmed.
 func (a *App) loadCaveHostSheets(ctx context.Context, v *caveHostView) error {
-	rows, err := a.db.QueryContext(ctx, `SELECT id, name, ticked, rows_key IS NOT NULL, reset, COALESCE(columns, '[]'::jsonb), confirmed_at FROM cavehost_sheets
+	rows, err := a.db.QueryContext(ctx, `SELECT id, name, ticked, rows_key IS NOT NULL, reset, COALESCE(columns, '[]'::jsonb) FROM cavehost_sheets
 		WHERE deployment_id = $1 ORDER BY position, id`, v.ID)
 	if err != nil {
 		return err
@@ -349,24 +342,17 @@ func (a *App) loadCaveHostSheets(ctx context.Context, v *caveHostView) error {
 	for rows.Next() {
 		var sh caveHostSheetView
 		var columns []byte
-		var confirmedAt sql.NullTime
-		if err := rows.Scan(&sh.ID, &sh.Name, &sh.Ticked, &sh.Confirmed, &sh.Reset, &columns, &confirmedAt); err != nil {
+		if err := rows.Scan(&sh.ID, &sh.Name, &sh.Ticked, &sh.Confirmed, &sh.Reset, &columns); err != nil {
 			return err
 		}
-		sh.confirmedAt = confirmedAt.Time
 		if err := json.Unmarshal(columns, &sh.Columns); err != nil {
 			return err
 		}
 		v.Sheets = append(v.Sheets, sh)
 	}
 	for i, sh := range v.Sheets {
-		if sh.Ticked && sh.Confirmed {
-			v.Confirmed = true
-			if v.Data == nil || sh.confirmedAt.Before(v.Data.confirmedAt) {
-				v.Data = &v.Sheets[i]
-			}
-		}
-		if sh.Ticked && (!sh.Confirmed || sh.Reset) && v.Pending == nil {
+		v.Confirmed = v.Confirmed || sh.Ticked && sh.Confirmed
+		if sh.Ticked && (!sh.Confirmed || sh.Reset) {
 			v.Pending = &v.Sheets[i]
 		}
 	}
@@ -520,7 +506,7 @@ func (a *App) caveHostDeploymentPage(w http.ResponseWriter, r *http.Request) {
 
 // confirmCaveHostSheet makes the Clean-up of the sheet waiting to be confirmed, read as the form's header choices say, the sheet's
 // columns and Recipe, and keeps its rows as the last good ones. Later Syncs read the sheet with that Recipe. A form for another sheet
-// than the one waiting, as when two were ticked, confirms nothing.
+// than the one waiting, as when another was picked meanwhile, confirms nothing.
 func (a *App) confirmCaveHostSheet(w http.ResponseWriter, r *http.Request) {
 	v, ok := a.caveHostViewOf(w, r)
 	if !ok {
@@ -586,14 +572,12 @@ func (a *App) confirmCaveHostSheet(w http.ResponseWriter, r *http.Request) {
 			return err
 		}
 		confirmed = true
-		// The page is built from the picked sheet (the ticked one confirmed first): at its first confirm, and again after Reset columns.
+		// The page is built from the picked sheet: at its first confirm, and again after Reset columns.
 		config, err := json.Marshal(lab.Build(res.Dataset))
 		if err != nil {
 			return err
 		}
-		if _, err = tx.ExecContext(r.Context(), `UPDATE cavehost_deployments SET config = $3 WHERE deployment_id = $1 AND (config IS NULL OR $4)
-				AND $2 = (SELECT id FROM cavehost_sheets WHERE deployment_id = $1 AND ticked AND rows_key IS NOT NULL ORDER BY confirmed_at, position LIMIT 1)`,
-			v.ID, v.Pending.ID, config, replaced.Valid); err != nil {
+		if _, err = tx.ExecContext(r.Context(), `UPDATE cavehost_deployments SET config = $2 WHERE deployment_id = $1`, v.ID, config); err != nil {
 			return err
 		}
 		xlsx, err = dropCaveHostXlsx(r.Context(), tx, v.ID)
@@ -617,13 +601,13 @@ func (a *App) confirmCaveHostSheet(w http.ResponseWriter, r *http.Request) {
 
 // builtCaveHostPage is the page Cave builds for the CaveHost Deployment with this id, called name: the blocks stored on it,
 // built now from the picked sheet's rows if it has none (a Deployment from before pages were built), drawn in its Theme. The
-// picked sheet is the ticked one confirmed first, as data.json's. It is nil while no sheet has rows.
+// picked sheet is the ticked one. It is nil while it has no rows.
 func (a *App) builtCaveHostPage(ctx context.Context, id int64, name string) ([]byte, error) {
 	var theme, rowsKey string
 	var config, columns []byte
 	err := a.db.QueryRowContext(ctx, `SELECT ch.theme, ch.config, sh.columns, sh.rows_key FROM cavehost_deployments ch
 		JOIN cavehost_sheets sh ON sh.deployment_id = ch.deployment_id AND sh.ticked AND sh.rows_key IS NOT NULL
-		WHERE ch.deployment_id = $1 ORDER BY sh.confirmed_at, sh.position LIMIT 1`, id).Scan(&theme, &config, &columns, &rowsKey)
+		WHERE ch.deployment_id = $1`, id).Scan(&theme, &config, &columns, &rowsKey)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}
@@ -658,7 +642,7 @@ func (a *App) builtCaveHostPage(ctx context.Context, id int64, name string) ([]b
 }
 
 // serveCaveHost serves the file of a CaveHost Deployment named name, with this Link key, at its link on the Deployments host: the
-// built page at the link, its chart script at charts.js, the rows of the ticked sheet confirmed first at data.json and each ticked sheet's at sheets/<sheet name>.json. served is false when no CaveHost Deployment has that name
+// built page at the link, its chart script at charts.js and the rows of the picked sheet at data.json. served is false when no CaveHost Deployment has that name
 // and key. An asleep or taken down Deployment shows the inactive page, as a Lab one does.
 func (a *App) serveCaveHost(w http.ResponseWriter, r *http.Request, name, linkKey, file string) (served bool, err error) {
 	var id int64
@@ -699,17 +683,14 @@ func (a *App) serveCaveHost(w http.ResponseWriter, r *http.Request, name, linkKe
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		_, _ = w.Write(page)
 		return true, nil
-	case "data.json": // the ticked sheet confirmed first, so confirming another later does not switch a live page's data
+	case "data.json": // the picked sheet's
 		err = a.db.QueryRowContext(r.Context(), `SELECT rows_key FROM cavehost_sheets
-			WHERE deployment_id = $1 AND ticked AND rows_key IS NOT NULL ORDER BY confirmed_at, position LIMIT 1`, id).Scan(&key)
-	case "sheets": // the ticked sheet the file is named for, if it has rows
-		err = a.db.QueryRowContext(r.Context(), `SELECT rows_key FROM cavehost_sheets
-			WHERE deployment_id = $1 AND name = $2 AND ticked AND rows_key IS NOT NULL`, id, r.PathValue("key")).Scan(&key)
+			WHERE deployment_id = $1 AND ticked AND rows_key IS NOT NULL`, id).Scan(&key)
 	default:
 		err = sql.ErrNoRows
 	}
 	if errors.Is(err, sql.ErrNoRows) {
-		w.Header().Set("Access-Control-Allow-Origin", "*") // a sandboxed page's origin is null: without this it sees a network error, not "not ticked"
+		w.Header().Set("Access-Control-Allow-Origin", "*") // a sandboxed page's origin is null: without this it sees a network error, not "not picked"
 		a.notFound(w, r)
 		return true, nil
 	}

@@ -206,7 +206,7 @@ func TestTheDeleteOfACaveHostDeploymentReadsInMalay(t *testing.T) {
 	res, body := ada.getAsking("/cavehost/jualan-ada", "ms")
 	expectStatus(t, res, body, http.StatusOK, "Padam Deployment")
 	res, body = ada.getAsking("/cavehost/jualan-ada/delete", "ms")
-	expectStatus(t, res, body, http.StatusOK, "Padam jualan-ada? Datanya dan setiap halaman")
+	expectStatus(t, res, body, http.StatusOK, "Padam jualan-ada? Datanya dan halamannya")
 }
 
 // deleteLapsed runs the daily prune, which deletes the Deployments of Learners whose CaveHost Plan ended 90 days ago.

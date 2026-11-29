@@ -2339,9 +2339,9 @@ var catalog = map[string]entry{
 	// CaveHost Plan and access
 	"nav.cavehost":                    {en: "CaveHost", ms: "CaveHost"},
 	"cavehost.title":                  {en: "CaveHost", ms: "CaveHost"},
-	"cavehost.open":                   {en: "CaveHost is open to you. Put your own HTML page online with its data kept in a Google Spreadsheet.", ms: "CaveHost dibuka untuk anda. Letakkan halaman HTML anda sendiri dalam talian dengan datanya disimpan dalam Hamparan Google."},
+	"cavehost.open":                   {en: "CaveHost is open to you. Cave builds a dashboard from one sheet of your Google Spreadsheet, draws it in a Theme and puts it online.", ms: "CaveHost dibuka untuk anda. Cave membina dashboard daripada satu helaian Hamparan Google anda, melukisnya dalam Tema dan meletakkannya dalam talian."},
 	"cavehost.locked.title":           {en: "CaveHost comes with the Pro Plan", ms: "CaveHost disertakan dengan Pelan Pro"},
-	"cavehost.locked":                 {en: "CaveHost puts your own HTML page online with its data kept in a Google Spreadsheet. Get the Pro Plan to open it.", ms: "CaveHost meletakkan halaman HTML anda sendiri dalam talian dengan datanya disimpan dalam Hamparan Google. Dapatkan Pelan Pro untuk membukanya."},
+	"cavehost.locked":                 {en: "CaveHost builds a dashboard from one sheet of your Google Spreadsheet, draws it in a Theme and puts it online. Get the Pro Plan to open it.", ms: "CaveHost membina dashboard daripada satu helaian Hamparan Google anda, melukisnya dalam Tema dan meletakkannya dalam talian. Dapatkan Pelan Pro untuk membukanya."},
 	"cavehost.locked.buy":             {en: "Get the Pro Plan", ms: "Dapatkan Pelan Pro"},
 	"cavehost.periods.heading":        {en: "CaveHost Plan periods", ms: "Tempoh Pelan CaveHost"},
 	"cavehost.periods.none":           {en: "No CaveHost Plan periods yet.", ms: "Belum ada Tempoh Pelan CaveHost."},
@@ -2359,8 +2359,8 @@ var catalog = map[string]entry{
 	"cavehost.list":         {en: "Your CaveHost Deployments", ms: "Deployment CaveHost anda"},
 	"cavehost.link.heading": {en: "Link a Spreadsheet", ms: "Pautkan Hamparan"},
 	"cavehost.link.body": {
-		en: "Paste the link of a Google Spreadsheet shared as \"anyone with the link can view\", and pick a name for your page. Cave lists every sheet of the Spreadsheet and ticks the sheet in your link, or the first one if the link has none; you check how a sheet reads before anything goes online.",
-		ms: "Tampal pautan Hamparan Google yang dikongsi sebagai \"sesiapa yang mempunyai pautan boleh melihat\", dan pilih nama untuk halaman anda. Cave menyenaraikan setiap helaian Hamparan dan menandakan helaian dalam pautan anda, atau yang pertama jika pautan tiada helaian; anda semak cara sesuatu helaian dibaca sebelum apa-apa diletakkan dalam talian.",
+		en: "Paste the link of a Google Spreadsheet shared as \"anyone with the link can view\", and pick a name for your page. Cave lists every sheet of the Spreadsheet and builds your page from the sheet in your link, or the first one if the link has none; you check how the sheet reads before anything goes online.",
+		ms: "Tampal pautan Hamparan Google yang dikongsi sebagai \"sesiapa yang mempunyai pautan boleh melihat\", dan pilih nama untuk halaman anda. Cave menyenaraikan setiap helaian Hamparan dan membina halaman anda daripada helaian dalam pautan anda, atau yang pertama jika pautan tiada helaian; anda semak cara helaian itu dibaca sebelum apa-apa diletakkan dalam talian.",
 	},
 	"cavehost.link.label": {en: "Spreadsheet link", ms: "Pautan Hamparan"},
 	"cavehost.link.go":    {en: "Link Spreadsheet", ms: "Pautkan Hamparan"},
@@ -2402,15 +2402,15 @@ var catalog = map[string]entry{
 	"cavehost.online":         {en: "Your link", ms: "Pautan anda"},
 	"cavehost.sheets.heading": {en: "Sheets", ms: "Helaian"},
 	"cavehost.sheets.body": {
-		en: "Tick the sheets your page may read. Anyone with your link can see every ticked sheet, so leave salaries and personal data unticked. A sheet you add to the Spreadsheet later is listed here, unticked, after the next Sync.",
-		ms: "Tandakan helaian yang boleh dibaca oleh halaman anda. Sesiapa yang mempunyai pautan anda boleh melihat setiap helaian yang ditandakan, jadi biarkan gaji dan data peribadi tidak ditandakan. Helaian yang anda tambah ke Hamparan kemudian disenaraikan di sini, tidak ditandakan, selepas Penyegerakan seterusnya.",
+		en: "Cave builds your page from the one sheet you pick, in a Theme. Anyone with your link can see that sheet's rows, so keep salaries and personal data in other sheets. A sheet you add to the Spreadsheet later is listed here after the next Sync.",
+		ms: "Cave membina halaman anda daripada satu helaian yang anda pilih, dalam Tema. Sesiapa yang mempunyai pautan anda boleh melihat baris helaian itu, jadi simpan gaji dan data peribadi dalam helaian lain. Helaian yang anda tambah ke Hamparan kemudian disenaraikan di sini selepas Penyegerakan seterusnya.",
 	},
 	"cavehost.sheet.sync-failed": {
 		en: "Last Sync of %s failed, see Sync below. Your page keeps its last rows.",
 		ms: "Penyegerakan terakhir %s gagal, lihat Penyegerakan di bawah. Halaman anda mengekalkan baris terakhirnya.",
 	},
-	"cavehost.sheet.waiting":  {en: "Ticked. Check how Cave reads it above and confirm it.", ms: "Ditandakan. Semak cara Cave membacanya di atas dan sahkan."},
-	"cavehost.sheet.unticked": {en: "Not ticked. Your page cannot read it.", ms: "Tidak ditandakan. Halaman anda tidak dapat membacanya."},
+	"cavehost.sheet.waiting":  {en: "Picked. Check how Cave reads it above and confirm it.", ms: "Dipilih. Semak cara Cave membacanya di atas dan sahkan."},
+	"cavehost.sheet.unpicked": {en: "Your page is not built from this sheet.", ms: "Halaman anda tidak dibina daripada helaian ini."},
 	"cavehost.sheet.reset": {
 		en: "Columns reset. Your page keeps its last rows until you confirm how Cave reads the sheet above.",
 		ms: "Lajur ditetapkan semula. Halaman anda mengekalkan baris terakhirnya sehingga anda mengesahkan cara Cave membaca helaian di atas.",
@@ -2420,12 +2420,7 @@ var catalog = map[string]entry{
 		en: "Use this after you restructure the sheet on purpose. You get a new preview at once to confirm. Until you do, your page keeps the last good rows and Sync skips this sheet.",
 		ms: "Gunakan ini selepas anda menyusun semula helaian dengan sengaja. Anda mendapat pratonton baharu serta-merta untuk disahkan. Sehingga anda mengesahkannya, halaman anda mengekalkan baris baik terakhir dan Penyegerakan melangkau helaian ini.",
 	},
-	"cavehost.tick":   {en: "Tick", ms: "Tandakan"},
-	"cavehost.untick": {en: "Untick", ms: "Nyahtanda"},
-	"cavehost.untick.hint": {
-		en: "Unticking takes this sheet offline at once and drops its Clean-up choices, so ticking it again asks you to confirm it again.",
-		ms: "Menyahtanda menurunkan helaian ini daripada talian serta-merta dan membuang pilihan Pembersihannya, jadi menandakannya semula meminta anda mengesahkannya sekali lagi.",
-	},
+	"cavehost.pick":           {en: "Build from this sheet", ms: "Bina daripada helaian ini"},
 	"cavehost.sleeping.title": {en: "This CaveHost page is asleep", ms: "Halaman CaveHost ini sedang tidur"},
 	"cavehost.sleeping": {
 		en: "The CaveHost Plan of the person who shared it has ended. Nothing has been deleted; ask them about it.",
@@ -2433,19 +2428,19 @@ var catalog = map[string]entry{
 	},
 
 	"cavehost.taken-down-body": {
-		en: "Your data and pages are still here, and the link now says it is inactive. You can still delete this Deployment.",
+		en: "Your data and page are still here, and the link now says it is inactive. You can still delete this Deployment.",
 		ms: "Data dan halaman anda masih di sini, dan pautan itu kini menyatakan ia tidak aktif. Anda masih boleh memadam Deployment ini.",
 	},
 
 	// Deleting a CaveHost Deployment
 	"cavehost.delete": {en: "Delete Deployment", ms: "Padam Deployment"},
 	"cavehost.delete-body": {
-		en: "Deleting takes your data and your pages offline for good and removes them from Cave. The link will say \"not found\" and its name is never given to another Deployment.",
+		en: "Deleting takes your data and your page offline for good and removes them from Cave. The link will say \"not found\" and its name is never given to another Deployment.",
 		ms: "Pemadaman menurunkan data dan halaman anda secara kekal dan membuangnya daripada Cave. Pautan itu akan menyatakan \"tidak dijumpai\" dan namanya tidak akan diberikan kepada Deployment lain.",
 	},
 	"cavehost.delete-ask": {
-		en: "Delete %s? Its data and every page, the earlier ones too, are removed from Cave and its link will say \"not found\". Deleting does not give the name back. This cannot be undone.",
-		ms: "Padam %s? Datanya dan setiap halaman, termasuk yang terdahulu, dibuang daripada Cave dan pautannya akan menyatakan \"tidak dijumpai\". Pemadaman tidak memulangkan nama itu. Tindakan ini tidak boleh dibatalkan.",
+		en: "Delete %s? Its data and its page are removed from Cave and its link will say \"not found\". Deleting does not give the name back. This cannot be undone.",
+		ms: "Padam %s? Datanya dan halamannya dibuang daripada Cave dan pautannya akan menyatakan \"tidak dijumpai\". Pemadaman tidak memulangkan nama itu. Tindakan ini tidak boleh dibatalkan.",
 	},
 
 	// CaveHost Sync: the Spreadsheet read again every hour, or by Sync now
@@ -2584,7 +2579,7 @@ var catalog = map[string]entry{
 	"offers.pro-plan.ebooks":        {en: "Ebooks", ms: "Ebook"},
 	"offers.pro-plan.deploy":        {en: "Your own Dashboard deployment", ms: "Deployment Dashboard anda sendiri"},
 	"offers.pro-plan.storage":       {en: "0.5 GB of storage", ms: "Had storan 0.5 GB"},
-	"offers.pro-plan.cavehost":      {en: "CaveHost: your own HTML page online, with its data from a Google Spreadsheet", ms: "CaveHost: halaman HTML anda sendiri dalam talian, dengan datanya daripada Hamparan Google"},
+	"offers.pro-plan.cavehost":      {en: "CaveHost: Cave builds your page from a Google Spreadsheet sheet, in a Theme, and puts it online", ms: "CaveHost: Cave membina halaman anda daripada helaian Hamparan Google, dalam Tema, dan meletakkannya dalam talian"},
 	"offers.combo":                  {en: "COMBO Pro Plan", ms: "Pelan Pro COMBO"},
 	"offers.combo.tag":              {en: "Promo", ms: "Promo"},
 	"offers.combo.characters":       {en: "Unlimited characters", ms: "Aksara tanpa had"},

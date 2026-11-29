@@ -307,8 +307,7 @@ func New(ctx context.Context, cfg config.Config, mailer mailer.Mailer, writer ai
 	mux.HandleFunc("POST /cavehost", a.caveHost(a.createCaveHostDeployment))
 	mux.HandleFunc("GET /cavehost/{name}", a.caveHost(a.caveHostDeploymentPage))
 	mux.HandleFunc("POST /cavehost/{name}/confirm", a.caveHost(a.confirmCaveHostSheet))
-	mux.HandleFunc("POST /cavehost/{name}/tick", a.caveHost(a.tickCaveHostSheet))
-	mux.HandleFunc("POST /cavehost/{name}/untick", a.caveHost(a.untickCaveHostSheet))
+	mux.HandleFunc("POST /cavehost/{name}/pick", a.caveHost(a.pickCaveHostSheet))
 	mux.HandleFunc("POST /cavehost/{name}/reset", a.caveHost(a.resetCaveHostSheet))
 	mux.HandleFunc("POST /cavehost/{name}/sync", a.caveHost(a.syncCaveHostNow))
 	// Deleting needs no CaveHost Plan: a Learner may delete a sleeping Deployment during its 90 days.
