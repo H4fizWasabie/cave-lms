@@ -331,12 +331,12 @@ _Malay_: Dashboard (kept in English)
 _Avoid_: Report, chart, app, web app, Template, Practice Dashboard and Work Dashboard (former kinds)
 
 **Theme**:
-How a Dashboard Cave builds looks: its colours, fonts and chart styles, one of five such as Corporate Executive or Midnight Intelligence, picked by the Learner and changeable at any time. Changing it never changes what the Dashboard shows.
+How a Dashboard Cave builds, or a CaveHost Deployment, looks: its colours, fonts and chart styles, one of five such as Corporate Executive or Midnight Intelligence, picked by the Learner and changeable at any time. Changing it never changes what the Dashboard shows.
 _Malay_: Tema
 _Avoid_: Template, skin, style, look
 
 **Deployment**:
-A Dashboard put online for anyone with its link. A Dashboard has at most one. Its page may read the Dashboard's current Dataset, so a new Dataset updates it; a new page replaces it at the same link, and the 3 earlier pages are kept to restore. It is awake while the Learner has an active Plan period. When the period ends it sleeps: its link shows it as inactive and nothing is deleted. It wakes, at the same link, when the Learner's next Plan period starts. Its link is on its own host, `pages.cavelms.com`, and carries the Learner's Username and a name the Learner picks when deploying; that name never changes and is never given to another Deployment. The link also carries a Link key, so it cannot be guessed. Old links at `cavelms.com/d/...` redirect to it. A CaveHost Deployment is a Deployment too, but has no Dashboard: its page reads a Spreadsheet instead. It shares the same names and Link keys, so a name is never given to another Deployment of either kind, and it sleeps and wakes by the Learner's CaveHost Plan, not their Plan.
+A Dashboard put online for anyone with its link. A Dashboard has at most one. Its page may read the Dashboard's current Dataset, so a new Dataset updates it; a new page replaces it at the same link, and the 3 earlier pages are kept to restore. It is awake while the Learner has an active Plan period. When the period ends it sleeps: its link shows it as inactive and nothing is deleted. It wakes, at the same link, when the Learner's next Plan period starts. Its link is on its own host, `pages.cavelms.com`, and carries the Learner's Username and a name the Learner picks when deploying; that name never changes and is never given to another Deployment. The link also carries a Link key, so it cannot be guessed. Old links at `cavelms.com/d/...` redirect to it. A CaveHost Deployment is a Deployment too, but has no Dashboard: Cave builds its page from a Spreadsheet's sheet, in a Theme, instead. It shares the same names and Link keys, so a name is never given to another Deployment of either kind, and it sleeps and wakes by the Learner's CaveHost Plan, not their Plan.
 _Malay_: Deployment (kept in English)
 _Avoid_: Publish (that is for Course content), hosting, site, web app
 
@@ -401,7 +401,7 @@ _Avoid_: Meta prompt, profile, system prompt, Prompt set
 ### CaveHost
 
 **CaveHost**:
-The premium area where a Learner puts their own HTML page online with its data kept in a Google Spreadsheet they share by link, so editing the Spreadsheet updates the page. Separate from the Lab: it needs a CaveHost Plan, not a Plan, and a Lab Dashboard never reads a Spreadsheet. Nothing to do with a Live Course.
+The premium area where Cave builds a Learner's dashboard from one sheet of a Google Spreadsheet they share by link, draws it in a Theme and puts it online, so editing the Spreadsheet updates it. The Learner brings no page of their own and copies no prompt into a chatbot. Separate from the Lab: it needs a CaveHost Plan, not a Plan, and a Lab Dashboard never reads a Spreadsheet. Nothing to do with a Live Course.
 _Malay_: CaveHost (kept in English)
 _Avoid_: Live Data, Lab, live course, hosting plan
 
@@ -411,12 +411,12 @@ _Malay_: Pelan CaveHost
 _Avoid_: Plan (which means the Lab), premium plan, subscription
 
 **Spreadsheet**:
-A Learner's Google Sheets file, shared as "anyone with the link can view", linked to one CaveHost Deployment. The Learner ticks which of its sheets the page may read; only the sheet in the pasted link starts ticked, and a new sheet starts unticked. Each ticked sheet has its own columns, set when the Learner confirms its first Clean-up.
+A Learner's Google Sheets file, shared as "anyone with the link can view", linked to one CaveHost Deployment. The Learner picks the one sheet Cave builds from, at first the sheet in the pasted link; anyone with the Deployment's link can see that sheet's rows. Its columns are set when the Learner confirms its first Clean-up, and picking another sheet means a new Clean-up.
 _Malay_: Hamparan
 _Avoid_: Workbook (an Excel file in the Lab), Google Sheet, data source, tab
 
 **Sync**:
-Cave fetching a Spreadsheet again, every hour or when the Learner presses Sync now, and cleaning each ticked sheet with the recipe its first Clean-up set. Each Sync replaces the sheet's rows; Cave keeps only the last good one. A Sync that fails for a sheet (the Spreadsheet made private, a column renamed or gone, a column mostly emptied, too big) leaves its last good rows online, and the other sheets still Sync; the Learner is emailed once until a Sync works again, and sees the reason on the CaveHost page. **Reset columns** on a sheet, for one the Learner restructured on purpose, keeps its last good rows online and makes the Learner confirm a new Clean-up preview in place of Syncing it.
+Cave fetching a Spreadsheet again, every hour or when the Learner presses Sync now, and cleaning the picked sheet with the recipe its first Clean-up set. Each Sync replaces the sheet's rows; Cave keeps only the last good one. A Sync that fails for a sheet (the Spreadsheet made private, a column renamed or gone, a column mostly emptied, too big) leaves its last good rows online; the Learner is emailed once until a Sync works again, and sees the reason on the CaveHost page. **Reset columns** on a sheet, for one the Learner restructured on purpose, keeps its last good rows online and makes the Learner confirm a new Clean-up preview in place of Syncing it.
 _Malay_: Penyegerakan
 _Avoid_: Refresh, import, upload, Part
 
