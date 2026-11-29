@@ -57,7 +57,14 @@
   // A button with data-copy copies the text of the field with that id; one with data-copy-link copies that link.
   document.addEventListener("click", function (e) {
     var b = e.target.closest("[data-copy], [data-copy-link]");
-    if (b && navigator.clipboard) navigator.clipboard.writeText(b.dataset.copyLink || document.getElementById(b.dataset.copy).value);
+    if (!b || !navigator.clipboard) return;
+    navigator.clipboard.writeText(b.dataset.copyLink || document.getElementById(b.dataset.copy).value).then(function () {
+      // The button says Copied for two seconds, in the page's language, then its own words again.
+      if (!b.dataset.label) b.dataset.label = b.textContent;
+      b.textContent = document.body.dataset.copied;
+      clearTimeout(b.copiedTimer);
+      b.copiedTimer = setTimeout(function () { b.textContent = b.dataset.label; }, 2000);
+    });
   });
   // Coming back to the page from the history shows the form ready again.
   window.addEventListener("pageshow", function (e) {

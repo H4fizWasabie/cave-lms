@@ -1458,6 +1458,7 @@ var catalog = map[string]entry{
 	"lab.dep.asleep-body":        {en: "Deployed %s. Your Plan has ended, so the link says the Dashboard is inactive. Nothing was deleted: it wakes at the same link when your next Plan period starts.", ms: "Di-deploy %s. Pelan anda telah tamat, jadi pautan itu menyatakan Dashboard tidak aktif. Tiada apa yang dipadam: ia aktif semula di pautan yang sama apabila Tempoh Pelan anda yang seterusnya bermula."},
 	"lab.dep.link":               {en: "Link", ms: "Pautan"},
 	"lab.dep.select-link":        {en: "Select the link and copy it", ms: "Pilih pautan dan salin"},
+	"copied":                     {en: "Copied", ms: "Disalin"},
 	"lab.dep.copy":               {en: "Copy link", ms: "Salin pautan"},
 	"lab.dep.newkey":             {en: "New secret link", ms: "Pautan rahsia baharu"},
 	"lab.dep.newkey-confirm":     {en: "Make a new secret link?", ms: "Buat pautan rahsia baharu?"},

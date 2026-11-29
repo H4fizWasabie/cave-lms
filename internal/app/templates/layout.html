@@ -8,7 +8,7 @@
   {{- block "head" .}}{{end}}
   <title>{{block "title" .}}CAVELMS{{end}}</title>
 </head>
-<body>
+<body data-copied="{{t .Lang "copied"}}">
   <a class="skip" href="#main">{{t .Lang "header.skip"}}</a>
   {{- if not .Shell}}{{/* an Admin's admin pages have only the Admin sidebar (#332) */}}
   <header class="site-header">

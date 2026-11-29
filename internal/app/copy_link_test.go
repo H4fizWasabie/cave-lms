@@ -26,6 +26,7 @@ func TestTheDeployTabAndTheFolderCardCopyAnAwakeLabDeploymentsLink(t *testing.T)
 
 	_, tab := ada.get(path + "/deploy")
 	expectAll(t, tab, `data-copy="dep-url"`, ">Copy link<")
+	expectAll(t, tab, `<body data-copied="Copied">`)
 	loadsFormsOnce(t, tab)
 	_, body := ada.getFolder()
 	expectAll(t, cardOf(t, body, "Kewangan"), copyLink(link), ">Copy link<")
