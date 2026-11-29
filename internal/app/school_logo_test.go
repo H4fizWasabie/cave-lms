@@ -23,7 +23,7 @@ func TestTickingTheSchoolLogoOnAnOPRPromptTellsTheChatbotToPutTheAttachedLogoInT
 
 	_, body = teacher.post("/teachers/opr", oprForm("1")) // not ticked: no logo, and none made up
 	prompt := oprPromptOf(t, body)
-	expectAll(t, prompt, "No school logo is attached. Draw no logo, crest, badge or emblem of any kind.")
+	expectAll(t, prompt, "No school logo is attached. Draw no school logo, crest, badge or emblem; topic icons are fine.")
 	expectNone(t, prompt, "Place the attached school logo")
 }
 

@@ -436,12 +436,12 @@ func TestTheOPRPromptKeepsInstructionsOffThePageCaptionsPhotosOnlyByWhatTheyShow
 	_, teacher := oprTeacher(t)
 	_, body := teacher.post("/teachers/opr", oprForm("1"))
 	expectAll(t, oprPromptOf(t, body),
-		"Never print the selected OPR style's name or any heading of these instructions on the OPR.",
+		"Never print the selected OPR style's name or these instruction labels (such as SOURCE RULE or LOCKED DETAILS) on the OPR; the headings asked for above stay.",
 		"Caption a photo only with what it plainly shows; if unsure, leave its caption out.",
-		"Keep every text short and large enough to print cleanly; fewer words are better than small, dense text.")
+		"Keep all text short and large enough to print cleanly; fewer words are better than small, dense text.")
 }
 
-func TestTheOPRPromptPageRemindsTheTeacherToAttachThreeToFiveActivityPhotosToo(t *testing.T) {
+func TestTheOPRPromptPageRemindsTheTeacherToAttachThreeToFiveActivityPhotosAndCheckSpellingAndFacts(t *testing.T) {
 	t.Parallel()
 	_, teacher := oprTeacher(t)
 	_, body := teacher.post("/teachers/opr", oprForm("1"))

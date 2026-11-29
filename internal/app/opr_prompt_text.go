@@ -62,11 +62,11 @@ func oprPromptText(lang string, d oprDetails, style oprStyle) string {
 		"3. Extract and organise only content supported by the attached reference, according to the selected OPR style.\n" +
 		"4. Use short headings and concise explanations. Do not present national statistics or general policy claims as the achievement of this programme.\n" +
 		"5. Footer: \"" + w.PreparedBy + ": " + d.Reporter + "\" and \"" + w.Source + ": " + d.Reference + "\".\n" +
-		"6. Never print the selected OPR style's name or any heading of these instructions on the OPR.\n\n")
+		"6. Never print the selected OPR style's name or these instruction labels (such as SOURCE RULE or LOCKED DETAILS) on the OPR; the headings asked for above stay.\n\n")
 	if d.UseLogo {
 		b.WriteString("SCHOOL LOGO:\nPlace the attached school logo in the header, beside the institution name. Do not redraw or alter it.\n\n")
 	} else {
-		b.WriteString("SCHOOL LOGO:\nNo school logo is attached. Draw no logo, crest, badge or emblem of any kind.\n\n")
+		b.WriteString("SCHOOL LOGO:\nNo school logo is attached. Draw no school logo, crest, badge or emblem; topic icons are fine.\n\n")
 	}
 	b.WriteString("ACTIVITY PHOTOS:\n" +
 		"Use only the attached activity photos, and place them as the selected OPR style says. You may crop or resize them, but never change what they show. " +
@@ -78,7 +78,7 @@ func oprPromptText(lang string, d oprDetails, style oprStyle) string {
 		b.WriteString("Use the colour scheme of the selected OPR style; if it names none, use a professional palette. ")
 	}
 	fmt.Fprintf(&b, "Use excellent information hierarchy, sharp legible %s text, clear section headers, restrained icons, clean tables and generous white space. "+
-		"Keep every text short and large enough to print cleanly; fewer words are better than small, dense text. The layout must look ready for official circulation. Ensure every heading and all locked details are spelled exactly as supplied.\n", w.Language)
+		"Keep all text short and large enough to print cleanly; fewer words are better than small, dense text. The layout must look ready for official circulation. Ensure every heading and all locked details are spelled exactly as supplied.\n", w.Language)
 	if d.Extra != "" {
 		b.WriteString("\nADDITIONAL INSTRUCTION:\n" + d.Extra + "\n")
 	}
