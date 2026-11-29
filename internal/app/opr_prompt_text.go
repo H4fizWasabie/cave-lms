@@ -61,13 +61,16 @@ func oprPromptText(lang string, d oprDetails, style oprStyle) string {
 		"2. Section 1, \"" + w.DetailsTitle + "\": ALL the locked details above must appear under this heading, laid out as the selected OPR style says; if it says nothing about this, use a tidy two-column table.\n" +
 		"3. Extract and organise only content supported by the attached reference, according to the selected OPR style.\n" +
 		"4. Use short headings and concise explanations. Do not present national statistics or general policy claims as the achievement of this programme.\n" +
-		"5. Footer: \"" + w.PreparedBy + ": " + d.Reporter + "\" and \"" + w.Source + ": " + d.Reference + "\".\n\n")
+		"5. Footer: \"" + w.PreparedBy + ": " + d.Reporter + "\" and \"" + w.Source + ": " + d.Reference + "\".\n" +
+		"6. Never print the selected OPR style's name or these instruction labels (such as SOURCE RULE or LOCKED DETAILS) on the OPR; the headings asked for above stay.\n\n")
 	if d.UseLogo {
 		b.WriteString("SCHOOL LOGO:\nPlace the attached school logo in the header, beside the institution name. Do not redraw or alter it.\n\n")
+	} else {
+		b.WriteString("SCHOOL LOGO:\nNo school logo is attached. Draw no school logo, crest, badge or emblem; topic icons are fine.\n\n")
 	}
 	b.WriteString("ACTIVITY PHOTOS:\n" +
 		"Use only the attached activity photos, and place them as the selected OPR style says. You may crop or resize them, but never change what they show. " +
-		"Never generate or invent people, faces, students or event scenes. If no activity photos are attached, leave the photo areas out entirely: no placeholders and no stock-looking art.\n\n")
+		"Never generate or invent people, faces, students or event scenes. Caption a photo only with what it plainly shows; if unsure, leave its caption out. If no activity photos are attached, leave the photo areas out entirely: no placeholders and no stock-looking art.\n\n")
 	b.WriteString("VISUAL DIRECTION:\n")
 	if d.Colour != "" {
 		b.WriteString("Main colour: " + d.Colour + ". It overrides any colours in the selected OPR style. ")
@@ -75,7 +78,7 @@ func oprPromptText(lang string, d oprDetails, style oprStyle) string {
 		b.WriteString("Use the colour scheme of the selected OPR style; if it names none, use a professional palette. ")
 	}
 	fmt.Fprintf(&b, "Use excellent information hierarchy, sharp legible %s text, clear section headers, restrained icons, clean tables and generous white space. "+
-		"The layout must look ready for official circulation. Ensure every heading and all locked details are spelled exactly as supplied.\n", w.Language)
+		"Keep all text short and large enough to print cleanly; fewer words are better than small, dense text. The layout must look ready for official circulation. Ensure every heading and all locked details are spelled exactly as supplied.\n", w.Language)
 	if d.Extra != "" {
 		b.WriteString("\nADDITIONAL INSTRUCTION:\n" + d.Extra + "\n")
 	}
