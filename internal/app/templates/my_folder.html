@@ -4,7 +4,7 @@
       {{if not .Owner}}{{template "classroom-tabs" (classroomTab "folder" .Lang .Learner.Username)}}{{end}}
       <div class="page-head">
         <h1>{{if .Owner}}{{t .Lang "my-folder.of" .Owner.Name}}{{else}}{{t .Lang "my-folder.title"}}{{end}}</h1>
-        <p>{{if .Owner}}{{t .Lang "my-folder.intro-admin"}}{{else if or .LabPart .Workbooks}}{{t .Lang "my-folder.intro-lab"}}{{else}}{{t .Lang "my-folder.intro"}}{{end}}</p>
+        <p>{{if .Owner}}{{t .Lang "my-folder.intro-admin"}}{{else if or .LabPart .Workbooks .CaveHost}}{{t .Lang "my-folder.intro-lab"}}{{else}}{{t .Lang "my-folder.intro"}}{{end}}</p>
       </div>
       <div class="folder-grid{{if .WorkbooksPart}} has-rail{{end}}">
       {{if .WorkbooksPart}}
@@ -19,11 +19,12 @@
           <p class="folder-storage-text num"><strong>{{t .Lang "my-folder.storage-used" (size .Used)}}</strong></p>
           {{end}}
         </div>
-        {{if or .Workbooks .Dashboards .Courses}}
+        {{if or .Workbooks .Dashboards .CaveHost .Courses}}
         <nav aria-label="{{t .Lang "my-folder.sections"}}">
           <ul class="folder-index">
             <li><a href="#workbooks">{{t .Lang "my-folder.workbooks"}} <span class="folder-count num">{{len .Workbooks}}</span></a></li>
             {{if .Dashboards}}<li><a href="#dashboard-pages">{{t .Lang "my-folder.pages"}} <span class="folder-count num">{{len .Dashboards}}</span></a></li>{{end}}
+            {{if .CaveHost}}<li><a href="#cavehost">{{t .Lang "my-folder.cavehost"}} <span class="folder-count num">{{len .CaveHost}}</span></a></li>{{end}}
             {{if .Courses}}<li><a href="#submissions">{{t .Lang "my-folder.submissions"}} <span class="folder-count num">{{len .Courses}}</span></a></li>{{end}}
           </ul>
         </nav>
@@ -104,8 +105,30 @@
         {{end}}
       </section>
       {{end}}
+      {{if .CaveHost}}
+      <section id="cavehost" class="folder-sec">
+        <h2>{{t .Lang "my-folder.cavehost"}}</h2>
+        {{range .CaveHost}}
+        <article class="card folder-dash">
+          <header class="folder-dash-head">
+            <h3 class="folder-dash-name">{{.Name}}</h3>
+            {{if eq .State "taken-down"}}<span class="muted">{{t $.Lang "lab.dep.taken-down"}}</span>{{else if eq .State "asleep"}}<span class="muted">{{t $.Lang "lab.dep.asleep"}}</span>{{else if .Page}}<a class="folder-live" href="{{.Link}}" target="_blank" rel="noopener" aria-label="{{t $.Lang "my-folder.open-named" .Name}}"><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-arrow-square-out"/></svg>{{t $.Lang "lab.open"}}</a>{{else}}<span class="muted">{{t $.Lang "my-folder.no-page"}}</span>{{end}}
+          </header>
+          {{if or .Page (not $.Owner)}}
+          <ul class="folder-pages">
+            <li>
+              {{with .Page}}<span class="folder-page-what">{{t $.Lang "my-folder.page-current"}}</span>
+              <span class="folder-page-meta num">{{size .Size}} · {{.Uploaded}}</span>{{end}}
+              {{if not $.Owner}}<a class="btn btn-ghost btn-sm folder-page-act" href="/cavehost/{{.Name}}" aria-label="{{t $.Lang "my-folder.manage-named" .Name}}">{{t $.Lang "my-folder.manage"}}</a>{{end}}
+            </li>
+          </ul>
+          {{end}}
+        </article>
+        {{end}}
+      </section>
+      {{end}}
       <div id="submissions">
-      {{if and .Courses .WorkbooksPart}}<h2 class="h-md">{{t .Lang "my-folder.submissions"}}</h2>{{end}}
+      {{if and .Courses (or .WorkbooksPart .CaveHost)}}<h2 class="h-md">{{t .Lang "my-folder.submissions"}}</h2>{{end}}
       {{range .Courses}}
       <section class="card folder-course">
         <h2><a href="/courses/{{.ID}}">{{.Title}}</a>{{if and (not .Enrolled) (not $.Owner)}} <span class="badge badge-closed">{{t $.Lang "my-folder.read-only"}}</span>{{end}}</h2>
@@ -123,7 +146,7 @@
       </section>
       {{end}}
       </div>
-      {{if and (not .Courses) (not .LabPart) (not .Workbooks)}}
+      {{if and (not .Courses) (not .LabPart) (not .Workbooks) (not .CaveHost)}}
       <div class="empty-state">
         <svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-upload-simple"/></svg>
         <p>{{t .Lang "my-folder.none"}}</p>

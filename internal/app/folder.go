@@ -40,6 +40,14 @@ type folderDashboard struct {
 	Workbooks []workbook // the Workbooks it has a Part cleaned from, as far as the Folder lists them
 }
 
+// folderCaveHost is a CaveHost Deployment in a Learner's Folder, with its current page if it has one.
+type folderCaveHost struct {
+	Name  string
+	Link  string
+	State string // the Deployment's: awake, asleep or taken-down
+	Page  *folderPageFile
+}
+
 type folderPageFile struct {
 	ID       int64
 	Current  bool
@@ -53,6 +61,7 @@ type folderPage struct {
 	LabPart    bool              // the Folder's owner has the Lab part: their Plan, not the viewer's
 	Workbooks  []workbook        // a Learner with none sees no Workbooks part
 	Dashboards []folderDashboard // with pages, only while the Lab is open to the Learner
+	CaveHost   []folderCaveHost  // with or without a Plan: CaveHost runs on its own CaveHost Plan, most recently changed first
 	Courses    []folderCourse
 	Restored   bool  // the Learner has just restored an earlier page from here
 	Used       int64 // bytes kept against the Storage allowance, shown when the Workbooks part is
@@ -137,6 +146,9 @@ func (a *App) renderFolder(w http.ResponseWriter, r *http.Request, learner *lear
 	if err == nil && page.LabPart { // the Dashboards open only with the Lab
 		page.Dashboards, err = a.folderDashboards(r.Context(), lang, learner, books)
 	}
+	if err == nil {
+		page.CaveHost, err = a.folderCaveHost(r.Context(), lang, learner)
+	}
 	if err == nil && page.WorkbooksPart() {
 		if acc.Period != nil {
 			page.Used, page.Allowance = acc.Period.Used, acc.Period.Storage()
@@ -189,6 +201,38 @@ func (a *App) folderDashboards(ctx context.Context, lang string, owner *learner,
 		}
 		last := &list[len(list)-1]
 		last.Pages = append(last.Pages, f)
+	}
+	return list, rows.Err()
+}
+
+// folderCaveHost lists the Learner's CaveHost Deployments, most recently changed first: by their current page's upload,
+// else by when they were made.
+func (a *App) folderCaveHost(ctx context.Context, lang string, owner *learner) ([]folderCaveHost, error) {
+	rows, err := a.db.QueryContext(ctx, `SELECT dep.name, dep.link_key, dep.taken_down_at IS NOT NULL, `+caveHostAwakeSQL+`,
+			pg.id, pg.size, pg.uploaded_at
+		FROM deployments dep JOIN cavehost_deployments ch ON ch.deployment_id = dep.id
+		LEFT JOIN cavehost_pages pg ON pg.deployment_id = dep.id AND pg.current WHERE dep.learner_id = $1
+		ORDER BY COALESCE(pg.uploaded_at, dep.deployed_at) DESC, dep.id DESC`, owner.ID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var list []folderCaveHost
+	for rows.Next() {
+		var c folderCaveHost
+		var linkKey sql.NullString
+		var takenDown, awake bool
+		var pageID, size sql.NullInt64
+		var at sql.NullTime
+		if err := rows.Scan(&c.Name, &linkKey, &takenDown, &awake, &pageID, &size, &at); err != nil {
+			return nil, err
+		}
+		c.Link = a.deploymentLink(owner.Username, c.Name, linkKey.String)
+		c.State = deploymentState(awake, takenDown)
+		if pageID.Valid {
+			c.Page = &folderPageFile{Size: size.Int64, Uploaded: dateTimeIn(lang, at.Time)}
+		}
+		list = append(list, c)
 	}
 	return list, rows.Err()
 }
