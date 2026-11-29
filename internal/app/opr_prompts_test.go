@@ -431,12 +431,22 @@ func (s *site) countOPRPrompts() int {
 	return 3 - left
 }
 
+func TestTheOPRPromptKeepsInstructionsOffThePageCaptionsPhotosOnlyByWhatTheyShowAndKeepsTextLarge(t *testing.T) {
+	t.Parallel()
+	_, teacher := oprTeacher(t)
+	_, body := teacher.post("/teachers/opr", oprForm("1"))
+	expectAll(t, oprPromptOf(t, body),
+		"Never print the selected OPR style's name or any heading of these instructions on the OPR.",
+		"Caption a photo only with what it plainly shows; if unsure, leave its caption out.",
+		"Keep every text short and large enough to print cleanly; fewer words are better than small, dense text.")
+}
+
 func TestTheOPRPromptPageRemindsTheTeacherToAttachThreeToFiveActivityPhotosToo(t *testing.T) {
 	t.Parallel()
 	_, teacher := oprTeacher(t)
 	_, body := teacher.post("/teachers/opr", oprForm("1"))
-	expectAll(t, body, "Attach 3 to 5 activity photos too, if you have them.")
+	expectAll(t, body, "Attach 3 to 5 activity photos too, if you have them.", "Check the spelling and facts in the OPR before you print or share it.")
 	teacher.switchLanguage("ms", "/teachers/opr")
 	_, body = teacher.post("/teachers/opr", oprForm("1"))
-	expectAll(t, body, "Lampirkan juga 3 hingga 5 gambar aktiviti jika ada.")
+	expectAll(t, body, "Lampirkan juga 3 hingga 5 gambar aktiviti jika ada.", "Semak ejaan dan fakta dalam OPR sebelum mencetak atau berkongsi.")
 }

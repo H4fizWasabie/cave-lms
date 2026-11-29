@@ -21,8 +21,10 @@ func TestTickingTheSchoolLogoOnAnOPRPromptTellsTheChatbotToPutTheAttachedLogoInT
 	expectStatus(t, res, body, http.StatusOK, "Your OPR prompt")
 	expectAll(t, oprPromptOf(t, body), "SCHOOL LOGO", "Place the attached school logo in the header, beside the institution name", "Do not redraw or alter it")
 
-	_, body = teacher.post("/teachers/opr", oprForm("1")) // not ticked: the prompt is as it was
-	expectNone(t, oprPromptOf(t, body), "SCHOOL LOGO", "school logo")
+	_, body = teacher.post("/teachers/opr", oprForm("1")) // not ticked: no logo, and none made up
+	prompt := oprPromptOf(t, body)
+	expectAll(t, prompt, "No school logo is attached. Draw no logo, crest, badge or emblem of any kind.")
+	expectNone(t, prompt, "Place the attached school logo")
 }
 
 func TestTheOPRFormOffersAnUntickedUseMySchoolLogoBoxAndNoFileField(t *testing.T) {
