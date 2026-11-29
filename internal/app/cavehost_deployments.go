@@ -259,7 +259,7 @@ func (a *App) createCaveHostDeployment(w http.ResponseWriter, r *http.Request) {
 type caveHostSheetView struct {
 	ID         int64
 	Name       string
-	Ticked     bool // the page is built from it: the one picked sheet
+	Picked     bool // the page is built from it: the one picked sheet
 	Confirmed  bool // its first Clean-up is confirmed
 	Reset      bool // Reset columns was pressed: its rows stay online until a new Clean-up is confirmed
 	Columns    []lab.Column
@@ -343,7 +343,7 @@ func (a *App) loadCaveHostSheets(ctx context.Context, v *caveHostView) error {
 	for rows.Next() {
 		var sh caveHostSheetView
 		var columns []byte
-		if err := rows.Scan(&sh.ID, &sh.Name, &sh.Ticked, &sh.Confirmed, &sh.Reset, &columns); err != nil {
+		if err := rows.Scan(&sh.ID, &sh.Name, &sh.Picked, &sh.Confirmed, &sh.Reset, &columns); err != nil {
 			return err
 		}
 		if err := json.Unmarshal(columns, &sh.Columns); err != nil {
@@ -352,8 +352,8 @@ func (a *App) loadCaveHostSheets(ctx context.Context, v *caveHostView) error {
 		v.Sheets = append(v.Sheets, sh)
 	}
 	for i, sh := range v.Sheets {
-		v.Confirmed = v.Confirmed || sh.Ticked && sh.Confirmed
-		if sh.Ticked && (!sh.Confirmed || sh.Reset) {
+		v.Confirmed = v.Confirmed || sh.Picked && sh.Confirmed
+		if sh.Picked && (!sh.Confirmed || sh.Reset) {
 			v.Pending = &v.Sheets[i]
 		}
 	}
@@ -361,7 +361,8 @@ func (a *App) loadCaveHostSheets(ctx context.Context, v *caveHostView) error {
 }
 
 // caveHostDeploymentPage is a CaveHost Deployment's page: the preview of the Clean-up of the sheet waiting to be confirmed, the list
-// of its sheets to tick, then its link and the page's form. Reading again with a header row or two-row header is a GET with the choices in the query.
+// of its sheets to pick from, then its link and the Preview of the page Cave built. Reading again with a header row or two-row
+// header is a GET with the choices in the query.
 type caveHostDeploymentPage struct {
 	pageBase
 	*caveHostView
@@ -394,8 +395,8 @@ func spreadsheetProblem(err error) (problem lab.Problem, ok bool) {
 	return lab.Problem{}, false
 }
 
-// caveHostXlsx is the Spreadsheet's file for a preview: the one kept while a ticked sheet waits, else fetched now and kept until
-// no ticked sheet waits (dropCaveHostXlsx), so a page refresh does not fetch again. Read again (a page view with a header choice
+// caveHostXlsx is the Spreadsheet's file for a preview: the one kept while the picked sheet waits, else fetched now and kept until
+// no sheet waits (dropCaveHostXlsx), so a page refresh does not fetch again. Read again (a page view with a header choice
 // on the request) fetches afresh and keeps that file in place of the old one, so the Spreadsheet's edits show and a confirm reads
 // the file last previewed. Google failing is a Problem for the Learner to read, as it is when linking.
 func (a *App) caveHostXlsx(r *http.Request, v *caveHostView) ([]byte, error) {
@@ -688,8 +689,7 @@ func (a *App) serveCaveHost(w http.ResponseWriter, r *http.Request, name, linkKe
 		_, _ = w.Write(page)
 		return true, nil
 	case "data.json": // the picked sheet's
-		err = a.db.QueryRowContext(r.Context(), `SELECT rows_key FROM cavehost_sheets
-			WHERE deployment_id = $1 AND ticked AND rows_key IS NOT NULL`, id).Scan(&key)
+		key, err = pickedCaveHostRowsKey(r.Context(), a.db, id)
 	default:
 		err = sql.ErrNoRows
 	}
@@ -709,6 +709,15 @@ func (a *App) serveCaveHost(w http.ResponseWriter, r *http.Request, name, linkKe
 	w.Header().Set("Access-Control-Allow-Origin", "*")
 	writeCaveHostData(w, "public, max-age=300", data)
 	return true, nil
+}
+
+// pickedCaveHostRowsKey is the Disk store key of the picked sheet's last good rows: ErrNoRows while no sheet is picked, or the
+// picked one has none yet.
+func pickedCaveHostRowsKey(ctx context.Context, db *sql.DB, id int64) (string, error) {
+	var key string
+	err := db.QueryRowContext(ctx, `SELECT rows_key FROM cavehost_sheets
+		WHERE deployment_id = $1 AND ticked AND rows_key IS NOT NULL`, id).Scan(&key)
+	return key, err
 }
 
 // writeCaveHostData writes a sheet's rows as a Lab Dataset's data.json: one JSON array, each row as stored.

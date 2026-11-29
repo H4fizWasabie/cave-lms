@@ -53,15 +53,15 @@
         <ul class="ds-earlier">
           {{- range .Sheets}}
           <li><div><strong>{{.Name}}</strong>
-              {{- if and .Ticked .Confirmed (not .Reset) .SyncFailed}}<span class="muted">{{t $.Lang "cavehost.sheet.sync-failed" .Name}} {{t $.Lang "lab.data.columns" .ColumnList}}</span>
-              {{- else if and .Ticked .Confirmed (not .Reset)}}<span class="muted">{{t $.Lang "cavehost.sheet-ready" .Name}} {{t $.Lang "lab.data.columns" .ColumnList}}</span>
-              {{- else if and .Ticked .Reset}}<span class="muted">{{t $.Lang "cavehost.sheet.reset"}}</span>
-              {{- else if .Ticked}}<span class="muted">{{t $.Lang "cavehost.sheet.waiting"}}</span>
+              {{- if and .Picked .Confirmed (not .Reset) .SyncFailed}}<span class="muted">{{t $.Lang "cavehost.sheet.sync-failed" .Name}} {{t $.Lang "lab.data.columns" .ColumnList}}</span>
+              {{- else if and .Picked .Confirmed (not .Reset)}}<span class="muted">{{t $.Lang "cavehost.sheet-ready" .Name}} {{t $.Lang "lab.data.columns" .ColumnList}}</span>
+              {{- else if and .Picked .Reset}}<span class="muted">{{t $.Lang "cavehost.sheet.reset"}}</span>
+              {{- else if .Picked}}<span class="muted">{{t $.Lang "cavehost.sheet.waiting"}}</span>
               {{- else}}<span class="muted">{{t $.Lang "cavehost.sheet.unpicked"}}</span>{{end}}</div>
-            {{- if and .Ticked .Confirmed (not .Reset)}}
+            {{- if and .Picked .Confirmed (not .Reset)}}
             <form method="post" action="/cavehost/{{$.Name}}/reset"><input type="hidden" name="sheet" value="{{.Name}}"><button class="btn btn-ghost" title="{{t $.Lang "cavehost.reset.hint"}}">{{t $.Lang "cavehost.reset"}}</button></form>
             {{- end}}
-            {{- if not .Ticked}}
+            {{- if not .Picked}}
             <form method="post" action="/cavehost/{{$.Name}}/pick"><input type="hidden" name="sheet" value="{{.Name}}"><button class="btn btn-ghost">{{t $.Lang "cavehost.pick"}}</button></form>
             {{- end}}</li>
           {{- end}}

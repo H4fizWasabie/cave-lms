@@ -61,9 +61,7 @@ func (a *App) caveHostPreviewFile(file string) http.HandlerFunc {
 			_, _ = w.Write(page)
 			return
 		}
-		var key string
-		err := a.db.QueryRowContext(r.Context(), `SELECT rows_key FROM cavehost_sheets
-			WHERE deployment_id = $1 AND ticked AND rows_key IS NOT NULL`, v.ID).Scan(&key)
+		key, err := pickedCaveHostRowsKey(r.Context(), a.db, v.ID)
 		if errors.Is(err, sql.ErrNoRows) {
 			a.notFound(w, r)
 			return
