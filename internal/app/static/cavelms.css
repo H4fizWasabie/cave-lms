@@ -852,7 +852,6 @@ input[type=file]::file-selector-button:hover { background: var(--bg); }
 /* A Live Course's PCC Level, with its badge. */
 .pcc-level { display: flex; align-items: center; gap: var(--space-3); margin-top: var(--space-4); }
 .pcc-level img { height: 6rem; width: auto; }
-.cert-background { display: block; height: auto; margin-top: var(--space-3); border: 1px solid var(--line); }
 
 /* ============================ Exam proofreading ============================
    An action on a question card comes back to #q-<id>: keep it clear of the top edge and mark it. */

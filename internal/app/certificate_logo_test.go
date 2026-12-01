@@ -2,6 +2,8 @@ package app_test
 
 import (
 	"net/http"
+	"os"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
@@ -39,14 +41,11 @@ func TestThePreviewDrawsTheOrganisationsLogoInThePDFsBoxAndTheCertificateKeepsIt
 	if res, _ := visitor.get("/certificate-logo/nosuchkey"); res.StatusCode != http.StatusNotFound {
 		t.Fatalf("GET an unknown logo = %d, want 404", res.StatusCode)
 	}
-	admin.postCertificateSettings(nil, map[string][]byte{"background": pngOfSize(t, 3, 5)})
-	_, body = ada.get("/my-certificates")
-	bg := regexp.MustCompile(`/certificate-background/([^"]+)`).FindStringSubmatch(body)
-	if bg == nil {
-		t.Fatalf("no background address on My certificates: %s", body)
+	if err := os.WriteFile(filepath.Join(admin.storageDir, "other.png"), pngOfSize(t, 3, 5), 0o600); err != nil {
+		t.Fatal(err)
 	}
-	if res, _ := visitor.get("/certificate-logo/" + bg[1]); res.StatusCode != http.StatusNotFound {
-		t.Fatalf("GET the background under /certificate-logo = %d, want 404", res.StatusCode)
+	if res, _ := visitor.get("/certificate-logo/other.png"); res.StatusCode != http.StatusNotFound {
+		t.Fatalf("GET a stored file that is no logo under /certificate-logo = %d, want 404", res.StatusCode)
 	}
 
 	res, body = admin.saveOrganisation("/admin/organisations/"+org, "PDRM", pngOfSize(t, 17, 19)) // after issue

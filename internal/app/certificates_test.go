@@ -6,10 +6,8 @@ import (
 	"image/color"
 	"image/png"
 	"io"
-	"mime/multipart"
 	"net/http"
 	"net/url"
-	"os"
 	"regexp"
 	"strings"
 	"testing"
@@ -232,36 +230,6 @@ func TestCertificateStaysValidWhenTheCourseChanges(t *testing.T) {
 	}
 }
 
-// postCertificateSettings posts the Admin's Certificate details form, with files attached under their field names.
-func (s *site) postCertificateSettings(fields map[string]string, files map[string][]byte) (*http.Response, string) {
-	s.t.Helper()
-	var buf bytes.Buffer
-	mw := multipart.NewWriter(&buf)
-	for name, value := range fields {
-		if err := mw.WriteField(name, value); err != nil {
-			s.t.Fatal(err)
-		}
-	}
-	for name, content := range files {
-		fw, err := mw.CreateFormFile(name, name+".bin")
-		if err != nil {
-			s.t.Fatal(err)
-		}
-		if _, err := fw.Write(content); err != nil {
-			s.t.Fatal(err)
-		}
-	}
-	if err := mw.Close(); err != nil {
-		s.t.Fatal(err)
-	}
-	req, err := http.NewRequest(http.MethodPost, s.server.URL+"/admin/certificate-settings", &buf)
-	if err != nil {
-		s.t.Fatal(err)
-	}
-	req.Header.Set("Content-Type", mw.FormDataContentType())
-	return s.do(req)
-}
-
 func pngBytes(t *testing.T) []byte {
 	t.Helper()
 	var buf bytes.Buffer
@@ -273,58 +241,19 @@ func pngBytes(t *testing.T) []byte {
 	return buf.Bytes()
 }
 
-func TestCertificateSettingsRefuseLearnersAndBadImages(t *testing.T) {
-	t.Parallel()
-	s := newSite(t)
-	s.loginAsNewLearner("Ada", "ada@example.com", certPassword)
-	res, body := s.get("/admin/certificate-settings")
-	expectStatus(t, res, body, http.StatusForbidden, "Only the Admin can open this page.")
-	res, body = s.postCertificateSettings(nil, map[string][]byte{"background": pngBytes(t)})
-	expectStatus(t, res, body, http.StatusForbidden, "Only the Admin can open this page.")
-	res, body = s.get("/admin/certificate-settings/background")
-	expectStatus(t, res, body, http.StatusForbidden, "Only the Admin can open this page.")
-
-	s.logOut()
-	res, body = s.get("/admin/certificate-settings")
-	expectStatus(t, res, body, http.StatusSeeOther, "")
-
-	s.loginAsNewAdmin("Abah", "admin@example.com", certPassword)
-	res, body = s.postCertificateSettings(nil, map[string][]byte{"background": []byte("not an image at all")})
-	expectStatus(t, res, body, http.StatusUnprocessableEntity, "The background image must be a JPEG or PNG image.")
-	entries, err := os.ReadDir(s.storageDir)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(entries) != 0 {
-		t.Fatalf("refused background left %d stored file(s)", len(entries))
-	}
-}
-
-func TestACertificateBackgroundTooLargeToDecodeIsRefusedAndNothingIsStored(t *testing.T) {
+func TestTheSiteWideCertificateBackgroundHasNoPageNoRoutesAndNoMenuLink(t *testing.T) {
 	t.Parallel()
 	s := newSite(t)
 	s.loginAsNewAdmin("Abah", "admin@example.com", certPassword)
-	res, body := s.postCertificateSettings(nil, map[string][]byte{"background": hugePNG(t, 7000, 7000)})
-	expectStatus(t, res, body, http.StatusUnprocessableEntity, "The background image must be a JPEG or PNG image.")
-	if n := s.storedFiles(); n != 0 {
-		t.Fatalf("%d files stored, want 0", n)
+	for _, path := range []string{"/admin/certificate-settings", "/admin/certificate-settings/background", "/certificate-background/any"} {
+		res, body := s.get(path)
+		expectStatus(t, res, body, http.StatusNotFound, "")
 	}
-}
+	res, body := s.post("/admin/certificate-settings", url.Values{"background": {"x"}})
+	expectStatus(t, res, body, http.StatusNotFound, "")
 
-func TestCertificateSettingsRefuseATooLargeImageOrANonMultipartForm(t *testing.T) {
-	t.Parallel()
-	s := newSite(t)
-	s.loginAsNewAdmin("Abah", "admin@example.com", certPassword)
-	big := append(pngBytes(t), make([]byte, 20<<20)...)
-	res, body := s.postCertificateSettings(nil, map[string][]byte{"background": big})
-	expectStatus(t, res, body, http.StatusRequestEntityTooLarge, "Images are limited to 20 MB")
-	expectStatus(t, res, body, http.StatusRequestEntityTooLarge, "Certificate details")
-	if strings.Contains(body, "2 GB") {
-		t.Fatalf("certificate settings error speaks of Gallery uploads: %s", body)
-	}
-
-	res, body = s.post("/admin/certificate-settings", url.Values{"background": {"x"}})
-	expectStatus(t, res, body, http.StatusBadRequest, "Certificate details")
+	_, body = s.get("/admin/certificates")
+	expectNone(t, body, "/admin/certificate-settings", "Certificate details")
 }
 
 func TestRemovingTheLastIncompleteLessonIssuesTheCertificate(t *testing.T) {

@@ -17,9 +17,9 @@ import (
 	"golang.org/x/image/webp"
 )
 
-// The built-in Certificate artwork: the client's design (sample PCC-2026-00509, laid out as its uploaded background)
+// The built-in Certificate artwork: the client's design (sample PCC-2026-00509)
 // drawn at print quality on A4 portrait, in English only (ADR 0016). drawArtwork draws the constant layer;
-// certificatePDF fills in the details on top, at the same places as on an uploaded background. The web preview,
+// certificatePDF fills in the details on top, at the same places the client's artwork leaves for them. The web preview,
 // template certificate-preview in layout.html, draws the same artwork in SVG in the same millimetre coordinates: its
 // wording, rules, images and the places of the details come from artTexts, artRules, artImages and the layout constants
 // in certificates.go, so the two can't drift. The gold corners are the sample's own artwork, two PNGs the preview draws
@@ -87,7 +87,7 @@ var artworkLogo = sync.OnceValues(func() ([]byte, error) {
 })
 
 // The Certificate's fixed wording besides the artwork's own (artTexts), in English only like the artwork (ADR 0016):
-// certificatePDF prints it on any artwork, built-in or uploaded, as the client's artwork has none of it.
+// certificatePDF prints it over the artwork, which has none of it.
 const (
 	certNumberLabel = "CERTIFICATE NO."
 	certIssuedOn    = "Issued on: "
@@ -385,34 +385,30 @@ func certTitleLines(pdf *fpdf.Fpdf, title string) (size float64, lines []certLin
 }
 
 // certPreview is what the certificate-preview template draws: the artwork with a name, a Course title and a PCC
-// badge, never an IC. Number and Issued are set only for an issued Certificate. Background is the address of the
-// Admin's uploaded background, drawn in place of the built-in artwork, or "" for the built-in one.
+// badge, never an IC. Number and Issued are set only for an issued Certificate.
 type certPreview struct {
 	Name, Badge    string
 	Title          []certLine
 	NameSize       float64 // in mm
 	TitleSize      float64 // in mm
 	Number, Issued string
-	Background     string
 	OrgLogo        string // the address of the Organisation's logo, drawn in certLogo's box, or "" for none
 	ID             string // prefixes the SVG's own ids, so several previews on one page keep theirs apart
 }
 
 // newCertPreview is the template function certPreview: the preview of a Certificate for name on the Course titled title
-// with the PCC badge static file badge ("" for none), over the background at the address background ("" for the
-// built-in artwork), with the Organisation's logo at the address logo ("" for none).
-func newCertPreview(name, title, badge, background, logo string) certPreview {
+// with the PCC badge static file badge ("" for none), with the Organisation's logo at the address logo ("" for none).
+func newCertPreview(name, title, badge, logo string) certPreview {
 	pdf := fpdf.New("P", "mm", "A4", "")
 	name = strings.ToUpper(name) // the Certificate prints the name in capitals, as the sample does; the stored name is as typed
 	size, lines := certTitleLines(pdf, title)
 	return certPreview{Name: name, Badge: badge, Title: lines, NameSize: ptMM(certNameSize(pdf, name)),
-		TitleSize: ptMM(size), Background: background, OrgLogo: logo, ID: "cert-art"}
+		TitleSize: ptMM(size), OrgLogo: logo, ID: "cert-art"}
 }
 
-// Preview is the Certificate's preview, as issued, over the background at the address background, with the logo it
-// copied at issue.
-func (c certificate) Preview(background string) certPreview {
-	p := newCertPreview(c.LearnerName, c.CourseTitle, c.Badge(), background, certLogoURL(c.LogoKey))
+// Preview is the Certificate's preview, as issued, with the logo it copied at issue.
+func (c certificate) Preview() certPreview {
+	p := newCertPreview(c.LearnerName, c.CourseTitle, c.Badge(), certLogoURL(c.LogoKey))
 	p.Number, p.Issued = c.Number(), certIssuedOn+c.IssuedIn("en")
 	p.ID = "cert-art-" + c.ID
 	return p

@@ -183,8 +183,6 @@ func TestTheLearnerAndCertificateScreensAndTheirErrorsAreInMalay(t *testing.T) {
 	_, body = s.get("/admin/certificates")
 	expectLanguage(t, body, "ms", "Cari mengikut nama atau ID")
 	expectAll(t, body, "<td>"+today+"</td>", "<td>Sah</td>")
-	_, body = s.get("/admin/certificate-settings")
-	expectLanguage(t, body, "ms", "Imej latar (JPEG atau PNG)")
 
 	res, body := s.post("/admin/certificates/"+certID+"/reissue", url.Values{"learner_name": {"Ada"}})
 	expectStatus(t, res, body, http.StatusUnprocessableEntity, "Tarik balik Sijil ini sebelum mengeluarkan Sijil yang diperbetulkan.")
@@ -193,9 +191,6 @@ func TestTheLearnerAndCertificateScreensAndTheirErrorsAreInMalay(t *testing.T) {
 	expectAll(t, body, "<td>Ditarik balik</td>", "Keluarkan Sijil yang diperbetulkan")
 	res, body = s.post("/admin/certificates/"+certID+"/reissue", url.Values{"learner_name": {""}})
 	expectStatus(t, res, body, http.StatusUnprocessableEntity, "Masukkan nama untuk Sijil")
-
-	res, body = s.postCertificateSettings(nil, map[string][]byte{"background": []byte("not an image")})
-	expectStatus(t, res, body, http.StatusUnprocessableEntity, "Imej latar mestilah imej JPEG atau PNG.")
 
 	s.switchLanguage("en", "/")
 	_, body = s.get("/admin/certificates")

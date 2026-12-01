@@ -203,7 +203,6 @@ switch and Log out. */}}
             <span class="adm-group-h" aria-hidden="true">{{t .Lang "admin.group.certify"}}</span>
             <a href="/admin/certificates"{{if eq .Section "certificates"}} aria-current="page"{{end}}><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-certificate"/></svg><span>{{t .Lang "admin.side.certificates"}}</span></a>
             <a href="/admin/organisations"{{if eq .Section "organisations"}} aria-current="page"{{end}}><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-buildings"/></svg><span>{{t .Lang "admin.side.organisations"}}</span></a>
-            <a href="/admin/certificate-settings"{{if eq .Section "design"}} aria-current="page"{{end}}><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-sliders-horizontal"/></svg><span>{{t .Lang "admin.side.cert-details"}}</span></a>
           </div>
           <div class="adm-group" role="group" aria-label="{{t .Lang "admin.group.sell"}}">
             <span class="adm-group-h" aria-hidden="true">{{t .Lang "admin.group.sell"}}</span>
@@ -275,19 +274,15 @@ Pass (card .Course .Lang); it fills its container's width at 16:9. */}}
           </div>{{end}}{{end}}
 
 {{/* certificate-preview draws a Certificate as the PDF prints it, from a certPreview: (certPreview <name> <Course title>
-<badge> .CertBackground .CertLogo), or a Certificate's (.Preview $.CertBackground). The same A4 page in mm: the wording, rules,
+<badge> .CertLogo), or a Certificate's (.Preview). The same A4 page in mm: the wording, rules,
 images and the places of the details come from Go (certificate_artwork.go), shared with the PDF; the logo,
-ornament and QR sketch are drawn here and in drawArtwork, so change those two together. With an uploaded
-background it draws that in place of the built-in artwork, as the PDF does. It shows a name and never an IC; the QR
+ornament and QR sketch are drawn here and in drawArtwork, so change those two together. It shows a name and never an IC; the QR
 code is only sketched. It is decorative: the page says in words what it shows. */}}
 {{define "certificate-preview"}}{{$at := .At}}{{$logo := .Logo}}<svg class="cert-art" style="{{.Palette}}" viewBox="0 0 210 297" aria-hidden="true" focusable="false">
   <defs>
     <clipPath id="{{.ID}}-badge-edge" clipPathUnits="objectBoundingBox"><rect x=".0088" y=".0062" width=".9825" height=".9876"/></clipPath>
   </defs>
   <rect class="cert-art-paper" width="210" height="297"/>
-  {{- if .Background}}
-  <image href="{{.Background}}" x="0" y="0" width="210" height="297" preserveAspectRatio="none"/>
-  {{- else}}
   {{- range .Corners}}
   <image href="{{static .Name}}" x="{{.X}}" y="{{.Y}}" width="{{.W}}" height="{{.H}}"/>{{end}}
   <image href="{{static "cave-consult-logo.webp"}}" x="85" y="{{printf "%.2f" $logo.MarkY}}" width="{{$logo.MarkW}}" height="{{printf "%.2f" $logo.MarkH}}" opacity="{{$logo.MarkAlpha}}" transform="rotate(-90 160 150)"/>
@@ -300,7 +295,6 @@ code is only sketched. It is decorative: the page says in words what it shows. *
   <text{{with .Class}} class="{{.}}"{{end}} x="{{printf "%.2f" .X}}" y="{{printf "%.2f" .Y}}" font-size="{{printf "%.2f" .SizeMM}}"{{with .Track}} letter-spacing="{{.}}"{{end}} text-anchor="middle">{{.Text}}</text>{{end}}
   {{- range .Images}}
   <image href="{{static .Name}}" x="{{.X}}" y="{{.Y}}" width="{{.W}}" height="{{.H}}"/>{{end}}
-  {{- end}}
   <text class="cert-art-sans" x="{{$at.NumberX}}" y="{{$at.LabelY}}" font-size="{{printf "%.2f" $at.LabelSize}}" text-anchor="middle">{{$at.Label}}</text>
   {{- with .Number}}
   <text class="cert-art-sans cert-art-number" x="{{$at.NumberX}}" y="{{$at.NumberY}}" font-size="{{printf "%.2f" $at.NumberSize}}" text-anchor="middle">{{.}}</text>{{end}}
