@@ -15,6 +15,21 @@
           </form>
           {{if .Organisation.ID}}<p class="danger-row"><a class="btn btn-danger btn-sm" href="/admin/organisations/{{.Organisation.ID}}/delete">{{t .Lang "adm.delete"}}</a></p>{{end}}
         </div>
+        {{if .Organisation.ID}}
+        <div class="card">
+          <h2>{{t .Lang "design.title"}}</h2>
+          <p>{{t .Lang "design.intro"}}</p>
+          <ul>
+            {{range .Designs}}<li>{{.Name}} <a class="btn btn-quiet btn-sm" href="/admin/organisations/{{$.Organisation.ID}}/designs/{{.ID}}/edit">{{t $.Lang "admin.common.edit"}}</a></li>
+            {{else}}<li>{{t .Lang "design.none"}}</li>{{end}}
+          </ul>
+          <h3>{{t .Lang "design.add"}}</h3>
+          <form class="form" method="post" action="/admin/organisations/{{.Organisation.ID}}/designs" enctype="multipart/form-data">
+            {{template "design-fields" .NewDesign}}
+            <div class="form-foot"><button class="btn btn-solid">{{t .Lang "design.add"}}</button></div>
+          </form>
+        </div>
+        {{end}}
       </div>
     </div>
     <script src="{{static "logo-search.js"}}" defer></script>

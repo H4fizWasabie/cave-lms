@@ -2855,6 +2855,35 @@ var catalog = map[string]entry{
 	"orgs.not-found":       {en: "This Organisation does not exist or was deleted.", ms: "Organisasi ini tidak wujud atau telah dipadam."},
 	// ---- end Organisations (#198) ----
 
+	// ---- Certificate Designs: an Organisation's own Certificate artwork (#614, ADR 0034) ----
+	"design.title":                {en: "Certificate Designs", ms: "Reka Bentuk Sijil"},
+	"design.intro":                {en: "An Organisation's own Certificate artwork, with the Learner's name printed on it. A Course picks one of its Organisation's Designs; without one it prints CAVELMS's own design.", ms: "Karya seni Sijil milik Organisasi, dengan nama Pelajar dicetak padanya. Kursus memilih satu Reka Bentuk Organisasinya; tanpa pilihan, Sijil dicetak dengan reka bentuk CAVELMS sendiri."},
+	"design.none":                 {en: "No Designs yet.", ms: "Belum ada Reka Bentuk."},
+	"design.add":                  {en: "Add a Design", ms: "Tambah Reka Bentuk"},
+	"design.edit":                 {en: "Edit Design", ms: "Sunting Reka Bentuk"},
+	"design.name":                 {en: "Design name", ms: "Nama Reka Bentuk"},
+	"design.artwork":              {en: "Artwork", ms: "Karya seni"},
+	"design.artwork-hint":         {en: "A blank A4 portrait JPEG or PNG, up to 20 MB, with the fixed wording and signatures already on it. Leave empty to keep the current artwork.", ms: "JPEG atau PNG A4 potret kosong, sehingga 20 MB, dengan perkataan tetap dan tandatangan sudah ada padanya. Biarkan kosong untuk mengekalkan karya seni semasa."},
+	"design.placement":            {en: "Where the Learner's name prints", ms: "Tempat nama Pelajar dicetak"},
+	"design.placement-hint":       {en: "The centre of the name, in millimetres from the top left of the A4 page. A longer name shrinks to fit the width.", ms: "Tengah nama, dalam milimeter dari penjuru kiri atas halaman A4. Nama yang lebih panjang mengecil agar muat dalam lebar."},
+	"design.x":                    {en: "Across (mm)", ms: "Melintang (mm)"},
+	"design.y":                    {en: "Down (mm)", ms: "Menurun (mm)"},
+	"design.size":                 {en: "Size (pt)", ms: "Saiz (pt)"},
+	"design.width":                {en: "Width (mm)", ms: "Lebar (mm)"},
+	"design.err.unread":           {en: "The form could not be read. Try again.", ms: "Borang tidak dapat dibaca. Cuba lagi."},
+	"design.err.name":             {en: "Enter a name for the Design.", ms: "Masukkan nama untuk Reka Bentuk."},
+	"design.err.artwork":          {en: "Upload the artwork for the Design.", ms: "Muat naik karya seni untuk Reka Bentuk."},
+	"design.err.shape":            {en: "The artwork must be A4 portrait: 210 by 297 mm, like a 2480 by 3508 pixel image.", ms: "Karya seni mestilah A4 potret: 210 kali 297 mm, seperti imej 2480 kali 3508 piksel."},
+	"design.err.placement":        {en: "Put the name within the A4 page: across 0 to 210 mm, down 0 to 297 mm, size 6 to 72 pt, width 10 to 210 mm.", ms: "Letakkan nama dalam halaman A4: melintang 0 hingga 210 mm, menurun 0 hingga 297 mm, saiz 6 hingga 72 pt, lebar 10 hingga 210 mm."},
+	"design.not-found.title":      {en: "Design not found", ms: "Reka Bentuk tidak dijumpai"},
+	"design.not-found":            {en: "This Design does not exist.", ms: "Reka Bentuk ini tidak wujud."},
+	"adm.certs.err.image-artwork": {en: "The artwork must be a JPEG or PNG image.", ms: "Karya seni mestilah imej JPEG atau PNG."},
+	"adm.courses.design":          {en: "Certificate Design", ms: "Reka Bentuk Sijil"},
+	"adm.courses.no-design":       {en: "CAVELMS design", ms: "Reka bentuk CAVELMS"},
+	"adm.courses.design-hint":     {en: "The Design of the Organisation above that prints this Course's Certificates. Without one, Certificates print CAVELMS's own design.", ms: "Reka Bentuk Organisasi di atas yang mencetak Sijil Kursus ini. Tanpa pilihan, Sijil dicetak dengan reka bentuk CAVELMS sendiri."},
+	"adm.courses.err.design":      {en: "Choose a Design of this Course's Organisation, or the CAVELMS design.", ms: "Pilih Reka Bentuk Organisasi Kursus ini, atau reka bentuk CAVELMS."},
+	// ---- end Certificate Designs (#614) ----
+
 	// Home page: Coach Adam's write-up in Malay; the English is its translation, for him to proofread.
 	"home.title":         {en: "Welcome to CAVELMS", ms: "Selamat Datang ke CAVELMS"},
 	"home.lede":          {en: "A Generative AI Digital Learning Platform for Today's and Tomorrow's World of Work.", ms: "Platform Pembelajaran Digital Generative AI untuk Dunia Kerja Masa Kini dan Masa Hadapan."},

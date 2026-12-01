@@ -47,6 +47,8 @@ type organisationsPage struct {
 type organisationFormPage struct {
 	pageBase
 	Organisation organisation
+	Designs      []certificateDesign // the Organisation's Certificate Designs, on its edit page
+	NewDesign    designForm          // the Add Design form
 }
 
 // maxOrganisationLogo caps the logo; the form may be a little larger, for its other fields.
@@ -90,9 +92,21 @@ func (a *App) newOrganisationForm(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *App) editOrganisationForm(w http.ResponseWriter, r *http.Request) {
-	if o, ok := a.organisationFor(w, r); ok {
-		a.render(w, r, http.StatusOK, "organisation_form", &organisationFormPage{Organisation: o})
+	o, ok := a.organisationFor(w, r)
+	if !ok {
+		return
 	}
+	lang, err := a.language(r)
+	if err != nil {
+		a.serverError(w, r, err)
+		return
+	}
+	p, err := a.organisationPage(r, o, newDesignForm(lang, nil), "")
+	if err != nil {
+		a.serverError(w, r, err)
+		return
+	}
+	a.render(w, r, http.StatusOK, "organisation_form", p)
 }
 
 func (a *App) createOrganisation(w http.ResponseWriter, r *http.Request) {
@@ -115,7 +129,12 @@ func (a *App) saveOrganisation(w http.ResponseWriter, r *http.Request, existing 
 	}
 	o := existing
 	fail := func(status int, key string) {
-		a.render(w, r, status, "organisation_form", &organisationFormPage{pageBase{Error: text.T(lang, key)}, o})
+		p, err := a.organisationPage(r, o, newDesignForm(lang, nil), text.T(lang, key))
+		if err != nil {
+			a.serverError(w, r, err)
+			return
+		}
+		a.render(w, r, status, "organisation_form", p)
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, maxOrganisationLogo+64<<10)
 	if err := r.ParseMultipartForm(1 << 20); err != nil && !errors.Is(err, http.ErrNotMultipart) {

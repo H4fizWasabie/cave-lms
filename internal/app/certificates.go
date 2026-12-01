@@ -41,13 +41,14 @@ type certificate struct {
 	GivenByAdmin bool   // the Admin gave it by hand; only the Admin Certificates list shows this
 	LogoKey      string // the Live Course's Organisation's logo, "" for none
 	Manual       bool   // a Manual Certificate: a typed name and IC for a Live Course, with no Learner, never emailed
+	DesignID     int64  // the Certificate Design it was issued with, 0 for CAVELMS's own design
 }
 
 // certificateColumns must be scanned by queryCertificates. The subquery needs the table unaliased as certificates.
 const certificateColumns = `id, year, number, COALESCE(learner_id, 0), learner_name, COALESCE(learner_ic, ''), course_title,
 	COALESCE(days, 0), issued_at, revoked_at IS NOT NULL,
 	COALESCE((SELECT name FROM learners WHERE learners.id = certificates.learner_id), learner_name), given_by_admin, COALESCE(logo_key, ''),
-	learner_id IS NULL`
+	learner_id IS NULL, COALESCE(design_id, 0)`
 
 // Number is the Certificate No., as PCC-LMS-260001: the year's last two digits and its place in the year, four digits
 // or more. The ID, not this, goes in URLs and the QR, so it can't be walked.
@@ -157,8 +158,8 @@ func (a *App) issueCertificateUnsent(ctx context.Context, learnerID, courseID in
 		return "", err
 	}
 	res, err := tx.ExecContext(ctx, `
-		INSERT INTO certificates (id, learner_id, course_id, learner_name, learner_ic, course_title, days, issued_at, year, number, given_by_admin, logo_key, email_owed)
-		SELECT $1, l.id, c.id, l.name, l.ic, c.title, COALESCE(c.days, c.pcc_days), $4, $5, $6, $7, o.logo_key, $8 FROM learners l, courses c
+		INSERT INTO certificates (id, learner_id, course_id, learner_name, learner_ic, course_title, days, issued_at, year, number, given_by_admin, logo_key, email_owed, design_id)
+		SELECT $1, l.id, c.id, l.name, l.ic, c.title, COALESCE(c.days, c.pcc_days), $4, $5, $6, $7, o.logo_key, $8, c.design_id FROM learners l, courses c
 		LEFT JOIN organisations o ON o.id = c.organisation_id
 		WHERE l.id = $2 AND c.id = $3 AND l.ic IS NOT NULL
 		AND NOT EXISTS (SELECT 1 FROM certificates WHERE learner_id = $2 AND course_id = $3)
@@ -267,7 +268,7 @@ func (a *App) queryCertificates(ctx context.Context, query string, args ...any) 
 	var list []certificate
 	for rows.Next() {
 		var c certificate
-		if err := rows.Scan(&c.ID, &c.Year, &c.Seq, &c.LearnerID, &c.LearnerName, &c.LearnerIC, &c.CourseTitle, &c.Days, &c.IssuedAt, &c.Revoked, &c.CurrentName, &c.GivenByAdmin, &c.LogoKey, &c.Manual); err != nil {
+		if err := rows.Scan(&c.ID, &c.Year, &c.Seq, &c.LearnerID, &c.LearnerName, &c.LearnerIC, &c.CourseTitle, &c.Days, &c.IssuedAt, &c.Revoked, &c.CurrentName, &c.GivenByAdmin, &c.LogoKey, &c.Manual, &c.DesignID); err != nil {
 			return nil, err
 		}
 		list = append(list, c)
@@ -373,7 +374,7 @@ const (
 	certLogoW, certLogoH = 55.0, 30.0
 )
 
-// certificatePDF prints the Certificate's details on one portrait A4 page, in English like the artwork, over the
+// certificatePDF prints the Certificate on one portrait A4 page: on its Design when it has one, else in English like the artwork, over the
 // Admin's uploaded background or, without one, over the built-in artwork.
 func (a *App) certificatePDF(ctx context.Context, c certificate) ([]byte, error) {
 	return a.certificatesPDF(ctx, []certificate{c})
@@ -389,8 +390,22 @@ func (a *App) certificatesPDF(ctx context.Context, list []certificate) ([]byte, 
 	// Uncompressed, so the text stays greppable in tests. The images are compressed on their own anyway.
 	pdf.SetCompression(false)
 	pdf.SetAutoPageBreak(false, 0)
+	designs := map[int64]certificateDesign{}
 	for _, c := range list {
-		if err := a.drawCertificate(pdf, s, c); err != nil {
+		if c.DesignID == 0 { // CAVELMS's own design
+			if err := a.drawCertificate(pdf, s, c); err != nil {
+				return nil, err
+			}
+			continue
+		}
+		d, ok := designs[c.DesignID]
+		if !ok {
+			if d, err = a.certificateDesignByID(ctx, c.DesignID); err != nil {
+				return nil, err
+			}
+			designs[c.DesignID] = d
+		}
+		if err := a.drawOnDesign(pdf, c, d); err != nil {
 			return nil, err
 		}
 	}
@@ -692,6 +707,12 @@ func (a *App) saveCertificateImage(r *http.Request, lang, field string) (key, ms
 	}
 	if tooLargeToDecode(f) { // every Certificate PDF decodes it
 		return "", text.T(lang, "adm.certs.err.image-"+field), nil
+	}
+	if _, err := f.Seek(0, io.SeekStart); err != nil {
+		return "", "", err
+	}
+	if field == "artwork" && !isA4Portrait(f) { // a Certificate Design's artwork is the whole page
+		return "", text.T(lang, "design.err.shape"), nil
 	}
 	if _, err := f.Seek(0, io.SeekStart); err != nil {
 		return "", "", err
