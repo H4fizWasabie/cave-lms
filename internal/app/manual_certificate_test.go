@@ -81,7 +81,7 @@ func TestManualCertificatesAreIssuedAllOrNothingAndEveryBadLineIsListed(t *testi
 	}
 
 	res, body = admin.issueManual(id, " \n\n")
-	expectStatus(t, res, body, http.StatusUnprocessableEntity, "Type at least one person.")
+	expectStatus(t, res, body, http.StatusUnprocessableEntity, "Type or upload at least one person.")
 	_, body = admin.get("/admin/courses/" + id)
 	expectAll(t, body, "Manual Certificates", `name="people"`)
 }
@@ -113,7 +113,7 @@ func TestARevokedManualCertificateLetsItsICBeIssuedAgainAndIsReissuedWithoutEmai
 	res, body = admin.post("/admin/certificates/"+old+"/revoke", confirming)
 	expectStatus(t, res, body, http.StatusSeeOther, "")
 	expectNone(t, bodyOf(admin, "/admin/certificates"), "updates their account") // no Learner account behind it
-	res, body = admin.issueManual(id, "Siti Aminah, 951206085555") // the revoked one no longer blocks its IC
+	res, body = admin.issueManual(id, "Siti Aminah, 951206085555")               // the revoked one no longer blocks its IC
 	expectStatus(t, res, body, http.StatusSeeOther, "")
 	res, body = admin.post("/admin/certificates/"+old+"/reissue", rename) // a valid one exists now
 	expectStatus(t, res, body, http.StatusConflict, "")
