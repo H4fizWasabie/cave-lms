@@ -20,6 +20,36 @@ func normaliseIC(s string) string {
 // validIC is a normalised IC or passport number a Learner may store: letters and digits, up to 20.
 var validIC = regexp.MustCompile(`^[A-Z0-9]{1,20}$`)
 
+// neverIssuedPB are the place-of-birth codes (digits 7-8 of a MyKad IC) JPN has never issued.
+var neverIssuedPB = map[string]bool{"00": true, "17": true, "18": true, "19": true, "20": true, "69": true, "70": true,
+	"73": true, "80": true, "81": true, "94": true, "95": true, "96": true, "97": true}
+
+// manualIC is whether a normalised IC is fit for a Manual Certificate, which is checked more strictly than a Learner's
+// own: all digits must be a MyKad IC, 12 digits with a real birth date (YYMMDD) and an issued place-of-birth code;
+// anything with a letter must be a passport number of 6 to 20 characters.
+func manualIC(ic string) bool {
+	if !validIC.MatchString(ic) {
+		return false
+	}
+	if strings.Trim(ic, "0123456789") != "" {
+		return len(ic) >= 6
+	}
+	if len(ic) != 12 || neverIssuedPB[ic[6:8]] {
+		return false
+	}
+	year, _ := strconv.Atoi(ic[:2])
+	month, _ := strconv.Atoi(ic[2:4])
+	day, _ := strconv.Atoi(ic[4:6])
+	if month < 1 || month > 12 || day < 1 {
+		return false
+	}
+	days := [...]int{31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31}[month-1]
+	if month == 2 && year%4 == 0 { // 00 counts as leap: 2000 was, and the century is not known
+		days = 29
+	}
+	return day <= days
+}
+
 // formatIC shows a stored IC: 12 digits is a MyKad IC, shown as YYMMDD-PB-####; anything else as stored.
 func formatIC(ic string) string {
 	if len(ic) == 12 && strings.Trim(ic, "0123456789") == "" {

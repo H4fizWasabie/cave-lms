@@ -239,7 +239,7 @@ _Malay_: Sijil
 _Avoid_: Diploma, award
 
 **Manual Certificate**:
-A Certificate an Admin issues to a typed name and IC for a Live Course run off the site, with no Learner behind it. It takes the same Certificate No. register, check page, revoking and reissuing as any Certificate, and the Organisation's logo; it is never emailed, and a batch prints as one PDF.
+A Certificate an Admin issues to a typed name and IC for a Live Course run off the site, with no Learner behind it. It takes the same Certificate No. register, check page, revoking and reissuing as any Certificate, and the Organisation's logo; it is never emailed, and a batch, pasted or uploaded as an Excel file, prints as one PDF.
 _Malay_: Sijil Manual
 _Avoid_: Offline certificate, walk-in certificate
 

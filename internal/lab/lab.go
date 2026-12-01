@@ -255,6 +255,22 @@ func SheetNames(r io.Reader) ([]string, error) {
 	return f.GetSheetList(), nil
 }
 
+// FirstSheetRows are the cells of an .xlsx file's first sheet as Excel shows them, row by row from row 1, an empty row
+// kept as no cells so a row's index is its number in Excel. A file that is not an .xlsx, is over the size limits or
+// has more cells than the Lab holds gives a Problem.
+func FirstSheetRows(r io.Reader) ([][]string, error) {
+	f, err := openWorkbook(r)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	names := f.GetSheetList()
+	if len(names) == 0 {
+		return nil, nil
+	}
+	return sheetRows(f, names[0])
+}
+
 // columnsOf names the columns from a header row; the first blank or repeated name is a Problem. Types come later.
 func columnsOf(header []string) ([]Column, error) {
 	var cols []Column

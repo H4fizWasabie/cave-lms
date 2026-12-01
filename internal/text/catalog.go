@@ -868,17 +868,37 @@ var catalog = map[string]entry{
 	"adm.certs.manual":          {en: "Manual", ms: "Manual"},
 
 	// Manual Certificates box on a Live Course's Admin page
-	"adm.manual.title":         {en: "Manual Certificates", ms: "Sijil Manual"},
-	"adm.manual.hint":          {en: "For a Live Course run off the site. Type one person per line as Name, IC, such as Siti Aminah, 951206-08-5555. Nothing is emailed.", ms: "Untuk Kursus Langsung yang diadakan di luar tapak. Taip seorang setiap baris sebagai Nama, No. KP, seperti Siti Aminah, 951206-08-5555. Tiada e-mel dihantar."},
-	"adm.manual.label":         {en: "People", ms: "Orang"},
-	"adm.manual.issue":         {en: "Issue", ms: "Keluarkan"},
-	"adm.manual.print":         {en: "Print all", ms: "Cetak semua"},
-	"adm.manual.problems":      {en: "Nothing was issued. Fix these lines and issue again:", ms: "Tiada Sijil dikeluarkan. Betulkan baris ini dan keluarkan semula:"},
-	"adm.manual.err.empty":     {en: "Type at least one person.", ms: "Taip sekurang-kurangnya seorang."},
-	"adm.manual.err.missing":   {en: "Line %d: write a name of up to 200 characters, a comma and an IC or passport number.", ms: "Baris %d: tulis nama sehingga 200 aksara, koma dan No. KP atau pasport."},
-	"adm.manual.err.ic":        {en: "Line %d: %s is not a valid IC or passport number.", ms: "Baris %d: %s bukan No. KP atau pasport yang sah."},
-	"adm.manual.err.twice":     {en: "Line %d: %s is typed more than once.", ms: "Baris %d: %s ditaip lebih daripada sekali."},
-	"adm.manual.err.has-valid": {en: "Line %d: %s already has a valid Certificate for this Course.", ms: "Baris %d: %s sudah mempunyai Sijil yang sah untuk Kursus ini."},
+	"adm.manual.title": {en: "Manual Certificates", ms: "Sijil Manual"},
+	"adm.manual.hint": {
+		en: "For a Live Course run off the site. Type one person per line as Name, IC (comma or tab between them, as copied from Excel), such as Siti Aminah, 951206-08-5555, or upload an .xlsx file with the Name in column A and the IC in column B. Nothing is emailed.",
+		ms: "Untuk Kursus Langsung yang diadakan di luar tapak. Taip seorang setiap baris sebagai Nama, No. KP (koma atau tab di antaranya, seperti disalin dari Excel), contohnya Siti Aminah, 951206-08-5555, atau muat naik fail .xlsx dengan Nama di lajur A dan No. KP di lajur B. Tiada e-mel dihantar.",
+	},
+	"adm.manual.label":    {en: "People", ms: "Orang"},
+	"adm.manual.file":     {en: "Or an Excel file (.xlsx)", ms: "Atau fail Excel (.xlsx)"},
+	"adm.manual.issue":    {en: "Issue", ms: "Keluarkan"},
+	"adm.manual.print":    {en: "Print all", ms: "Cetak semua"},
+	"adm.manual.problems": {en: "Nothing was issued. Fix these and issue again:", ms: "Tiada Sijil dikeluarkan. Betulkan ini dan keluarkan semula:"},
+	"adm.manual.line":     {en: "Line %d", ms: "Baris %d"},
+	"adm.manual.row":      {en: "Row %d", ms: "Baris %d"},
+	"adm.manual.err.empty": {
+		en: "Type or upload at least one person.",
+		ms: "Taip atau muat naik sekurang-kurangnya seorang.",
+	},
+	"adm.manual.err.missing": {
+		en: "%s: write a name of up to 200 characters, a comma or a tab and an IC or passport number.",
+		ms: "%s: tulis nama sehingga 200 aksara, koma atau tab dan No. KP atau pasport.",
+	},
+	"adm.manual.err.ic": {
+		en: "%s: %s is not a valid IC (12 digits with a real birth date and place code) or passport number (6 to 20 letters and digits).",
+		ms: "%s: %s bukan No. KP yang sah (12 digit dengan tarikh lahir dan kod tempat lahir yang sebenar) atau nombor pasport (6 hingga 20 huruf dan digit).",
+	},
+	"adm.manual.err.twice":     {en: "%s: %s is typed more than once.", ms: "%s: %s ditaip lebih daripada sekali."},
+	"adm.manual.err.has-valid": {en: "%s: %s already has a valid Certificate for this Course.", ms: "%s: %s sudah mempunyai Sijil yang sah untuk Kursus ini."},
+	"adm.manual.err.file": {
+		en: "That file is not an Excel workbook Cave can read. Upload an .xlsx file; in Excel choose File, Save As, Excel Workbook (.xlsx).",
+		ms: "Fail itu bukan buku kerja Excel yang dapat dibaca Cave. Muat naik fail .xlsx; dalam Excel, pilih File, Save As, Excel Workbook (.xlsx).",
+	},
+	"adm.manual.err.too-big": {en: "That file is too big. Upload an .xlsx file of up to 2 MB.", ms: "Fail itu terlalu besar. Muat naik fail .xlsx sehingga 2 MB."},
 
 	// Certificates and their details
 	"adm.certs.title":                {en: "Admin: Certificates", ms: "Pentadbir: Sijil"},

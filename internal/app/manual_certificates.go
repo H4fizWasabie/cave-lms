@@ -2,18 +2,27 @@ package app
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
+	"path/filepath"
 	"strings"
 	"unicode/utf8"
 
+	"github.com/H4fizWasabie/cave-lms/internal/lab"
 	"github.com/H4fizWasabie/cave-lms/internal/text"
 )
 
-// manualLine is one person of a Manual Certificates paste, with the number of the line they were typed on.
+// manualLine is one person of a Manual Certificates batch, with the number of the line or spreadsheet row they came from.
 type manualLine struct {
 	N        int
 	Name, IC string // IC as stored: normalised
+}
+
+// manualRaw is one unchecked Name, IC line of a batch, with the number of the line or spreadsheet row it came from.
+type manualRaw struct {
+	N    int
+	Text string
 }
 
 // manualCertificates are the Live Course's valid Manual Certificates, in the order they were issued.
@@ -22,33 +31,46 @@ func (a *App) manualCertificates(ctx context.Context, courseID int64) ([]certifi
 		WHERE course_id = $1 AND learner_id IS NULL AND revoked_at IS NULL ORDER BY issued_at, year, number`, courseID)
 }
 
-// parseManual reads a paste of one person per line, as Name, IC: the IC follows the last comma. It returns the people,
-// and in lang a problem for each line that cannot be issued: no name or IC, an IC that is not a valid IC or passport
-// number, an IC typed twice, or an IC that already has a valid Certificate for the Course, Manual or a Learner's.
-// The IC is not compared with Learners' accounts. With any problem nothing is to be issued.
-func (a *App) parseManual(ctx context.Context, lang string, courseID int64, paste string) (people []manualLine, problems []string, err error) {
+// splitManual splits a Name, IC line at its last tab, as copied from two Excel columns, or without a tab at its last comma.
+func splitManual(line string) (name, ic string, ok bool) {
+	sep := ","
+	if strings.Contains(line, "\t") {
+		sep = "\t"
+	}
+	at := strings.LastIndex(line, sep)
+	if at < 0 {
+		return "", "", false
+	}
+	return strings.TrimSpace(line[:at]), strings.TrimSpace(line[at+1:]), true
+}
+
+// parseManual reads a batch of Name, IC lines, each named in its problems by where, the catalog key of "Line N" or
+// "Row N". It returns the people, and in lang a problem for each line that cannot be issued: no name or IC, an IC that
+// is not a MyKad IC or passport number (see manualIC), an IC given twice, or an IC that already has a valid Certificate
+// for the Course, Manual or a Learner's. The IC is not compared with Learners' accounts. With any problem nothing is
+// to be issued.
+func (a *App) parseManual(ctx context.Context, lang string, courseID int64, lines []manualRaw, where string) (people []manualLine, problems []string, err error) {
 	seen := map[string]bool{}
-	for i, line := range strings.Split(paste, "\n") {
-		line = strings.TrimSpace(line)
+	for _, l := range lines {
+		line := strings.TrimSpace(l.Text)
 		if line == "" {
 			continue
 		}
-		n := i + 1
-		at := strings.LastIndex(line, ",")
-		if at < 0 {
-			problems = append(problems, text.T(lang, "adm.manual.err.missing", n))
-			continue
+		at := text.T(lang, where, l.N)
+		name, typed, ok := splitManual(line)
+		if strings.Contains(line, "\t") { // copied from Excel
+			typed = excelIC(typed)
 		}
-		name, typed := strings.TrimSpace(line[:at]), strings.TrimSpace(line[at+1:])
 		ic := normaliseIC(typed)
 		var taken bool
 		switch {
-		case name == "" || utf8.RuneCountInString(name) > 200 || ic == "":
-			problems = append(problems, text.T(lang, "adm.manual.err.missing", n))
-		case !validIC.MatchString(ic):
-			problems = append(problems, text.T(lang, "adm.manual.err.ic", n, typed))
+		case !ok || name == "" || utf8.RuneCountInString(name) > 200 || ic == "":
+			problems = append(problems, text.T(lang, "adm.manual.err.missing", at))
+			continue
+		case !manualIC(ic):
+			problems = append(problems, text.T(lang, "adm.manual.err.ic", at, typed))
 		case seen[ic]:
-			problems = append(problems, text.T(lang, "adm.manual.err.twice", n, typed))
+			problems = append(problems, text.T(lang, "adm.manual.err.twice", at, typed))
 		default:
 			err = a.db.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM certificates
 				WHERE course_id = $1 AND revoked_at IS NULL AND learner_ic = $2)`, courseID, ic).Scan(&taken)
@@ -56,9 +78,9 @@ func (a *App) parseManual(ctx context.Context, lang string, courseID int64, past
 				return nil, nil, err
 			}
 			if taken {
-				problems = append(problems, text.T(lang, "adm.manual.err.has-valid", n, typed))
+				problems = append(problems, text.T(lang, "adm.manual.err.has-valid", at, typed))
 			}
-			people = append(people, manualLine{n, name, ic})
+			people = append(people, manualLine{l.N, name, ic})
 		}
 		seen[ic] = true
 	}
@@ -68,9 +90,78 @@ func (a *App) parseManual(ctx context.Context, lang string, courseID int64, past
 	return people, problems, nil
 }
 
-// issueManualCertificates issues a Manual Certificate for each person pasted into a Live Course's box, all or
-// nothing: with any bad line it issues none and shows the paste again with every bad line listed. Each takes the next
-// Certificate No. and is never emailed.
+// maxManualFile caps the request around a Manual Certificates .xlsx: a few thousand people fit in far less.
+const maxManualFile = 2 << 20
+
+// manualInput reads the Manual Certificates form into the lines to check: the .xlsx file when one is given, else the
+// pasted text. shown is the text to put back in the box and where the catalog key of how a problem names a line. When
+// the file cannot be read, problem says why, in lang, and status is the response's.
+func (a *App) manualInput(w http.ResponseWriter, r *http.Request, lang string) (lines []manualRaw, shown, where, problem string, status int) {
+	r.Body = http.MaxBytesReader(w, r.Body, maxManualFile+64<<10) // room for the form around the file
+	if err := r.ParseMultipartForm(1 << 20); err != nil && !errors.Is(err, http.ErrNotMultipart) {
+		var over *http.MaxBytesError
+		if errors.As(err, &over) {
+			return nil, "", "", text.T(lang, "adm.manual.err.too-big"), http.StatusRequestEntityTooLarge
+		}
+		return nil, "", "", text.T(lang, "adm.manual.err.file"), http.StatusBadRequest
+	}
+	if r.MultipartForm != nil {
+		defer r.MultipartForm.RemoveAll()
+	}
+	paste := r.PostFormValue("people")
+	file, header, err := r.FormFile("file")
+	if err != nil { // no file chosen: the paste
+		for i, line := range strings.Split(paste, "\n") {
+			lines = append(lines, manualRaw{i + 1, line})
+		}
+		return lines, paste, "adm.manual.line", "", 0
+	}
+	defer file.Close()
+	if !strings.EqualFold(filepath.Ext(header.Filename), ".xlsx") {
+		return nil, paste, "", text.T(lang, "adm.manual.err.file"), http.StatusUnprocessableEntity
+	}
+	rows, err := lab.FirstSheetRows(file)
+	if err != nil {
+		return nil, paste, "", text.T(lang, "adm.manual.err.file"), http.StatusUnprocessableEntity
+	}
+	var kept []string
+	for i, row := range rows {
+		row = append(row, "", "")
+		name, ic := oneLine(row[0]), oneLine(row[1])
+		if name == "" && ic == "" || i == 0 && manualHeader(name, ic) {
+			continue
+		}
+		ic = excelIC(ic)
+		lines = append(lines, manualRaw{i + 1, name + ", " + ic})
+		kept = append(kept, name+", "+ic)
+	}
+	return lines, strings.Join(kept, "\n"), "adm.manual.row", "", 0
+}
+
+// excelIC puts back the leading zero Excel drops from a MyKad IC it stored as a number, leaving 11 digits; any other IC
+// is as given. It is for ICs that came from Excel, an uploaded file or a tab-separated paste, never a typed comma line.
+func excelIC(ic string) string {
+	if n := normaliseIC(ic); len(n) == 11 && strings.Trim(n, "0123456789") == "" {
+		return "0" + n
+	}
+	return ic
+}
+
+// oneLine is a cell's text on one line: its spaces trimmed, and each run of spaces, tabs and line breaks made one space.
+func oneLine(cell string) string { return strings.Join(strings.Fields(cell), " ") }
+
+// manualHeader is whether a spreadsheet's first row is a header: column A starts with Name or Nama, or column B names
+// the IC, as IC No or No. KP do, with no digit in it, so a first person's mistyped IC is still a person.
+func manualHeader(name, ic string) bool {
+	first, _, _ := strings.Cut(strings.ToLower(name), " ")
+	b := strings.ToLower(ic)
+	return first == "name" || first == "nama" ||
+		(strings.Contains(b, "ic") || strings.Contains(b, "kp")) && !strings.ContainsAny(b, "0123456789")
+}
+
+// issueManualCertificates issues a Manual Certificate for each person pasted into a Live Course's box or listed in the
+// .xlsx file uploaded there (the file, when both are sent), all or nothing: with any bad line it issues none and shows
+// the lines again with every bad one listed. Each takes the next Certificate No. and is never emailed.
 func (a *App) issueManualCertificates(w http.ResponseWriter, r *http.Request) {
 	c, ok := a.courseFor(w, r)
 	if !ok {
@@ -85,12 +176,16 @@ func (a *App) issueManualCertificates(w http.ResponseWriter, r *http.Request) {
 		a.serverError(w, r, err)
 		return
 	}
-	paste := r.PostFormValue("people")
-	people, problems, err := a.parseManual(r.Context(), lang, c.ID, paste)
+	lines, shown, where, problem, status := a.manualInput(w, r, lang)
+	if problem != "" {
+		a.showAdminCourse(w, r, status, c, shown, []string{problem})
+		return
+	}
+	people, problems, err := a.parseManual(r.Context(), lang, c.ID, lines, where)
 	if err == nil && len(problems) == 0 {
 		err = a.insertManual(r.Context(), c.ID, people)
-		if isUniqueViolation(err) { // another paste of the same IC got in first
-			if _, problems, err = a.parseManual(r.Context(), lang, c.ID, paste); err == nil && len(problems) == 0 {
+		if isUniqueViolation(err) { // another batch with the same IC got in first
+			if _, problems, err = a.parseManual(r.Context(), lang, c.ID, lines, where); err == nil && len(problems) == 0 {
 				err = fmt.Errorf("issue Manual Certificates for course %d: an IC clashed but none is taken", c.ID)
 			}
 		}
@@ -100,7 +195,7 @@ func (a *App) issueManualCertificates(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if len(problems) > 0 {
-		a.showAdminCourse(w, r, http.StatusUnprocessableEntity, c, paste, problems)
+		a.showAdminCourse(w, r, http.StatusUnprocessableEntity, c, shown, problems)
 		return
 	}
 	http.Redirect(w, r, fmt.Sprintf("/admin/courses/%d", c.ID), http.StatusSeeOther)
