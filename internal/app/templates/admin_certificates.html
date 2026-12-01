@@ -30,7 +30,7 @@
                   <a class="btn btn-ghost btn-sm" href="/certificates/{{.ID}}/pdf"><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-download-simple"/></svg>{{t $.Lang "my-certificates.download"}}</a>
                   {{if .Revoked}}
                   <form class="inline-form" method="post" action="/admin/certificates/{{.ID}}/reissue">
-                    <div class="field"><label for="name-{{.ID}}">{{t $.Lang "adm.certs.name"}}</label><input id="name-{{.ID}}" type="text" name="learner_name" value="{{.CurrentName}}" maxlength="200" required></div>
+                    <div class="field"><label for="name-{{.ID}}">{{if .Manual}}{{t $.Lang "adm.certs.name-manual"}}{{else}}{{t $.Lang "adm.certs.name"}}{{end}}</label><input id="name-{{.ID}}" type="text" name="learner_name" value="{{.CurrentName}}" maxlength="200" required></div>
                     <button class="btn btn-solid btn-sm">{{t $.Lang "adm.certs.reissue"}}</button>
                   </form>
                   {{else}}

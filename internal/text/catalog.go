@@ -891,6 +891,7 @@ var catalog = map[string]entry{
 	"adm.certs.number":               {en: "Certificate No.", ms: "No. Sijil"},
 	"adm.certs.status":               {en: "Status", ms: "Status"},
 	"adm.certs.valid":                {en: "Valid", ms: "Sah"},
+	"adm.certs.name-manual":          {en: "Name", ms: "Nama"},
 	"adm.certs.name":                 {en: "Learner's name (this also updates their account)", ms: "Nama Pelajar (ini juga mengemas kini akaun mereka)"},
 	"adm.certs.reissue":              {en: "Issue corrected Certificate", ms: "Keluarkan Sijil yang diperbetulkan"},
 	"adm.certs.revoke":               {en: "Revoke", ms: "Tarik balik"},

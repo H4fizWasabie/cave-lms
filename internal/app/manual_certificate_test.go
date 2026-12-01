@@ -112,6 +112,7 @@ func TestARevokedManualCertificateLetsItsICBeIssuedAgainAndIsReissuedWithoutEmai
 	expectStatus(t, res, body, http.StatusUnprocessableEntity, "")
 	res, body = admin.post("/admin/certificates/"+old+"/revoke", confirming)
 	expectStatus(t, res, body, http.StatusSeeOther, "")
+	expectNone(t, bodyOf(admin, "/admin/certificates"), "updates their account") // no Learner account behind it
 	res, body = admin.issueManual(id, "Siti Aminah, 951206085555") // the revoked one no longer blocks its IC
 	expectStatus(t, res, body, http.StatusSeeOther, "")
 	res, body = admin.post("/admin/certificates/"+old+"/reissue", rename) // a valid one exists now
