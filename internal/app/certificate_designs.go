@@ -558,21 +558,32 @@ func fontOf(p placement) (family, style string, capHeight float64) {
 }
 
 // fitDetailText sets s as placement p says, centred on its point and shrunk to fit its width, as the size in points
-// and the lines with their baselines in mm. With wrap, s that would shrink below a floor (70% of its size, at least
-// 8 pt) wraps onto more lines at the floor, the lines centred round the point together. pdf only measures: the PDF
+// and the lines with their baselines in mm. With wrap, s that does not fit wraps at its own size onto up to
+// maxTitleLines lines, shrinking only when it needs more, the lines centred round the point together. pdf only measures: the PDF
 // and the web preview both draw what this returns, so they cannot differ.
+// maxTitleLines is how many lines a Course title wraps onto before it shrinks; minDetailSize is the smallest it shrinks to.
+const (
+	maxTitleLines = 3
+	minDetailSize = 6.0
+)
+
 func fitDetailText(pdf *fpdf.Fpdf, p placement, s string, wrap bool) (size float64, lines []certLine) {
 	family, style, capHeight := fontOf(p)
 	tr := pdf.UnicodeTranslatorFromDescriptor("")
 	size = p.Size
 	pdf.SetFont(family, style, size)
 	texts := []string{s}
-	if w := pdf.GetStringWidth(tr(s)); w > p.Width {
+	if w := pdf.GetStringWidth(tr(s)); w > p.Width && !wrap {
 		size = p.Size * p.Width / w
-		if floor := min(p.Size, max(8, p.Size*.7)); wrap && size < floor {
-			size = floor
+	} else if w > p.Width {
+		// A title wraps at its own size onto up to maxTitleLines lines, as a long title is set on a printed
+		// Certificate, and shrinks only when it needs more; at minDetailSize it takes the lines it needs.
+		for ; ; size = max(minDetailSize, size-.5) {
 			pdf.SetFont(family, style, size)
 			texts = wrapWords(strings.Fields(s), func(l string) bool { return pdf.GetStringWidth(tr(l)) <= p.Width })
+			if len(texts) <= maxTitleLines || size == minDetailSize {
+				break
+			}
 		}
 	}
 	lineH := size * lineHeightMM
