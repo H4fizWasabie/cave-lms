@@ -2897,7 +2897,7 @@ var catalog = map[string]entry{
 	"design.retire":               {en: "Retire", ms: "Bersarakan"},
 	"design.unretire":             {en: "Unretire", ms: "Buka semula"},
 	"design.delete":               {en: "Delete Design", ms: "Padam Reka Bentuk"},
-	"design.copy":                 {en: "%s (copy)", ms: "%s (copy)"},
+	"design.copy":                 {en: "%s (copy)", ms: "%s (salinan)"},
 	"design.err.delete-in-use":    {en: "A Certificate or a Course uses this Design, so it cannot be deleted.", ms: "Sijil atau Kursus menggunakan Reka Bentuk ini, jadi ia tidak boleh dipadam."},
 	"design.err.default-retired":  {en: "A retired Design cannot be the default. Unretire it first.", ms: "Reka Bentuk yang telah bersara tidak boleh dijadikan lalai. Buka semulanya dahulu."},
 	"design.not-found.title":      {en: "Design not found", ms: "Reka Bentuk tidak dijumpai"},
