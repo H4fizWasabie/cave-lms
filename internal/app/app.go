@@ -152,6 +152,9 @@ type page struct {
 	PassedNoIC       bool         // NeedsIC, and the Learner already passed the Course's Exam: only the Certificate waits
 	Query            string       // what the Admin's Certificate search or the Course list's search was asked for
 	Settings         *certificateSettings
+	ManualCount      int            // the Live Course's valid Manual Certificates, on its Admin page
+	ManualPaste      string         // the Manual Certificates paste that was refused, shown again in its box
+	ManualProblems   []string       // why it was refused, one line each
 	Next             string         // where the login page goes after logging in
 	DuplicateOf      int64          // the Course the Course form duplicates into a Live Course, 0 when none
 	NewLive          bool           // the New Course form has Live Course chosen, not Self-paced
@@ -393,6 +396,8 @@ func New(ctx context.Context, cfg config.Config, mailer mailer.Mailer, writer ai
 	mux.HandleFunc("POST /admin/courses/{id}/learners/{learnerID}/remove", a.admin(a.removeLearner))
 	mux.HandleFunc("POST /admin/courses/{id}/learners/{learnerID}/ic", a.admin(a.correctIC))
 	mux.HandleFunc("POST /admin/courses/{id}/learners/{learnerID}/certificate", a.admin(a.giveCertificate))
+	mux.HandleFunc("POST /admin/courses/{id}/manual-certificates", a.admin(a.issueManualCertificates))
+	mux.HandleFunc("GET /admin/courses/{id}/manual-certificates.pdf", a.admin(a.printManualCertificates))
 	mux.HandleFunc("GET /admin/courses/{id}/edit", a.admin(a.editCourseForm))
 	mux.HandleFunc("POST /admin/courses/{id}", a.admin(a.updateCourse))
 	mux.HandleFunc("POST /admin/courses/{id}/open", a.admin(a.setCourseOpen(true)))

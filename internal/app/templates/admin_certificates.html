@@ -24,7 +24,7 @@
                 <td>{{.LearnerName}}</td>
                 <td>{{.CourseTitle}}</td>
                 <td>{{.IssuedIn $.Lang}}</td>
-                <td>{{if .Revoked}}{{t $.Lang "adm.course.cert-revoked"}}{{else}}{{t $.Lang "adm.certs.valid"}}{{end}}{{if .GivenByAdmin}} · {{t $.Lang "adm.certs.given"}}{{end}}</td>
+                <td>{{if .Revoked}}{{t $.Lang "adm.course.cert-revoked"}}{{else}}{{t $.Lang "adm.certs.valid"}}{{end}}{{if .GivenByAdmin}} · {{t $.Lang "adm.certs.given"}}{{end}}{{if .Manual}} · {{t $.Lang "adm.certs.manual"}}{{end}}</td>
                 <td><a href="/certificates/{{.ID}}"><code>{{.ID}}</code></a></td>
                 <td class="actions">
                   <a class="btn btn-ghost btn-sm" href="/certificates/{{.ID}}/pdf"><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-download-simple"/></svg>{{t $.Lang "my-certificates.download"}}</a>

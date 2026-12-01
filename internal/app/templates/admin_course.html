@@ -35,6 +35,17 @@
             </table>
           </div>
         </div>
+        {{if .Course.Live}}
+        <div class="card">
+          <div class="card-head"><h2>{{t .Lang "adm.manual.title"}}</h2>{{if .ManualCount}}<a class="btn btn-ghost btn-sm" href="/admin/courses/{{.Course.ID}}/manual-certificates.pdf"><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-download-simple"/></svg>{{t .Lang "adm.manual.print"}}</a>{{end}}</div>
+          <p class="hint">{{t .Lang "adm.manual.hint"}}</p>
+          {{if .ManualProblems}}<div role="alert"><p class="field-err">{{t .Lang "adm.manual.problems"}}</p><ul>{{range .ManualProblems}}<li class="field-err">{{.}}</li>{{end}}</ul></div>{{end}}
+          <form class="form" method="post" action="/admin/courses/{{.Course.ID}}/manual-certificates">
+            <div class="field"><label for="people">{{t .Lang "adm.manual.label"}}</label><textarea id="people" name="people" rows="8" required spellcheck="false">{{.ManualPaste}}</textarea></div>
+            <button class="btn btn-solid">{{t .Lang "adm.manual.issue"}}</button>
+          </form>
+        </div>
+        {{end}}
       </div>
     </div>
 {{end}}

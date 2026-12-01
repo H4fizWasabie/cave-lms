@@ -193,12 +193,15 @@ func (a *App) reissueCertificate(w http.ResponseWriter, r *http.Request) {
 		notReissued(http.StatusUnprocessableEntity, "adm.certs.err.name")
 		return
 	}
-	if ic, err := a.learnerIC(ctx, old[0].LearnerID); err != nil {
-		a.serverError(w, r, err)
-		return
-	} else if ic == "" {
-		a.render(w, r, http.StatusUnprocessableEntity, "message", page{Title: text.T(lang, "adm.certs.not-reissued"), Message: text.T(lang, "adm.certs.err.no-ic", name)})
-		return
+	manual := old[0].Manual // no Learner: the name is the Certificate's own, the IC is the one typed, and nothing is emailed
+	if !manual {
+		if ic, err := a.learnerIC(ctx, old[0].LearnerID); err != nil {
+			a.serverError(w, r, err)
+			return
+		} else if ic == "" {
+			a.render(w, r, http.StatusUnprocessableEntity, "message", page{Title: text.T(lang, "adm.certs.not-reissued"), Message: text.T(lang, "adm.certs.err.no-ic", name)})
+			return
+		}
 	}
 	id, err := newCertificateID()
 	if err != nil {
@@ -211,11 +214,18 @@ func (a *App) reissueCertificate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer tx.Rollback()
-	_, err = tx.ExecContext(ctx, `UPDATE learners SET name = $2 WHERE id = $1`, old[0].LearnerID, name)
+	if !manual {
+		_, err = tx.ExecContext(ctx, `UPDATE learners SET name = $2 WHERE id = $1`, old[0].LearnerID, name)
+	}
 	if err == nil {
 		var at time.Time
 		var year, number int
-		if at, year, number, err = a.numberCertificate(ctx, tx); err == nil {
+		if at, year, number, err = a.numberCertificate(ctx, tx); err == nil && manual {
+			_, err = tx.ExecContext(ctx, `INSERT INTO certificates (id, course_id, learner_name, learner_ic, course_title, days, issued_at, year, number, logo_key)
+				SELECT $1, c.course_id, $6, c.learner_ic, co.title, co.days, $3, $4, $5, o.logo_key FROM certificates c
+				JOIN courses co ON co.id = c.course_id LEFT JOIN organisations o ON o.id = co.organisation_id
+				WHERE c.id = $2`, id, old[0].ID, at, year, number, name)
+		} else if err == nil {
 			_, err = tx.ExecContext(ctx, `INSERT INTO certificates (id, learner_id, course_id, learner_name, learner_ic, course_title, days, issued_at, year, number, logo_key)
 				SELECT $1, l.id, c.course_id, l.name, l.ic, co.title, co.days, $3, $4, $5, o.logo_key FROM certificates c
 				JOIN learners l ON l.id = c.learner_id JOIN courses co ON co.id = c.course_id
@@ -234,7 +244,9 @@ func (a *App) reissueCertificate(w http.ResponseWriter, r *http.Request) {
 		a.serverError(w, r, err)
 		return
 	}
-	a.emailCertificate(ctx, id)
+	if !manual {
+		a.emailCertificate(ctx, id)
+	}
 	http.Redirect(w, r, "/admin/certificates?q="+url.QueryEscape(id), http.StatusSeeOther)
 }
 
