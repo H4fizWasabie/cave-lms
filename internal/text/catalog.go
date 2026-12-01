@@ -865,6 +865,20 @@ var catalog = map[string]entry{
 	"adm.course.give-revoked":   {en: "%s's Certificate for this Course is revoked. Issue a corrected one from Certificates.", ms: "Sijil %s untuk Kursus ini telah ditarik balik. Keluarkan Sijil yang diperbetulkan di Sijil."},
 	"adm.course.not-given":      {en: "Certificate not given", ms: "Sijil tidak diberi"},
 	"adm.certs.given":           {en: "Given by Admin", ms: "Diberi oleh Admin"},
+	"adm.certs.manual":          {en: "Manual", ms: "Manual"},
+
+	// Manual Certificates box on a Live Course's Admin page
+	"adm.manual.title":         {en: "Manual Certificates", ms: "Sijil Manual"},
+	"adm.manual.hint":          {en: "For a Live Course run off the site. Type one person per line as Name, IC, such as Siti Aminah, 951206-08-5555. Nothing is emailed.", ms: "Untuk Kursus Langsung yang diadakan di luar tapak. Taip seorang setiap baris sebagai Nama, No. KP, seperti Siti Aminah, 951206-08-5555. Tiada e-mel dihantar."},
+	"adm.manual.label":         {en: "People", ms: "Orang"},
+	"adm.manual.issue":         {en: "Issue", ms: "Keluarkan"},
+	"adm.manual.print":         {en: "Print all", ms: "Cetak semua"},
+	"adm.manual.problems":      {en: "Nothing was issued. Fix these lines and issue again:", ms: "Tiada Sijil dikeluarkan. Betulkan baris ini dan keluarkan semula:"},
+	"adm.manual.err.empty":     {en: "Type at least one person.", ms: "Taip sekurang-kurangnya seorang."},
+	"adm.manual.err.missing":   {en: "Line %d: write a name of up to 200 characters, a comma and an IC or passport number.", ms: "Baris %d: tulis nama sehingga 200 aksara, koma dan No. KP atau pasport."},
+	"adm.manual.err.ic":        {en: "Line %d: %s is not a valid IC or passport number.", ms: "Baris %d: %s bukan No. KP atau pasport yang sah."},
+	"adm.manual.err.twice":     {en: "Line %d: %s is typed more than once.", ms: "Baris %d: %s ditaip lebih daripada sekali."},
+	"adm.manual.err.has-valid": {en: "Line %d: %s already has a valid Certificate for this Course.", ms: "Baris %d: %s sudah mempunyai Sijil yang sah untuk Kursus ini."},
 
 	// Certificates and their details
 	"adm.certs.title":                {en: "Admin: Certificates", ms: "Pentadbir: Sijil"},

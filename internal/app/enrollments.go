@@ -43,6 +43,12 @@ func (a *App) adminCourse(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	a.showAdminCourse(w, r, http.StatusOK, c, "", nil)
+}
+
+// showAdminCourse writes the Admin's page for the Course. A Manual Certificates paste that was refused is shown again
+// in its box, with the lines to fix.
+func (a *App) showAdminCourse(w http.ResponseWriter, r *http.Request, status int, c course, paste string, problems []string) {
 	lang, err := a.language(r)
 	if err != nil {
 		a.serverError(w, r, err)
@@ -92,7 +98,16 @@ func (a *App) adminCourse(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	p.Course, p.Enrollees = &c, list
-	a.render(w, r, http.StatusOK, "admin_course", p)
+	if c.Live() {
+		manual, err := a.manualCertificates(r.Context(), c.ID)
+		if err != nil {
+			a.serverError(w, r, err)
+			return
+		}
+		p.ManualCount = len(manual)
+	}
+	p.ManualPaste, p.ManualProblems = paste, problems
+	a.render(w, r, status, "admin_course", p)
 }
 
 // courseCertificates are the Course's valid (not revoked) Certificates, in the order they were issued.

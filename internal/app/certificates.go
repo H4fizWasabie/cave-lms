@@ -29,23 +29,25 @@ type certificate struct {
 	ID          string
 	Year        int // Year and Seq make the Certificate No.
 	Seq         int
-	LearnerID   int64
+	LearnerID   int64 // 0 on a Manual Certificate, which has no Learner
 	LearnerName string
 	LearnerIC   string // stored form, "" on Certificates from before ICs
 	CourseTitle string
 	Days        int // the Live Course's days, which give the PCC Level; 0 for a self-paced Course
 	IssuedAt    time.Time
 	Revoked     bool
-	CurrentName string // the Learner's name now, which a corrected Certificate copies
+	CurrentName string // the Learner's name now, which a corrected Certificate copies; a Manual Certificate's own name
 
 	GivenByAdmin bool   // the Admin gave it by hand; only the Admin Certificates list shows this
 	LogoKey      string // the Live Course's Organisation's logo, "" for none
+	Manual       bool   // a Manual Certificate: a typed name and IC for a Live Course, with no Learner, never emailed
 }
 
 // certificateColumns must be scanned by queryCertificates. The subquery needs the table unaliased as certificates.
-const certificateColumns = `id, year, number, learner_id, learner_name, COALESCE(learner_ic, ''), course_title,
+const certificateColumns = `id, year, number, COALESCE(learner_id, 0), learner_name, COALESCE(learner_ic, ''), course_title,
 	COALESCE(days, 0), issued_at, revoked_at IS NOT NULL,
-	(SELECT name FROM learners WHERE learners.id = certificates.learner_id), given_by_admin, COALESCE(logo_key, '')`
+	COALESCE((SELECT name FROM learners WHERE learners.id = certificates.learner_id), learner_name), given_by_admin, COALESCE(logo_key, ''),
+	learner_id IS NULL`
 
 // Number is the Certificate No., as PCC-LMS-260001: the year's last two digits and its place in the year, four digits
 // or more. The ID, not this, goes in URLs and the QR, so it can't be walked.
@@ -178,6 +180,9 @@ func (a *App) issueCertificateUnsent(ctx context.Context, learnerID, courseID in
 func (a *App) emailCertificate(ctx context.Context, id string) {
 	var email, lang string
 	list, err := a.queryCertificates(ctx, `SELECT `+certificateColumns+` FROM certificates WHERE id = $1`, id)
+	if err == nil && len(list) == 1 && list[0].Manual {
+		err = errors.New("a Manual Certificate has no Learner to email")
+	}
 	if err == nil && len(list) == 1 {
 		err = a.db.QueryRowContext(ctx, `SELECT email, COALESCE(language, '') FROM learners WHERE id = $1`, list[0].LearnerID).Scan(&email, &lang)
 	}
@@ -262,7 +267,7 @@ func (a *App) queryCertificates(ctx context.Context, query string, args ...any) 
 	var list []certificate
 	for rows.Next() {
 		var c certificate
-		if err := rows.Scan(&c.ID, &c.Year, &c.Seq, &c.LearnerID, &c.LearnerName, &c.LearnerIC, &c.CourseTitle, &c.Days, &c.IssuedAt, &c.Revoked, &c.CurrentName, &c.GivenByAdmin, &c.LogoKey); err != nil {
+		if err := rows.Scan(&c.ID, &c.Year, &c.Seq, &c.LearnerID, &c.LearnerName, &c.LearnerIC, &c.CourseTitle, &c.Days, &c.IssuedAt, &c.Revoked, &c.CurrentName, &c.GivenByAdmin, &c.LogoKey, &c.Manual); err != nil {
 			return nil, err
 		}
 		list = append(list, c)
@@ -371,6 +376,11 @@ const (
 // certificatePDF prints the Certificate's details on one portrait A4 page, in English like the artwork, over the
 // Admin's uploaded background or, without one, over the built-in artwork.
 func (a *App) certificatePDF(ctx context.Context, c certificate) ([]byte, error) {
+	return a.certificatesPDF(ctx, []certificate{c})
+}
+
+// certificatesPDF is certificatePDF for several Certificates, one page each, in order.
+func (a *App) certificatesPDF(ctx context.Context, list []certificate) ([]byte, error) {
 	s, err := a.certificateSettingsFor(ctx)
 	if err != nil {
 		return nil, err
@@ -379,15 +389,33 @@ func (a *App) certificatePDF(ctx context.Context, c certificate) ([]byte, error)
 	// Uncompressed, so the text stays greppable in tests. The images are compressed on their own anyway.
 	pdf.SetCompression(false)
 	pdf.SetAutoPageBreak(false, 0)
+	for _, c := range list {
+		if err := a.drawCertificate(pdf, s, c); err != nil {
+			return nil, err
+		}
+	}
+	if err := pdf.Error(); err != nil {
+		return nil, err
+	}
+	var buf bytes.Buffer
+	if err := pdf.Output(&buf); err != nil {
+		return nil, err
+	}
+	return buf.Bytes(), nil
+}
+
+// drawCertificate adds the page of Certificate c to pdf, over the background s sets.
+func (a *App) drawCertificate(pdf *fpdf.Fpdf, s certificateSettings, c certificate) error {
 	pdf.AddPage()
 	pageW, pageH := pdf.GetPageSize()
+	var err error
 	if s.BackgroundKey != "" {
 		err = a.placeImage(pdf, s.BackgroundKey, 0, 0, pageW, pageH)
 	} else {
 		err = drawArtwork(pdf)
 	}
 	if err != nil {
-		return nil, err
+		return err
 	}
 	tr := pdf.UnicodeTranslatorFromDescriptor("")
 	// centred writes s with its baseline at y, centred on x.
@@ -404,7 +432,7 @@ func (a *App) certificatePDF(ctx context.Context, c certificate) ([]byte, error)
 	pdf.SetTextColor(artInk[0], artInk[1], artInk[2])
 	checkURL := a.publicBaseURL + "/certificates/" + c.ID
 	if err := placeQR(pdf, checkURL, certQRX, certQRY, certQR); err != nil {
-		return nil, err
+		return err
 	}
 	pdf.LinkString(certQRX, certQRY, certQR, certQR, checkURL)
 
@@ -421,7 +449,7 @@ func (a *App) certificatePDF(ctx context.Context, c certificate) ([]byte, error)
 	if c.LogoKey != "" {
 		info, err := a.registerImage(pdf, c.LogoKey)
 		if err != nil {
-			return nil, err
+			return err
 		}
 		iw, ih := info.Extent()
 		scale := min(certLogoW/iw, certLogoH/ih)
@@ -431,7 +459,7 @@ func (a *App) certificatePDF(ctx context.Context, c certificate) ([]byte, error)
 	if badge := c.Badge(); badge != "" {
 		cut, err := badgeCutouts()
 		if err != nil {
-			return nil, err
+			return err
 		}
 		opt := fpdf.ImageOptions{ImageType: "png"}
 		pdf.RegisterImageOptionsReader(badge, opt, bytes.NewReader(cut[badge]))
@@ -447,14 +475,7 @@ func (a *App) certificatePDF(ctx context.Context, c certificate) ([]byte, error)
 		centred(pageW/2, 66, "Helvetica", "B", 40, certRevoked)
 		centred(pageW/2, 74, "Helvetica", "B", 12, certRevokedNote)
 	}
-	if err := pdf.Error(); err != nil {
-		return nil, err
-	}
-	var buf bytes.Buffer
-	if err := pdf.Output(&buf); err != nil {
-		return nil, err
-	}
-	return buf.Bytes(), nil
+	return pdf.Error()
 }
 
 // placeQR draws a QR code of content as a size mm square at x, y.
@@ -473,8 +494,9 @@ func placeQR(pdf *fpdf.Fpdf, content string, x, y, size float64) error {
 		return err
 	}
 	opt := fpdf.ImageOptions{ImageType: "png"}
-	pdf.RegisterImageOptionsReader("qr", opt, &buf)
-	pdf.ImageOptions("qr", x, y, size, size, false, opt, 0, "")
+	key := "qr " + content // fpdf keeps an image by name, so each Certificate of a combined PDF needs its own
+	pdf.RegisterImageOptionsReader(key, opt, &buf)
+	pdf.ImageOptions(key, x, y, size, size, false, opt, 0, "")
 	return pdf.Error()
 }
 
