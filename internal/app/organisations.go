@@ -269,7 +269,16 @@ func (a *App) deleteOrganisation(w http.ResponseWriter, r *http.Request) {
 	}
 	_, err := a.db.ExecContext(r.Context(), `DELETE FROM organisations WHERE id = $1`, o.ID)
 	if isForeignKeyError(err) {
-		a.confirm(w, r, http.StatusConflict, deleteOrganisationPage(o, "orgs.err.in-use"), o.Name)
+		key := "orgs.err.in-use"
+		var designs bool
+		if err := a.db.QueryRowContext(r.Context(), `SELECT EXISTS (SELECT 1 FROM certificate_designs WHERE organisation_id = $1)`, o.ID).Scan(&designs); err != nil {
+			a.serverError(w, r, err)
+			return
+		}
+		if designs {
+			key = "orgs.err.has-designs"
+		}
+		a.confirm(w, r, http.StatusConflict, deleteOrganisationPage(o, key), o.Name)
 		return
 	}
 	if err != nil {

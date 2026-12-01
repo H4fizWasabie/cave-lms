@@ -706,6 +706,9 @@ func (a *App) saveCertificateImage(r *http.Request, lang, field string) (key, ms
 		return "", "", err
 	}
 	if tooLargeToDecode(f) { // every Certificate PDF decodes it
+		if field == "artwork" {
+			return "", text.T(lang, "adm.certs.err.too-large"), nil
+		}
 		return "", text.T(lang, "adm.certs.err.image-"+field), nil
 	}
 	if _, err := f.Seek(0, io.SeekStart); err != nil {

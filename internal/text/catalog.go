@@ -2875,6 +2875,8 @@ var catalog = map[string]entry{
 	"design.err.artwork":          {en: "Upload the artwork for the Design.", ms: "Muat naik karya seni untuk Reka Bentuk."},
 	"design.err.shape":            {en: "The artwork must be A4 portrait: 210 by 297 mm, like a 2480 by 3508 pixel image.", ms: "Karya seni mestilah A4 potret: 210 kali 297 mm, seperti imej 2480 kali 3508 piksel."},
 	"design.err.placement":        {en: "Put the name within the A4 page: across 0 to 210 mm, down 0 to 297 mm, size 6 to 72 pt, width 10 to 210 mm.", ms: "Letakkan nama dalam halaman A4: melintang 0 hingga 210 mm, menurun 0 hingga 297 mm, saiz 6 hingga 72 pt, lebar 10 hingga 210 mm."},
+	"design.err.in-use":           {en: "This Design is on Certificates already given, so it cannot be changed.", ms: "Reka Bentuk ini ada pada Sijil yang telah diberikan, jadi ia tidak boleh diubah."},
+	"orgs.err.has-designs":        {en: "This Organisation has Certificate Designs, so it cannot be deleted.", ms: "Organisasi ini mempunyai Reka Bentuk Sijil, jadi ia tidak boleh dipadam."},
 	"design.not-found.title":      {en: "Design not found", ms: "Reka Bentuk tidak dijumpai"},
 	"design.not-found":            {en: "This Design does not exist.", ms: "Reka Bentuk ini tidak wujud."},
 	"adm.certs.err.image-artwork": {en: "The artwork must be a JPEG or PNG image.", ms: "Karya seni mestilah imej JPEG atau PNG."},

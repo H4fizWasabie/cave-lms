@@ -227,6 +227,19 @@ type designFormPage struct {
 	Organisation organisation
 	Design       certificateDesign
 	Form         designForm
+	InUse        bool // a Certificate carries the Design, so the page says so in place of the form
+}
+
+// designInUse refuses a change to d when a Certificate carries it (ADR 0034): it writes the Design page saying so, with
+// status, and returns true.
+func (a *App) designInUse(w http.ResponseWriter, r *http.Request, o organisation, d certificateDesign, lang string, status int) (bool, error) {
+	var used bool
+	err := a.db.QueryRowContext(r.Context(), `SELECT EXISTS (SELECT 1 FROM certificates WHERE design_id = $1)`, d.ID).Scan(&used)
+	if err != nil || !used {
+		return false, err
+	}
+	a.render(w, r, status, "design_form", &designFormPage{pageBase: pageBase{Error: text.T(lang, "design.err.in-use")}, Organisation: o, Design: d, InUse: true})
+	return true, nil
 }
 
 func (a *App) editDesignForm(w http.ResponseWriter, r *http.Request) {
@@ -243,6 +256,12 @@ func (a *App) editDesignForm(w http.ResponseWriter, r *http.Request) {
 		a.serverError(w, r, err)
 		return
 	}
+	if used, err := a.designInUse(w, r, o, d, lang, http.StatusOK); used || err != nil {
+		if err != nil {
+			a.serverError(w, r, err)
+		}
+		return
+	}
 	a.render(w, r, http.StatusOK, "design_form", &designFormPage{Organisation: o, Design: d, Form: newDesignForm(lang, &d)})
 }
 
@@ -257,9 +276,22 @@ func (a *App) updateDesign(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if d, ok := a.designFor(w, r, o); ok {
-		a.saveDesign(w, r, o, &d)
+	d, ok := a.designFor(w, r, o)
+	if !ok {
+		return
 	}
+	lang, err := a.language(r)
+	if err != nil {
+		a.serverError(w, r, err)
+		return
+	}
+	if used, err := a.designInUse(w, r, o, d, lang, http.StatusConflict); used || err != nil {
+		if err != nil {
+			a.serverError(w, r, err)
+		}
+		return
+	}
+	a.saveDesign(w, r, o, &d)
 }
 
 // saveDesign reads the Design form and adds the Design to o, or changes existing. A new Design needs artwork; a new

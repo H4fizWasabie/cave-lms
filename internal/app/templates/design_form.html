@@ -7,10 +7,10 @@
         <div class="adm-head"><h1>{{t .Lang "design.edit"}}</h1></div>
         <div class="card">
           {{with .Error}}<p class="field-err" role="alert">{{.}}</p>{{end}}
-          <form class="form" method="post" action="/admin/organisations/{{.Organisation.ID}}/designs/{{.Design.ID}}" enctype="multipart/form-data">
+          {{if not .InUse}}<form class="form" method="post" action="/admin/organisations/{{.Organisation.ID}}/designs/{{.Design.ID}}" enctype="multipart/form-data">
             {{template "design-fields" .Form}}
             <div class="form-foot"><a class="btn btn-quiet" href="/admin/organisations/{{.Organisation.ID}}/edit">{{t .Lang "admin.common.cancel"}}</a><button class="btn btn-solid">{{t .Lang "admin.common.save"}}</button></div>
-          </form>
+          </form>{{end}}
         </div>
       </div>
     </div>

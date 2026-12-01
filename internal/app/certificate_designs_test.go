@@ -2,7 +2,9 @@ package app_test
 
 import (
 	"bytes"
+	"encoding/binary"
 	"fmt"
+	"hash/crc32"
 	"mime/multipart"
 	"net/http"
 	"net/url"
@@ -150,4 +152,77 @@ func TestOnlyTheAdminManagesCertificateDesigns(t *testing.T) {
 	expectStatus(t, res, body, http.StatusForbidden, "")
 	res, body = s.saveDesign("/admin/organisations/"+org+"/designs/"+design, map[string]string{"name": "Mine"}, nil)
 	expectStatus(t, res, body, http.StatusForbidden, "")
+}
+
+// pngHeaderOfSize is a PNG that declares w by h pixels and carries none: enough for its size to be read, as an
+// image too large to decode is refused before any of its pixels are.
+func pngHeaderOfSize(w, h uint32) []byte {
+	ihdr := binary.BigEndian.AppendUint32(binary.BigEndian.AppendUint32(nil, w), h)
+	ihdr = append(ihdr, 8, 6, 0, 0, 0) // 8 bits, RGBA
+	chunk := binary.BigEndian.AppendUint32(nil, uint32(len(ihdr)))
+	chunk = append(chunk, "IHDR"...)
+	chunk = append(chunk, ihdr...)
+	return append(append([]byte("\x89PNG\r\n\x1a\n"), chunk...), binary.BigEndian.AppendUint32(nil, crc32.ChecksumIEEE(chunk[4:]))...)
+}
+
+func TestACertificateDesignRefusesArtworkTooLargeToDecodeWithASizeReasonNotATypeReason(t *testing.T) {
+	t.Parallel()
+	s := newSite(t)
+	s.loginAdmin()
+	org := s.addOrganisation("GIATMARA", pngOfSize(t, 11, 13))
+	for lang, want := range map[string]string{"en": "too large", "ms": "terlalu besar"} {
+		s.switchLanguage(lang, "/")
+		res, body := s.saveDesign("/admin/organisations/"+org+"/designs", map[string]string{"name": "Huge pixels"}, pngHeaderOfSize(10000, 14000))
+		expectStatus(t, res, body, http.StatusUnprocessableEntity, want)
+		expectNone(t, body, "must be a JPEG or PNG", "mestilah imej JPEG atau PNG")
+
+		res, body = s.saveDesign("/admin/organisations/"+org+"/designs", map[string]string{"name": "Huge file"}, bytes.Repeat([]byte{0}, 21<<20))
+		expectStatus(t, res, body, http.StatusRequestEntityTooLarge, "20 MB")
+		expectNone(t, body, "must be a JPEG or PNG", "mestilah imej JPEG atau PNG")
+	}
+	_, body := s.get("/admin/organisations/" + org + "/edit")
+	expectNone(t, body, "Huge")
+}
+
+func TestACertificateDesignAnyCertificateUsesCannotBeEdited(t *testing.T) {
+	t.Parallel()
+	d := designCertificate(t, 1)
+	edit := "/admin/organisations/" + d.org + "/designs/" + d.design
+	for lang, want := range map[string]string{"en": "cannot be changed", "ms": "tidak boleh diubah"} {
+		d.admin.switchLanguage(lang, "/")
+		res, body := d.admin.get(edit + "/edit")
+		expectStatus(t, res, body, http.StatusOK, want)
+		expectNone(t, body, `name="name_x"`, `name="artwork"`)
+
+		res, body = d.admin.saveDesign(edit, map[string]string{"name": "Changed", "name_x": "10", "name_y": "10", "name_size": "12", "name_width": "50"}, a4Artwork(t, 2))
+		expectStatus(t, res, body, http.StatusConflict, want)
+	}
+	d.admin.switchLanguage("en", "/")
+	_, body := d.admin.get(edit + "/edit")
+	expectNone(t, body, "Changed")
+	size, x, y := namePlacedOnPDF(t, d.pdf(), "ADA")
+	if size != 24 || !within1mm(x, 105) || !within1mm(y, 120) {
+		t.Fatalf("the name prints at %v pt centred on %.1f, %.1f mm after a refused edit, want 24 pt on 105, 120", size, x, y)
+	}
+	expectAll(t, d.pdf(), imageSize(210, 297))
+
+	unused := d.admin.addDesign(d.org, "Not yet used", a4Artwork(t, 1), 105, 120, 24, 150)
+	res, body := d.admin.saveDesign("/admin/organisations/"+d.org+"/designs/"+unused, map[string]string{"name": "Still editable"}, nil)
+	expectStatus(t, res, body, http.StatusSeeOther, "")
+}
+
+func TestAnOrganisationWithCertificateDesignsIsNotDeletedAndSaysSoInsteadOfBlamingALiveCourse(t *testing.T) {
+	t.Parallel()
+	s := newSite(t)
+	s.loginAdmin()
+	org := s.addOrganisation("GIATMARA", pngOfSize(t, 11, 13))
+	s.addDesign(org, "Adam only", a4Artwork(t, 1), 105, 120, 24, 150)
+	for lang, want := range map[string]string{"en": "has Certificate Designs", "ms": "mempunyai Reka Bentuk Sijil"} {
+		s.switchLanguage(lang, "/")
+		res, body := s.post("/admin/organisations/"+org+"/delete", confirming)
+		expectStatus(t, res, body, http.StatusConflict, want)
+		expectNone(t, body, "A Live Course uses", "Kursus Langsung menggunakan")
+	}
+	_, body := s.get("/admin/organisations")
+	expectAll(t, body, "GIATMARA")
 }
