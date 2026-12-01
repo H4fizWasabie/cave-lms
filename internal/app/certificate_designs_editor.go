@@ -19,7 +19,7 @@ func sampleCertificate(o organisation) certificate {
 	return certificate{ID: "sample", Year: 2026, Seq: 1, LearnerName: "Nur Aisyah binti Mohd Zulkifli Abdul Rahman", LearnerIC: "950412105678",
 		CourseTitle: "Certified Professional Coach Programme for Government Training Agencies and Public Sector Trainers",
 		Days:        2, IssuedAt: time.Date(2026, time.December, 1, 12, 0, 0, 0, malaysia), LogoKey: o.LogoKey,
-		CourseStart: time.Date(2026, time.November, 30, 0, 0, 0, 0, time.UTC), CourseEnd: time.Date(2026, time.December, 1, 0, 0, 0, 0, time.UTC)}
+		CourseStart: time.Date(2026, time.November, 30, 0, 0, 0, 0, time.UTC), CourseEnd: time.Date(2026, time.December, 1, 0, 0, 0, 0, time.UTC), Venue: "Dewan Utama, Kuala Lumpur"}
 }
 
 // previewBox is one detail's box on the editor's preview of the artwork. X, Y, Size and Width are in mm as in the form;
