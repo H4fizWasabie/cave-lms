@@ -29,6 +29,9 @@ type certificateDesign struct {
 	ArtworkKey       string
 	DateLanguage     string // "ms" or "en"
 	Placements       placements
+	IsDefault        bool // the Organisation's default Design
+	Retired          bool // no Course can pick it, and it is no default
+	Certificates     int  // how many Certificates carry it, only when listed on its page
 }
 
 // placement is where a detail prints and how. Its centre is in mm from the top left of the A4 page. A text detail
@@ -231,12 +234,12 @@ func designFormFrom(r *http.Request, lang string) (f designForm, msg string) {
 	return f, msg
 }
 
-const designColumns = `id, organisation_id, name, artwork_key, date_language, placements`
+const designColumns = `id, organisation_id, name, artwork_key, date_language, placements, is_default, retired`
 
-func scanDesign(row interface{ Scan(...any) error }) (certificateDesign, error) {
+func scanDesign(row interface{ Scan(...any) error }, extra ...any) (certificateDesign, error) {
 	var d certificateDesign
 	var raw []byte
-	if err := row.Scan(&d.ID, &d.OrganisationID, &d.Name, &d.ArtworkKey, &d.DateLanguage, &raw); err != nil {
+	if err := row.Scan(append([]any{&d.ID, &d.OrganisationID, &d.Name, &d.ArtworkKey, &d.DateLanguage, &raw, &d.IsDefault, &d.Retired}, extra...)...); err != nil {
 		return d, err
 	}
 	var err error
@@ -244,19 +247,23 @@ func scanDesign(row interface{ Scan(...any) error }) (certificateDesign, error) 
 	return d, err
 }
 
-// designsOf lists an Organisation's Designs, by name.
+// designsOf lists an Organisation's Designs, by name, with their flags and how many Certificates carry each.
 func (a *App) designsOf(ctx context.Context, orgID int64) ([]certificateDesign, error) {
-	rows, err := a.db.QueryContext(ctx, `SELECT `+designColumns+` FROM certificate_designs WHERE organisation_id = $1 ORDER BY lower(name), id`, orgID)
+	rows, err := a.db.QueryContext(ctx, `SELECT `+designColumns+`,
+		(SELECT count(*) FROM certificates c WHERE c.design_id = certificate_designs.id)
+		FROM certificate_designs WHERE organisation_id = $1 ORDER BY lower(name), id`, orgID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
 	var list []certificateDesign
 	for rows.Next() {
-		d, err := scanDesign(rows)
+		var certificates int
+		d, err := scanDesign(rows, &certificates)
 		if err != nil {
 			return nil, err
 		}
+		d.Certificates = certificates
 		list = append(list, d)
 	}
 	return list, rows.Err()

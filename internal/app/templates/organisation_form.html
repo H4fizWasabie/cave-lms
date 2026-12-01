@@ -20,7 +20,12 @@
           <h2>{{t .Lang "design.title"}}</h2>
           <p>{{t .Lang "design.intro"}}</p>
           <ul>
-            {{range .Designs}}<li>{{.Name}} <a class="btn btn-quiet btn-sm" href="/admin/organisations/{{$.Organisation.ID}}/designs/{{.ID}}/edit">{{t $.Lang "admin.common.edit"}}</a></li>
+            {{range .Designs}}<li class="design-row">{{.Name}} {{if .IsDefault}}<span class="badge badge-open">{{t $.Lang "design.default"}}</span> {{end}}{{if .Retired}}<span class="badge badge-closed">{{t $.Lang "design.retired"}}</span> {{end}}<small>{{t $.Lang "design.uses" .Certificates}}</small>
+              {{if not .Certificates}}<a class="btn btn-quiet btn-sm" href="/admin/organisations/{{$.Organisation.ID}}/designs/{{.ID}}/edit">{{t $.Lang "admin.common.edit"}}</a>{{end}}
+              <form method="post" action="/admin/organisations/{{$.Organisation.ID}}/designs/{{.ID}}/duplicate"><button class="btn btn-ghost btn-sm">{{t $.Lang "design.duplicate"}}</button></form>
+              {{if not .Retired}}{{if not .IsDefault}}<form method="post" action="/admin/organisations/{{$.Organisation.ID}}/designs/{{.ID}}/default"><button class="btn btn-ghost btn-sm">{{t $.Lang "design.make-default"}}</button></form>{{end}}{{end}}
+              <form method="post" action="/admin/organisations/{{$.Organisation.ID}}/designs/{{.ID}}/{{if .Retired}}unretire{{else}}retire{{end}}"><button class="btn btn-ghost btn-sm">{{if .Retired}}{{t $.Lang "design.unretire"}}{{else}}{{t $.Lang "design.retire"}}{{end}}</button></form>
+              {{if not .Certificates}}<a class="btn btn-danger btn-sm" href="/admin/organisations/{{$.Organisation.ID}}/designs/{{.ID}}/delete">{{t $.Lang "adm.delete"}}</a>{{end}}</li>
             {{else}}<li>{{t .Lang "design.none"}}</li>{{end}}
           </ul>
           <h3>{{t .Lang "design.add"}}</h3>
