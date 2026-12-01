@@ -59,7 +59,7 @@ _Malay_: Kursus
 _Avoid_: Programme, class, module
 
 **Live Course**:
-A Course run for an Organisation on agreed dates, made by the Admin duplicating a Course, or created directly from New Course by choosing Live Course instead of Self-paced: a duplicate has its own copies of the Lessons, Exams and Assignments, a start date, an end date and a number of days (1 to 5) that need not match the dates. Learners can join it until the end of its end date, Malaysia time; after that it is closed but still viewable.
+A Course run for an Organisation on agreed dates, made by the Admin duplicating a Course, or created directly from New Course by choosing Live Course instead of Self-paced: a duplicate has its own copies of the Lessons, Exams and Assignments, a start date, an end date, a number of days (1 to 5) that need not match the dates, and a Venue, the place it is held, such as GIATMARA Kuala Lumpur. Learners can join it until the end of its end date, Malaysia time; after that it is closed but still viewable.
 _Malay_: Kursus Langsung
 _Avoid_: Cohort, class, session, event
 
@@ -242,6 +242,11 @@ _Avoid_: Diploma, award
 A Certificate an Admin issues to a typed name and IC for a Live Course run off the site, with no Learner behind it. It takes the same Certificate No. register, check page, revoking and reissuing as any Certificate, and the Organisation's logo; it is never emailed, and a batch, pasted or uploaded as an Excel file, prints as one PDF.
 _Malay_: Sijil Manual
 _Avoid_: Offline certificate, walk-in certificate
+
+**Certificate Design**:
+A look for an Organisation's Certificates: a blank artwork the Admin uploads, with the fixed wording and signatures already on it, and the details that change per Certificate (the name, IC, Course title, Course dates, Venue, Organisation logo, PCC Level badge, Certificate No., QR code and issue date) each switched on or off and placed on it, its dates printed in Malay or English. An Organisation can have several, such as one per pair of signatories, one of them its default; each of its Courses picks one, and an Organisation without one uses CAVELMS's own design. A Certificate keeps the Design it was issued with, so a Design in use can only be duplicated or retired, never edited or deleted.
+_Malay_: Reka Bentuk Sijil
+_Avoid_: Template, background, theme
 
 **Programme**:
 An upcoming programme or learning module The Cave Consult announces, which the Admin writes up by hand. It is not a Course: Learners cannot join it on the site, only follow its link.

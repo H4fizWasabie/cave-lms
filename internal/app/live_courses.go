@@ -15,7 +15,7 @@ func (a *App) duplicateCourseForm(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	a.renderCourseForm(w, r, http.StatusOK, page{Course: &course{Title: c.Title, Description: c.Description, OrganisationID: c.OrganisationID}, DuplicateOf: c.ID})
+	a.renderCourseForm(w, r, http.StatusOK, page{Course: &course{Title: c.Title, Description: c.Description, OrganisationID: c.OrganisationID, DesignID: c.DesignID}, DuplicateOf: c.ID})
 }
 
 // duplicateCourse copies a Course, its Lessons, its Assignments and its Exams with their questions into a new Draft
@@ -32,6 +32,14 @@ func (a *App) duplicateCourse(w http.ResponseWriter, r *http.Request) {
 	}
 	c, msg := courseFromForm(r, lang, true)
 	if msg != "" {
+		a.renderCourseForm(w, r, http.StatusUnprocessableEntity, page{Course: &c, DuplicateOf: from.ID, Error: msg})
+		return
+	}
+	if msg, err := a.designProblem(r.Context(), lang, c); err != nil || msg != "" {
+		if err != nil {
+			a.serverError(w, r, err)
+			return
+		}
 		a.renderCourseForm(w, r, http.StatusUnprocessableEntity, page{Course: &c, DuplicateOf: from.ID, Error: msg})
 		return
 	}
@@ -54,9 +62,9 @@ func (a *App) copyCourse(ctx context.Context, from int64, c course) (int64, erro
 	}
 	defer tx.Rollback()
 	var id int64
-	if err := tx.QueryRowContext(ctx, `INSERT INTO courses (title, description, start_date, end_date, days, organisation_id, published)
-		VALUES ($1, $2, $3::date, $4::date, $5, NULLIF($6, 0), false) RETURNING id`,
-		c.Title, c.Description, c.StartDate, c.EndDate, c.Days, c.OrganisationID).Scan(&id); err != nil {
+	if err := tx.QueryRowContext(ctx, `INSERT INTO courses (title, description, start_date, end_date, days, organisation_id, design_id, published)
+		VALUES ($1, $2, $3::date, $4::date, $5, NULLIF($6, 0), NULLIF($7, 0), false) RETURNING id`,
+		c.Title, c.Description, c.StartDate, c.EndDate, c.Days, c.OrganisationID, c.DesignID).Scan(&id); err != nil {
 		return 0, err
 	}
 	// ponytail: a copied Lesson keeps its text but not its Lesson image; copy the stored file under a new key if

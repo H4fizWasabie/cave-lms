@@ -1,0 +1,12 @@
+{{/* design-fields are the Certificate Design form's fields, for the Add form on an Organisation's page and the Edit page.
+It reads a designForm. */}}
+{{define "design-fields"}}
+            <div class="field"><label for="design-name">{{t .Lang "design.name"}}</label><input id="design-name" type="text" name="name" value="{{.Name}}" maxlength="200" required></div>
+            <div class="field"><label for="design-artwork">{{t .Lang "design.artwork"}}</label><input id="design-artwork" type="file" name="artwork" accept="image/png,image/jpeg"><small>{{t .Lang "design.artwork-hint"}}</small></div>
+            <fieldset class="field"><legend>{{t .Lang "design.placement"}}</legend><small>{{t .Lang "design.placement-hint"}}</small>
+              <div class="field field-half"><label for="design-x">{{t .Lang "design.x"}}</label><input id="design-x" type="number" name="name_x" value="{{.X}}" min="0" max="210" step="any"></div>
+              <div class="field field-half"><label for="design-y">{{t .Lang "design.y"}}</label><input id="design-y" type="number" name="name_y" value="{{.Y}}" min="0" max="297" step="any"></div>
+              <div class="field field-half"><label for="design-size">{{t .Lang "design.size"}}</label><input id="design-size" type="number" name="name_size" value="{{.Size}}" min="6" max="72" step="any"></div>
+              <div class="field field-half"><label for="design-width">{{t .Lang "design.width"}}</label><input id="design-width" type="number" name="name_width" value="{{.Width}}" min="10" max="210" step="any"></div>
+            </fieldset>
+{{end}}

@@ -1,0 +1,17 @@
+{{define "title"}}{{t .Lang "design.edit"}} · {{t .Lang "admin.common.admin"}} · CAVELMS{{end}}
+{{define "content"}}
+    <div class="adm">
+      {{template "admin-side" (side "organisations" $.Learner $.Lang $.Here)}}
+      <div class="adm-main">
+        <p class="crumbs"><a href="/admin/organisations/{{.Organisation.ID}}/edit">{{.Organisation.Name}}</a></p>
+        <div class="adm-head"><h1>{{t .Lang "design.edit"}}</h1></div>
+        <div class="card">
+          {{with .Error}}<p class="field-err" role="alert">{{.}}</p>{{end}}
+          {{if not .InUse}}<form class="form" method="post" action="/admin/organisations/{{.Organisation.ID}}/designs/{{.Design.ID}}" enctype="multipart/form-data">
+            {{template "design-fields" .Form}}
+            <div class="form-foot"><a class="btn btn-quiet" href="/admin/organisations/{{.Organisation.ID}}/edit">{{t .Lang "admin.common.cancel"}}</a><button class="btn btn-solid">{{t .Lang "admin.common.save"}}</button></div>
+          </form>{{end}}
+        </div>
+      </div>
+    </div>
+{{end}}
