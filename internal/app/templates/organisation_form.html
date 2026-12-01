@@ -22,6 +22,7 @@
           <ul>
             {{range .Designs}}<li class="design-row">{{.Name}} {{if .IsDefault}}<span class="badge badge-open">{{t $.Lang "design.default"}}</span> {{end}}{{if .Retired}}<span class="badge badge-closed">{{t $.Lang "design.retired"}}</span> {{end}}<small>{{t $.Lang "design.uses" .Certificates}}</small>
               {{if not .Certificates}}<a class="btn btn-quiet btn-sm" href="/admin/organisations/{{$.Organisation.ID}}/designs/{{.ID}}/edit">{{t $.Lang "admin.common.edit"}}</a>{{end}}
+              <a class="btn btn-quiet btn-sm" href="/admin/organisations/{{$.Organisation.ID}}/designs/{{.ID}}/sample.pdf">{{t $.Lang "design.sample"}}</a>
               <form method="post" action="/admin/organisations/{{$.Organisation.ID}}/designs/{{.ID}}/duplicate"><button class="btn btn-ghost btn-sm">{{t $.Lang "design.duplicate"}}</button></form>
               {{if not .Retired}}{{if not .IsDefault}}<form method="post" action="/admin/organisations/{{$.Organisation.ID}}/designs/{{.ID}}/default"><button class="btn btn-ghost btn-sm">{{t $.Lang "design.make-default"}}</button></form>{{end}}{{end}}
               <form method="post" action="/admin/organisations/{{$.Organisation.ID}}/designs/{{.ID}}/{{if .Retired}}unretire{{else}}retire{{end}}"><button class="btn btn-ghost btn-sm">{{if .Retired}}{{t $.Lang "design.unretire"}}{{else}}{{t $.Lang "design.retire"}}{{end}}</button></form>

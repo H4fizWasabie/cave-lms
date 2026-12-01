@@ -388,6 +388,7 @@ func New(ctx context.Context, cfg config.Config, mailer mailer.Mailer, writer ai
 	mux.HandleFunc("POST /admin/organisations/{id}/designs", a.admin(a.createDesign))
 	mux.HandleFunc("GET /admin/organisations/{id}/designs/{did}/edit", a.admin(a.editDesignForm))
 	mux.HandleFunc("POST /admin/organisations/{id}/designs/{did}", a.admin(a.updateDesign))
+	mux.HandleFunc("GET /admin/organisations/{id}/designs/{did}/sample.pdf", a.admin(a.sampleDesignPDF))
 	mux.HandleFunc("POST /admin/organisations/{id}/designs/{did}/default", a.admin(a.designAction(a.makeDefaultDesign)))
 	mux.HandleFunc("POST /admin/organisations/{id}/designs/{did}/retire", a.admin(a.designAction(a.retireDesign)))
 	mux.HandleFunc("POST /admin/organisations/{id}/designs/{did}/unretire", a.admin(a.designAction(a.unretireDesign)))

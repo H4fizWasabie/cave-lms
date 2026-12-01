@@ -406,29 +406,39 @@ func (a *App) certificatePDF(ctx context.Context, c certificate) ([]byte, error)
 
 // certificatesPDF is certificatePDF for several Certificates, one page each, in order.
 func (a *App) certificatesPDF(ctx context.Context, list []certificate) ([]byte, error) {
+	designs := map[int64]certificateDesign{}
+	return certificateDocument(func(pdf *fpdf.Fpdf) error {
+		for _, c := range list {
+			if c.DesignID == 0 { // CAVELMS's own design
+				if err := a.drawCertificate(pdf, c); err != nil {
+					return err
+				}
+				continue
+			}
+			d, ok := designs[c.DesignID]
+			if !ok {
+				var err error
+				if d, err = a.certificateDesignByID(ctx, c.DesignID); err != nil {
+					return err
+				}
+				designs[c.DesignID] = d
+			}
+			if err := a.drawOnDesign(pdf, c, d); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+// certificateDocument is the A4 PDF whose pages draw adds.
+func certificateDocument(draw func(pdf *fpdf.Fpdf) error) ([]byte, error) {
 	pdf := fpdf.New("P", "mm", "A4", "")
 	// Uncompressed, so the text stays greppable in tests. The images are compressed on their own anyway.
 	pdf.SetCompression(false)
 	pdf.SetAutoPageBreak(false, 0)
-	designs := map[int64]certificateDesign{}
-	for _, c := range list {
-		if c.DesignID == 0 { // CAVELMS's own design
-			if err := a.drawCertificate(pdf, c); err != nil {
-				return nil, err
-			}
-			continue
-		}
-		d, ok := designs[c.DesignID]
-		if !ok {
-			var err error
-			if d, err = a.certificateDesignByID(ctx, c.DesignID); err != nil {
-				return nil, err
-			}
-			designs[c.DesignID] = d
-		}
-		if err := a.drawOnDesign(pdf, c, d); err != nil {
-			return nil, err
-		}
+	if err := draw(pdf); err != nil {
+		return nil, err
 	}
 	if err := pdf.Error(); err != nil {
 		return nil, err

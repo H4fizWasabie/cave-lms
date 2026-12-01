@@ -1,0 +1,12 @@
+{{/* design-preview is a Certificate Design's artwork as a scaled A4 page with a box for each detail, on a Design page. It reads
+a designFormPage. Each box carries its centre in mm (data-x, data-y); design-editor.js drags the boxes and keeps them in step
+with the form's fields, and without it the page shows the saved placements. A locked page's boxes have no tabindex. */}}
+{{define "design-preview"}}
+        <div class="de">
+          <div class="de-page"><img src="/certificate-designs/{{.Design.ID}}/artwork" alt="" draggable="false">
+            {{range .Boxes}}<div class="de-box {{if .Image}}de-image{{else}}{{if .Serif}}de-serif{{else}}de-sans{{end}}{{if .Bold}} de-bold{{end}}{{end}}" data-detail="{{.Key}}" data-x="{{.X}}" data-y="{{.Y}}" data-size="{{.Size}}"{{if .Image}} data-image{{else}} data-ms="{{.SampleMS}}" data-en="{{.SampleEN}}"{{end}}{{if .Wrap}} data-wrap{{end}} style="{{.Style}}"{{if .Hidden}} hidden{{end}}{{if not $.InUse}} tabindex="0" aria-describedby="de-hint"{{end}} role="group" aria-label="{{.Label}}">{{if .Image}}<span>{{.Label}}</span>{{else}}<span class="de-text">{{.Sample}}</span>{{end}}</div>{{end}}
+          </div>
+          <p class="de-hint"{{if not .InUse}} id="de-hint"{{end}}><small>{{if .InUse}}{{t .Lang "design.preview-locked"}}{{else}}{{t .Lang "design.preview-hint"}}{{end}}</small></p>
+          <p><a class="btn btn-ghost btn-sm" href="/admin/organisations/{{.Organisation.ID}}/designs/{{.Design.ID}}/sample.pdf">{{t .Lang "design.sample"}}</a></p>
+        </div>
+{{end}}

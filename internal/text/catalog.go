@@ -2910,6 +2910,9 @@ var catalog = map[string]entry{
 	"adm.courses.venue":           {en: "Venue", ms: "Tempat"},
 	"adm.courses.err.venue":       {en: "Enter the venue in 200 characters or fewer.", ms: "Masukkan tempat dalam 200 aksara atau kurang."},
 	"adm.courses.err.design":      {en: "Choose a Design of this Course's Organisation, or the CAVELMS design.", ms: "Pilih Reka Bentuk Organisasi Kursus ini, atau reka bentuk CAVELMS."},
+	"design.sample":               {en: "Sample PDF", ms: "PDF contoh"},
+	"design.preview-hint":         {en: "Drag a detail on the artwork to place it, or focus it and press the arrow keys (Shift for 5 mm). The fields below are filled for you; saving stores them.", ms: "Seret butiran pada karya seni untuk meletakkannya, atau fokuskannya dan tekan kekunci anak panah (Shift untuk 5 mm). Medan di bawah diisi untuk anda; menyimpan akan menyimpannya."},
+	"design.preview-locked":       {en: "A preview of the Certificates this Design prints, with sample details.", ms: "Pratonton Sijil yang dicetak oleh Reka Bentuk ini, dengan butiran contoh."},
 	// ---- end Certificate Designs (#614) ----
 
 	// Home page: Coach Adam's write-up in Malay; the English is its translation, for him to proofread.
