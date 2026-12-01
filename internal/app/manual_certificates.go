@@ -125,10 +125,11 @@ func (a *App) manualInput(w http.ResponseWriter, r *http.Request, lang string) (
 		return nil, paste, "", text.T(lang, "adm.manual.err.file"), http.StatusUnprocessableEntity
 	}
 	var kept []string
+	headerRow := manualHeaderRow(rows)
 	for i, row := range rows {
 		row = append(row, "", "")
 		name, ic := oneLine(row[0]), oneLine(row[1])
-		if name == "" && ic == "" || i == 0 && manualHeader(name, ic) {
+		if name == "" && ic == "" || i <= headerRow {
 			continue
 		}
 		ic = excelIC(ic)
@@ -150,7 +151,24 @@ func excelIC(ic string) string {
 // oneLine is a cell's text on one line: its spaces trimmed, and each run of spaces, tabs and line breaks made one space.
 func oneLine(cell string) string { return strings.Join(strings.Fields(cell), " ") }
 
-// manualHeader is whether a spreadsheet's first row is a header: column A starts with Name or Nama, or column B names
+// manualHeaderRow is the index of a spreadsheet's header row, or -1 with none. It is the first row that is a header, as
+// manualHeader says, among the rows before anyone's IC: a title and blank rows may sit above it, as on the coach's own
+// lists, but a person above a header keeps the rows as they are.
+func manualHeaderRow(rows [][]string) int {
+	for i, row := range rows {
+		row = append(row, "", "")
+		name, ic := oneLine(row[0]), oneLine(row[1])
+		if manualHeader(name, ic) {
+			return i
+		}
+		if ic != "" {
+			return -1
+		}
+	}
+	return -1
+}
+
+// manualHeader is whether a spreadsheet's row is a header: column A starts with Name or Nama, or column B names
 // the IC, as IC No or No. KP do, with no digit in it, so a first person's mistyped IC is still a person.
 func manualHeader(name, ic string) bool {
 	first, _, _ := strings.Cut(strings.ToLower(name), " ")
