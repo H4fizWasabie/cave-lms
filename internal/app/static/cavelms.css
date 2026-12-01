@@ -617,6 +617,24 @@ input, select, textarea, .search { transition: border-color var(--duration-quick
 .confirm .form-foot { margin-top: 0; }
 .confirm .form-foot form { margin-left: auto; }
 .field-half { max-width: 16rem; }
+/* Certificate Design editor: the artwork as a scaled A4 page, each detail a box on it. The box's left, top, width and
+   font size are set inline in the page's own units (a % of the page, and cqw of its width), so they scale with it;
+   design-editor.js moves them as the fields change. */
+.de { max-width: 32rem; margin-bottom: var(--space-5); }
+.de-page { position: relative; container-type: inline-size; aspect-ratio: 210 / 297; background: var(--bg); border: 1px solid var(--line-strong); border-radius: var(--radius); overflow: hidden; user-select: none; }
+.de-page img { display: block; width: 100%; height: 100%; }
+.de-box { position: absolute; transform: translate(-50%, -50%); text-align: center; line-height: 1.27; outline: 1px dashed var(--brand-gold-deep); background: color-mix(in srgb, var(--brand-gold) 15%, transparent); touch-action: none; }
+.de-box[hidden] { display: none; }
+.de-page:has(.de-box[tabindex]) .de-box { cursor: grab; }
+.de-box.is-dragging { cursor: grabbing; background: color-mix(in srgb, var(--brand-gold) 30%, transparent); }
+.de-box:focus-visible { outline: 2px solid var(--brand-ink); }
+.de-text { display: inline-block; white-space: nowrap; }
+.de-box[data-wrap] .de-text { white-space: normal; }
+.de-image { aspect-ratio: 1; display: grid; place-items: center; font-family: var(--font-body); font-size: var(--fs-meta); color: var(--brand-ink); }
+.de-serif { font-family: var(--font-display); }
+.de-sans { font-family: var(--font-body); }
+.de-bold { font-weight: 700; }
+.de-hint { color: var(--muted); }
 .field-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-4); }
 .field-grid-2 { grid-template-columns: 1fr 1fr; }
 .suffix { display: flex; }

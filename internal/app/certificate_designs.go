@@ -345,7 +345,8 @@ type designFormPage struct {
 	Organisation organisation
 	Design       certificateDesign
 	Form         designForm
-	InUse        bool // a Certificate carries the Design, so the page says so in place of the form
+	InUse        bool         // a Certificate carries the Design, so the page says so in place of the form
+	Boxes        []previewBox // the editor's boxes on the artwork, one for each detail, movable unless InUse
 }
 
 // designInUse refuses a change to d when a Certificate carries it (ADR 0034): it writes the Design page saying so, with
@@ -356,7 +357,8 @@ func (a *App) designInUse(w http.ResponseWriter, r *http.Request, o organisation
 	if err != nil || !used {
 		return false, err
 	}
-	a.render(w, r, status, "design_form", &designFormPage{pageBase: pageBase{Error: text.T(lang, "design.err.in-use")}, Organisation: o, Design: d, InUse: true})
+	locked := newDesignForm(lang, &d)
+	a.render(w, r, status, "design_form", &designFormPage{pageBase: pageBase{Error: text.T(lang, "design.err.in-use")}, Organisation: o, Design: d, InUse: true, Boxes: previewBoxes(lang, o, locked, false)})
 	return true, nil
 }
 
@@ -380,7 +382,8 @@ func (a *App) editDesignForm(w http.ResponseWriter, r *http.Request) {
 		}
 		return
 	}
-	a.render(w, r, http.StatusOK, "design_form", &designFormPage{Organisation: o, Design: d, Form: newDesignForm(lang, &d)})
+	form := newDesignForm(lang, &d)
+	a.render(w, r, http.StatusOK, "design_form", &designFormPage{Organisation: o, Design: d, Form: form, Boxes: previewBoxes(lang, o, form, true)})
 }
 
 func (a *App) createDesign(w http.ResponseWriter, r *http.Request) {
@@ -423,7 +426,7 @@ func (a *App) saveDesign(w http.ResponseWriter, r *http.Request, o organisation,
 	form := newDesignForm(lang, existing)
 	fail := func(status int, msg string) {
 		if existing != nil {
-			a.render(w, r, status, "design_form", &designFormPage{pageBase: pageBase{Error: msg}, Organisation: o, Design: *existing, Form: form})
+			a.render(w, r, status, "design_form", &designFormPage{pageBase: pageBase{Error: msg}, Organisation: o, Design: *existing, Form: form, Boxes: previewBoxes(lang, o, form, true)})
 			return
 		}
 		p, err := a.organisationPage(r, o, form, msg)
@@ -467,9 +470,12 @@ func (a *App) saveDesign(w http.ResponseWriter, r *http.Request, o organisation,
 		a.serverError(w, r, err)
 		return
 	}
+	next := organisationEditPath(o)
 	if existing == nil {
-		_, err = a.db.ExecContext(r.Context(), `INSERT INTO certificate_designs (organisation_id, name, artwork_key, placements, date_language) VALUES ($1, $2, $3, $4, $5)`,
-			o.ID, form.Name, key, raw, form.DateLanguage)
+		var id int64
+		err = a.db.QueryRowContext(r.Context(), `INSERT INTO certificate_designs (organisation_id, name, artwork_key, placements, date_language) VALUES ($1, $2, $3, $4, $5) RETURNING id`,
+			o.ID, form.Name, key, raw, form.DateLanguage).Scan(&id)
+		next = "/admin/organisations/" + strconv.FormatInt(o.ID, 10) + "/designs/" + strconv.FormatInt(id, 10) + "/edit" // to place the details by dragging
 	} else {
 		_, err = a.db.ExecContext(r.Context(), `UPDATE certificate_designs SET name = $2, artwork_key = COALESCE(NULLIF($3, ''), artwork_key), placements = $4, date_language = $5 WHERE id = $1`,
 			existing.ID, form.Name, key, raw, form.DateLanguage)
@@ -481,7 +487,7 @@ func (a *App) saveDesign(w http.ResponseWriter, r *http.Request, o organisation,
 		a.serverError(w, r, err)
 		return
 	}
-	http.Redirect(w, r, "/admin/organisations/"+strconv.FormatInt(o.ID, 10)+"/edit", http.StatusSeeOther)
+	http.Redirect(w, r, next, http.StatusSeeOther)
 }
 
 // isA4Portrait reports whether the image in f is A4 portrait, to within a4Tolerance of its ratio. One it cannot read
