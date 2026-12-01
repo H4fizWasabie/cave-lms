@@ -134,3 +134,27 @@ func TestTheManualCertificatesBoxOffersAnExcelUploadInBothLanguages(t *testing.T
 	_, body = admin.getAsking("/admin/courses/"+id, "ms")
 	expectAll(t, body, "koma atau tab", "lajur A")
 }
+
+func TestAManualExcelFileMayHaveATitleAndBlankRowsAboveItsHeader(t *testing.T) {
+	t.Parallel()
+	admin, _, id, _ := liveCourse(t, "1")
+	// As the coach's own lists come: the programme's title, a blank row, then the header and the people.
+	file := testutil.XLSX(t, []string{"PROGRAM PEMANTAPAN KEPIMPINAN STRATEGIK", ""},
+		[]any{},
+		[]any{"NAMA PENUH", "NO IC"},
+		[]any{"Siti Aminah", int64(951206085555)},
+		[]any{"Lim Wei", int64(10203141111)},
+	)
+	res, body := admin.issueManualFile(id, "peserta.xlsx", file, "")
+	expectStatus(t, res, body, http.StatusSeeOther, "")
+	_, body = admin.get("/admin/certificates")
+	if len(certificateIDs(body)) != 2 {
+		t.Fatalf("the Admin Certificates list has %d Certificates, want 2: %s", len(certificateIDs(body)), body)
+	}
+	expectNone(t, body, "PROGRAM PEMANTAPAN", "NAMA PENUH")
+
+	// A person above a header is still a person, so a file whose header comes after someone keeps the rows as they are.
+	file = testutil.XLSX(t, []string{"Ahmad Kamil", "870805145979"}, []any{"Nama", "No. KP"}, []any{"Chan Mei", "960101015555"})
+	res, body = admin.issueManualFile(id, "peserta.xlsx", file, "")
+	expectStatus(t, res, body, http.StatusUnprocessableEntity, "Row 2:")
+}
