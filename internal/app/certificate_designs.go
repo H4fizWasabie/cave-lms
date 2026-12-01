@@ -66,6 +66,7 @@ var designDetails = []detailSpec{
 	{"ic", "design.detail.ic", false, placement{X: a4W / 2, Y: 132, Size: 12, Width: 100, Font: "serif", Color: "#000000"}},
 	{"title", "design.detail.title", false, placement{X: a4W / 2, Y: 150, Size: 16, Width: 150, Font: "serif", Bold: true, Color: "#000000"}},
 	{"dates", "design.detail.dates", false, placement{X: a4W / 2, Y: 162, Size: 12, Width: 150, Font: "serif", Color: "#000000"}},
+	{"venue", "design.detail.venue", false, placement{X: a4W / 2, Y: 172, Size: 12, Width: 150, Font: "serif", Color: "#000000"}},
 	{"logo", "design.detail.logo", true, placement{X: a4W / 2, Y: 40, Size: 30}},
 	{"badge", "design.detail.badge", true, placement{X: 40, Y: 250, Size: 30}},
 	{"number", "design.detail.number", false, placement{X: a4W / 2, Y: 285, Size: 10, Width: 80, Font: "sans", Color: "#000000"}},
@@ -509,6 +510,8 @@ func detailText(key string, c certificate, lang string) string {
 		return c.CourseTitle
 	case "dates":
 		return courseDates(lang, c.CourseStart, c.CourseEnd)
+	case "venue":
+		return c.Venue
 	case "number":
 		return c.Number()
 	case "issued":
