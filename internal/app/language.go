@@ -17,18 +17,17 @@ const (
 // chrome is what render fills in for layout.html on every page: the page's language, its own address,
 // the header's Courses menu and the Certificate background the Certificate previews draw.
 type chrome struct {
-	Lang           string
-	Here           string   // path and query of this page for the language switch to come back to, or "" for home
-	CaveText       bool     // the page is on the CaveText website's host: its own header and footer, in place of CAVELMS's
-	Prefix         string   // on the CaveText website, "/ms" for a Malay page, in front of the page's links
-	Twin           string   // on the CaveText website, this page's address in the other language
-	CAVELMS        string   // on the CaveText website, CAVELMS's address, for links to its pages; "" elsewhere
-	Portal         bool     // the page is in the Teachers Portal: its own header and footer, in place of CAVELMS's
-	Shell          bool     // the page is in the admin shell: an Admin's admin page, with the sidebar in place of the header and footer
-	Latest         []course // the 3 newest open Courses
-	Lab            bool     // the Lab is open to the logged-in Learner, so the header and footer link to it (ADR 0018)
-	CaveHost       bool     // CaveHost is open to the logged-in Learner, so the header and footer link to it
-	CertBackground string   // the uploaded Certificate background's address, "" for the built-in artwork
+	Lang     string
+	Here     string   // path and query of this page for the language switch to come back to, or "" for home
+	CaveText bool     // the page is on the CaveText website's host: its own header and footer, in place of CAVELMS's
+	Prefix   string   // on the CaveText website, "/ms" for a Malay page, in front of the page's links
+	Twin     string   // on the CaveText website, this page's address in the other language
+	CAVELMS  string   // on the CaveText website, CAVELMS's address, for links to its pages; "" elsewhere
+	Portal   bool     // the page is in the Teachers Portal: its own header and footer, in place of CAVELMS's
+	Shell    bool     // the page is in the admin shell: an Admin's admin page, with the sidebar in place of the header and footer
+	Latest   []course // the 3 newest open Courses
+	Lab      bool     // the Lab is open to the logged-in Learner, so the header and footer link to it (ADR 0018)
+	CaveHost bool     // CaveHost is open to the logged-in Learner, so the header and footer link to it
 }
 
 func (c *chrome) chromeField() *chrome { return c }
@@ -37,7 +36,7 @@ func (c *chrome) chromeField() *chrome { return c }
 // empty and the error returned, so the error page can still show the rest of the header.
 func (a *App) newChrome(r *http.Request, lang string) (chrome, error) {
 	c := chrome{Lang: lang, Here: here(r)}
-	if a.onCaveTextHost(r) { // no Courses menu or Certificate background there
+	if a.onCaveTextHost(r) { // no Courses menu there
 		c.CaveText, c.Prefix, c.CAVELMS = true, a.sitePrefix(r), a.publicBaseURL
 		uri := r.URL.Path
 		if r.Method == http.MethodGet {
@@ -54,9 +53,7 @@ func (a *App) newChrome(r *http.Request, lang string) (chrome, error) {
 		return c, err
 	}
 	c.Latest = latest
-	s, err := a.certificateSettingsFor(r.Context())
-	c.CertBackground = certBackgroundURL(s.BackgroundKey)
-	return c, err
+	return c, nil
 }
 
 // here is where the language switch on a page comes back to. A page shown in answer to a form post

@@ -11,7 +11,7 @@
         <p class="x-verdict {{if .Passed}}x-pass{{else}}x-fail{{end}}">{{if .Passed}}{{t $.Lang "exam.passed-congrats" .PassMark}}{{else}}{{t $.Lang "exam.failed" .PassMark}}{{end}}</p>
         {{with $.Certificate}}
         <div class="x-cert">
-          {{template "certificate-preview" (.Preview $.CertBackground)}}
+          {{template "certificate-preview" (.Preview)}}
           <div class="x-cert-body">
             <p>{{t $.Lang "certificate.number" .Number}}</p>
             <a class="btn btn-solid" href="/certificates/{{.ID}}/pdf">{{t $.Lang "next.certificate"}}</a>

@@ -1,7 +1,6 @@
 package app_test
 
 import (
-	"net/http"
 	"regexp"
 	"strings"
 	"testing"
@@ -34,40 +33,6 @@ func TestTheCertificatePreviewShowsTheLearnersNameAndNeverAnICAndVisitorsSeeNone
 	for _, lang := range []string{"en", "ms"} {
 		_, body := s.getAsking("/courses/"+courseID, lang)
 		expectNone(t, body, "cert-art", "Your name here", "Nama anda di sini")
-	}
-}
-
-func TestOnceABackgroundIsUploadedThePreviewShowsItUnderTheDetailsInsteadOfTheBuiltInArtwork(t *testing.T) {
-	t.Parallel()
-	s := newSite(t)
-	courseID, _ := s.adaEarns()
-	admin := s.second()
-	admin.loginAdmin()
-	admin.postCertificateSettings(nil, map[string][]byte{"background": pngOfSize(t, 3, 5)})
-
-	background := regexp.MustCompile(`<image href="(/certificate-background/[^"]+)" x="0" y="0" width="210" height="297"`)
-	var src string
-	for _, path := range []string{"/courses/" + courseID, "/my-certificates"} {
-		_, body := s.get(path)
-		art := certArt(t, body)
-		m := background.FindStringSubmatch(art)
-		if m == nil {
-			t.Fatalf("%s: preview does not draw the uploaded background: %s", path, art)
-		}
-		src = m[1]
-		expectAll(t, art, ">ADA<")
-		expectNone(t, art, "THIS IS TO CERTIFY THAT", "demonstrated throughout", "cert-seal", "cert-signature")
-	}
-
-	s.logOut() // the background is public, like the rest of the artwork's images
-	res, body := s.get(src)
-	if res.StatusCode != http.StatusOK || res.Header.Get("Content-Type") != "image/png" || body != string(pngOfSize(t, 3, 5)) {
-		t.Fatalf("GET %s = %d %q, want the uploaded PNG", src, res.StatusCode, res.Header.Get("Content-Type"))
-	}
-
-	admin.postCertificateSettings(nil, map[string][]byte{"background": pngOfSize(t, 7, 9)})
-	if res, _ := s.get(src); res.StatusCode != http.StatusNotFound {
-		t.Fatalf("GET %s after the background was replaced = %d, want 404", src, res.StatusCode)
 	}
 }
 

@@ -2,18 +2,22 @@ package app_test
 
 import (
 	"bytes"
+	"context"
 	"fmt"
 	"image"
 	"image/png"
 	"net/http"
 	"net/url"
 	"os"
+	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
 	"testing"
 
 	"github.com/go-pdf/fpdf"
+
+	"github.com/H4fizWasabie/cave-lms/internal/app"
 )
 
 // pngOfSize is a placeholder for the client's artwork, w by h pixels, so a test can tell which image a PDF carries.
@@ -29,41 +33,6 @@ func pngOfSize(t *testing.T, w, h int) []byte {
 // imageSize is how a PDF records an image w by h pixels.
 func imageSize(w, h int) string { return fmt.Sprintf("/Width %d\n/Height %d\n", w, h) }
 
-func TestAdminUploadsAndReplacesTheCertificateBackground(t *testing.T) {
-	t.Parallel()
-	s := newSite(t)
-	_, certID := s.adaEarns()
-	path := "/certificates/" + certID + "/pdf"
-	s.loginAdmin()
-
-	res, body := s.get("/admin/certificate-settings")
-	expectStatus(t, res, body, http.StatusOK, "No background image yet.")
-	expectNone(t, body, `name="logo"`, `name="signature"`)
-
-	res, body = s.postCertificateSettings(nil, map[string][]byte{"background": pngOfSize(t, 3, 5)})
-	expectStatus(t, res, body, http.StatusSeeOther, "")
-	_, body = s.get("/admin/certificate-settings")
-	expectAll(t, body, "Background image set.", `<img class="cert-background" src="/admin/certificate-settings/background`)
-	res, body = s.get("/admin/certificate-settings/background")
-	if res.StatusCode != http.StatusOK || res.Header.Get("Content-Type") != "image/png" || body != string(pngOfSize(t, 3, 5)) {
-		t.Fatalf("background preview = %d %q, want the uploaded PNG", res.StatusCode, res.Header.Get("Content-Type"))
-	}
-	expectAll(t, s.pdfBody(path), imageSize(3, 5))
-
-	res, body = s.postCertificateSettings(nil, map[string][]byte{"background": pngOfSize(t, 7, 9)})
-	expectStatus(t, res, body, http.StatusSeeOther, "")
-	pdf := s.pdfBody(path)
-	expectAll(t, pdf, imageSize(7, 9))
-	expectNone(t, pdf, imageSize(3, 5))
-	entries, err := os.ReadDir(s.storageDir)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(entries) != 1 {
-		t.Fatalf("after replacing the background %d files are stored, want 1", len(entries))
-	}
-}
-
 func TestLiveCourseCertificatePDFPrintsItsDetailsAndPCCBadge(t *testing.T) {
 	t.Parallel()
 	admin, ada, id, qids := liveCourse(t, "4")
@@ -73,12 +42,11 @@ func TestLiveCourseCertificatePDFPrintsItsDetailsAndPCCBadge(t *testing.T) {
 	ada.releaseResults()
 	_, body := ada.get("/my-certificates")
 	certID := certificateIDs(body)[0]
-	admin.postCertificateSettings(nil, map[string][]byte{"background": pngOfSize(t, 3, 5)})
 
 	pdf := ada.pdfBody("/certificates/" + certID + "/pdf")
 	expectAll(t, pdf, "PCC-LMS-260001", "ADA", "951206-08-5555", "Go for Acme",
 		"Issued on: 15 July 2026", "https://cave.example.invalid/certificates/"+certID,
-		imageSize(3, 5), imageSize(904, 1280)) // the background and the Professional badge
+		imageSize(904, 1280)) // the Professional badge
 }
 
 func TestSelfPacedCertificateHasNoBadgeAndALongTitleWraps(t *testing.T) {
@@ -100,7 +68,6 @@ func TestSelfPacedCourseWithAnOrganisationAndPCCLevelPrintsTheLogoAndBadgeOnItsC
 	id := s.learnerEnrolledIn("Go Basics", "Variables")
 	s.loginAdmin()
 	org := s.addOrganisation("KPM", pngOfSize(t, 11, 13))
-	s.postCertificateSettings(nil, map[string][]byte{"background": pngOfSize(t, 3, 5)})
 	edit := url.Values{"title": {"Go Basics"}, "description": {"Learn it."}, "organisation_id": {org}, "pcc_days": {"4"}}
 	res, body := s.post("/admin/courses/"+id, edit)
 	expectStatus(t, res, body, http.StatusSeeOther, "")
@@ -168,7 +135,7 @@ var builtInArtwork = []string{"(CERTIFICATE)", "OF COMPETENCY", "THIS IS TO CERT
 	"the competencies demonstrated throughout the programme", "ADAM BIN YUSUF", "DINOR SABUDIN",
 	imageSize(1548, 640), imageSize(316, 312), imageSize(206, 200), imageSize(284, 76), imageSize(146, 90)}
 
-func TestACertificatePDFDrawsTheBuiltInArtworkUntilABackgroundIsUploaded(t *testing.T) {
+func TestACertificatePDFAndPreviewDrawTheBuiltInArtworkEvenWhereASiteWideBackgroundHadBeenSet(t *testing.T) {
 	t.Parallel()
 	s := newSite(t)
 	_, certID := s.adaEarns()
@@ -177,11 +144,36 @@ func TestACertificatePDFDrawsTheBuiltInArtworkUntilABackgroundIsUploaded(t *test
 	expectAll(t, pdf, append(builtInArtwork, "CERTIFICATE NO.")...)
 	expectNone(t, pdf, "demonsrated", "throughtout", "KEMENTERIAN")
 
-	s.loginAdmin()
-	s.postCertificateSettings(nil, map[string][]byte{"background": pngOfSize(t, 3, 5)})
+	// Step back to when the Admin could set a background, set one, and migrate up again as a release does.
+	if err := app.MigrateDownTo(context.Background(), s.db, 172); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(s.storageDir, "old-background.png"), pngOfSize(t, 3, 5), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.db.Exec(`UPDATE certificate_settings SET background_key = 'old-background.png' WHERE id = 1`); err != nil {
+		t.Fatal(err)
+	}
+	s.restart()
+
 	pdf = s.pdfBody(path)
-	expectAll(t, pdf, imageSize(3, 5), "ADA", "Go Basics", "CERTIFICATE NO.") // the uploaded artwork has no label
-	expectNone(t, pdf, builtInArtwork...)                                     // the upload carries its own
+	expectAll(t, pdf, append(builtInArtwork, "CERTIFICATE NO.", "ADA", "Go Basics")...)
+	expectNone(t, pdf, imageSize(3, 5))
+	_, body := s.get("/my-certificates")
+	art := certArt(t, body)
+	expectAll(t, art, "THIS IS TO CERTIFY THAT", ">ADA<")
+	expectNone(t, art, "certificate-background", "old-background")
+	if _, err := os.Stat(filepath.Join(s.storageDir, "old-background.png")); err != nil {
+		t.Fatalf("the stored background was removed by the migration: %v", err)
+	}
+	var columns int
+	if err := s.db.QueryRow(`SELECT count(*) FROM information_schema.columns WHERE table_schema = current_schema()
+		AND table_name = 'certificate_settings' AND column_name = 'background_key'`).Scan(&columns); err != nil {
+		t.Fatal(err)
+	}
+	if columns != 0 {
+		t.Fatal("certificate_settings still has background_key after migrating up")
+	}
 }
 
 // orgCertificate has Ada pass a 2-day Live Course run for an Organisation with logo ("" logo for none) and returns
@@ -222,11 +214,10 @@ func TestALiveCourseCertificatePrintsItsOrganisationsLogoFromIssueUntilReissued(
 	}
 	expectAll(t, ada.pdfBody(path), imageSize(11, 13))
 
-	admin.postCertificateSettings(nil, map[string][]byte{"background": pngOfSize(t, 3, 5)})
 	res, body := admin.saveOrganisation("/admin/organisations/"+org, "PDRM", pngOfSize(t, 17, 19))
 	expectStatus(t, res, body, http.StatusSeeOther, "")
 	pdf := ada.pdfBody(path)
-	expectAll(t, pdf, imageSize(11, 13), imageSize(3, 5)) // on the artwork too, and as issued
+	expectAll(t, pdf, imageSize(11, 13)) // as issued
 	expectNone(t, pdf, imageSize(17, 19))
 
 	admin.post("/admin/certificates/"+certID+"/revoke", confirming)
@@ -245,9 +236,8 @@ func TestCertificatesWithoutAnOrganisationRecordAndPrintNoLogo(t *testing.T) {
 	if hasLogo(t, admin, certID) {
 		t.Fatal("a Live Course without an Organisation recorded a logo")
 	}
-	admin.postCertificateSettings(nil, map[string][]byte{"background": pngOfSize(t, 3, 5)}) // so every image is known
-	if n := strings.Count(ada.pdfBody("/certificates/"+certID+"/pdf"), "/Subtype /Image"); n != 5 {
-		t.Fatalf("Certificate PDF has %d images, want the background and the badge, each with its transparency mask, and the QR code", n)
+	if n := strings.Count(ada.pdfBody("/certificates/"+certID+"/pdf"), "/Subtype /Image"); n != 17 {
+		t.Fatalf("Certificate PDF has %d images, want the built-in artwork's images, the badge and the QR code, and no logo", n)
 	}
 
 	s := newSite(t)

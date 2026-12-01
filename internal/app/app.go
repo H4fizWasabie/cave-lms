@@ -147,11 +147,10 @@ type page struct {
 	Assignments      []assignment // the Course's, on its page for an enrolled Learner or the Admin
 	Enrollees        []enrollee
 	Certificates     []certificate
-	Certificate      *certificate // the one a verification page shows, or a passed Result leads to
-	NeedsIC          bool         // the Learner has no IC yet, so no Certificate can be issued to them
-	PassedNoIC       bool         // NeedsIC, and the Learner already passed the Course's Exam: only the Certificate waits
-	Query            string       // what the Admin's Certificate search or the Course list's search was asked for
-	Settings         *certificateSettings
+	Certificate      *certificate        // the one a verification page shows, or a passed Result leads to
+	NeedsIC          bool                // the Learner has no IC yet, so no Certificate can be issued to them
+	PassedNoIC       bool                // NeedsIC, and the Learner already passed the Course's Exam: only the Certificate waits
+	Query            string              // what the Admin's Certificate search or the Course list's search was asked for
 	ManualCount      int                 // the Live Course's valid Manual Certificates, on its Admin page
 	ManualPaste      string              // the Manual Certificates paste that was refused, shown again in its box
 	ManualProblems   []string            // why it was refused, one line each
@@ -371,7 +370,6 @@ func New(ctx context.Context, cfg config.Config, mailer mailer.Mailer, writer ai
 	mux.HandleFunc("GET /programmes", a.programmes)
 	mux.HandleFunc("GET /programmes/pictures/{key}", a.programmePicture)
 	mux.HandleFunc("GET /course-pictures/{key}", a.coursePicture)
-	mux.HandleFunc("GET /certificate-background/{key}", a.certificateBackground)
 	mux.HandleFunc("GET /certificate-logo/{key}", a.certificateLogo)
 	mux.HandleFunc("GET /admin/programmes", a.admin(a.adminProgrammes))
 	mux.HandleFunc("GET /admin/programmes/new", a.admin(a.newProgrammeForm))
@@ -494,8 +492,6 @@ func New(ctx context.Context, cfg config.Config, mailer mailer.Mailer, writer ai
 	mux.HandleFunc("POST /my-profile/picture/remove", a.requireLearner(a.removeMyPicture))
 	mux.HandleFunc("GET /learner-pictures/{key}", a.requireLearner(a.learnerPicture))
 	mux.HandleFunc("GET /certificates/{id}/pdf", a.downloadCertificate)
-	mux.HandleFunc("GET /admin/certificate-settings", a.admin(a.certificateSettingsForm))
-	mux.HandleFunc("GET /admin/certificate-settings/background", a.admin(a.certificateBackground))
 	mux.HandleFunc("GET /certificates", a.verifyCertificateForm)
 	mux.HandleFunc("POST /certificates", a.searchCertificates)
 	mux.HandleFunc("GET /certificates/{id}", a.verifyCertificate)
@@ -503,7 +499,6 @@ func New(ctx context.Context, cfg config.Config, mailer mailer.Mailer, writer ai
 	mux.HandleFunc("GET /admin/certificates/{id}/revoke", a.admin(a.confirmRevokeCertificate))
 	mux.HandleFunc("POST /admin/certificates/{id}/revoke", a.admin(a.revokeCertificate))
 	mux.HandleFunc("POST /admin/certificates/{id}/reissue", a.admin(a.reissueCertificate))
-	mux.HandleFunc("POST /admin/certificate-settings", a.admin(a.saveCertificateSettings))
 	mux.HandleFunc("GET /admin/plans", a.admin(a.adminPlans))
 	mux.HandleFunc("GET /admin/plans/new", a.admin(a.newPlanForm))
 	mux.HandleFunc("POST /admin/plans", a.admin(a.createPlan))
@@ -756,8 +751,6 @@ func adminSide(section string, l *learner, lang, here string) adminSidebar {
 // SectionKey is the catalog key of the current section's sidebar label, which the phone menu's button shows.
 func (s adminSidebar) SectionKey() string {
 	switch s.Section {
-	case "design":
-		return "admin.side.cert-details"
 	case "cavetext-settings":
 		return "admin.side.cavetext-set"
 	}

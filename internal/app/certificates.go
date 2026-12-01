@@ -21,7 +21,7 @@ import (
 	"github.com/go-pdf/fpdf"
 )
 
-// maxCertificateImage caps the form that carries the background image, which is a full-page print-quality artwork.
+// maxCertificateImage caps the form that carries a Certificate Design's artwork, which is a full-page print-quality artwork.
 const maxCertificateImage = 20 << 20
 
 // certificate is one issued Certificate. LearnerName, LearnerIC, CourseTitle, Days and LogoKey are copies taken at issue time.
@@ -72,11 +72,6 @@ func (c certificate) Badge() string { return course{Days: c.Days}.Badge() }
 // IssuedIn is the issue date written in lang, as the Learner's pages, the check page, the PDF and the Admin list show it.
 func (c certificate) IssuedIn(lang string) string {
 	return text.Date(lang, c.IssuedAt.In(malaysia))
-}
-
-// certificateSettings are what the Admin sets once: the storage key of the background artwork, empty when unset.
-type certificateSettings struct {
-	BackgroundKey string
 }
 
 // newCertificateID returns 16 random bytes as an unguessable URL-safe ID.
@@ -374,18 +369,13 @@ const (
 	certLogoW, certLogoH = 55.0, 30.0
 )
 
-// certificatePDF prints the Certificate on one portrait A4 page: on its Design when it has one, else in English like the artwork, over the
-// Admin's uploaded background or, without one, over the built-in artwork.
+// certificatePDF prints the Certificate on one portrait A4 page: on its Design when it has one, else in CAVELMS's own design, in English like the artwork.
 func (a *App) certificatePDF(ctx context.Context, c certificate) ([]byte, error) {
 	return a.certificatesPDF(ctx, []certificate{c})
 }
 
 // certificatesPDF is certificatePDF for several Certificates, one page each, in order.
 func (a *App) certificatesPDF(ctx context.Context, list []certificate) ([]byte, error) {
-	s, err := a.certificateSettingsFor(ctx)
-	if err != nil {
-		return nil, err
-	}
 	pdf := fpdf.New("P", "mm", "A4", "")
 	// Uncompressed, so the text stays greppable in tests. The images are compressed on their own anyway.
 	pdf.SetCompression(false)
@@ -393,13 +383,14 @@ func (a *App) certificatesPDF(ctx context.Context, list []certificate) ([]byte, 
 	designs := map[int64]certificateDesign{}
 	for _, c := range list {
 		if c.DesignID == 0 { // CAVELMS's own design
-			if err := a.drawCertificate(pdf, s, c); err != nil {
+			if err := a.drawCertificate(pdf, c); err != nil {
 				return nil, err
 			}
 			continue
 		}
 		d, ok := designs[c.DesignID]
 		if !ok {
+			var err error
 			if d, err = a.certificateDesignByID(ctx, c.DesignID); err != nil {
 				return nil, err
 			}
@@ -419,17 +410,11 @@ func (a *App) certificatesPDF(ctx context.Context, list []certificate) ([]byte, 
 	return buf.Bytes(), nil
 }
 
-// drawCertificate adds the page of Certificate c to pdf, over the background s sets.
-func (a *App) drawCertificate(pdf *fpdf.Fpdf, s certificateSettings, c certificate) error {
+// drawCertificate adds the page of Certificate c to pdf, in CAVELMS's own design.
+func (a *App) drawCertificate(pdf *fpdf.Fpdf, c certificate) error {
 	pdf.AddPage()
-	pageW, pageH := pdf.GetPageSize()
-	var err error
-	if s.BackgroundKey != "" {
-		err = a.placeImage(pdf, s.BackgroundKey, 0, 0, pageW, pageH)
-	} else {
-		err = drawArtwork(pdf)
-	}
-	if err != nil {
+	pageW, _ := pdf.GetPageSize()
+	if err := drawArtwork(pdf); err != nil {
 		return err
 	}
 	tr := pdf.UnicodeTranslatorFromDescriptor("")
@@ -549,50 +534,6 @@ func (a *App) registerImage(pdf *fpdf.Fpdf, key string) (*fpdf.ImageInfoType, er
 	return info, pdf.Error()
 }
 
-// certBackgroundURL is the public address of the uploaded background with storage key key, "" for none.
-func certBackgroundURL(key string) string {
-	if key == "" {
-		return ""
-	}
-	return "/certificate-background/" + key
-}
-
-func (a *App) certificateSettingsFor(ctx context.Context) (certificateSettings, error) {
-	var s certificateSettings
-	err := a.db.QueryRowContext(ctx, `SELECT COALESCE(background_key, '') FROM certificate_settings WHERE id = 1`).Scan(&s.BackgroundKey)
-	if err != nil {
-		return s, fmt.Errorf("load certificate settings: %w", err)
-	}
-	return s, nil
-}
-
-// certificateSettingsForm is the Admin page for the Certificate background.
-func (a *App) certificateSettingsForm(w http.ResponseWriter, r *http.Request) {
-	s, err := a.certificateSettingsFor(r.Context())
-	if err != nil {
-		a.serverError(w, r, err)
-		return
-	}
-	a.render(w, r, http.StatusOK, "admin_certificate_settings", page{Settings: &s})
-}
-
-// certificateBackground serves the background image: to the Admin at /admin/certificate-settings/background, so the
-// settings page can show it, and to everyone at certBackgroundURL, which the Certificate preview draws. The image is
-// the artwork every Certificate shares, with nothing about any Learner. Under /certificate-background/{key} only the
-// current key is found, so a replaced background's address stops working and browsers may keep the image.
-func (a *App) certificateBackground(w http.ResponseWriter, r *http.Request) {
-	s, err := a.certificateSettingsFor(r.Context())
-	if err != nil {
-		a.serverError(w, r, err)
-		return
-	}
-	if key := r.PathValue("key"); s.BackgroundKey == "" || (key != "" && key != s.BackgroundKey) {
-		a.notFound(w, r)
-		return
-	}
-	a.serveImage(w, r, s.BackgroundKey)
-}
-
 // certLogoURL is the public address of the Organisation logo with storage key key, "" for none.
 func certLogoURL(key string) string {
 	if key == "" {
@@ -634,54 +575,6 @@ func (a *App) serveImage(w http.ResponseWriter, r *http.Request, key string) {
 		return
 	}
 	a.serveStored(w, r, key, http.DetectContentType(head[:n]))
-}
-
-// saveCertificateSettings stores a new background image, if one was sent, and removes the one it replaces.
-func (a *App) saveCertificateSettings(w http.ResponseWriter, r *http.Request) {
-	cur, err := a.certificateSettingsFor(r.Context())
-	if err != nil {
-		a.serverError(w, r, err)
-		return
-	}
-	lang, err := a.language(r)
-	if err != nil {
-		a.serverError(w, r, err)
-		return
-	}
-	r.Body = http.MaxBytesReader(w, r.Body, maxCertificateImage)
-	if err := r.ParseMultipartForm(1 << 20); err != nil {
-		var tooLarge *http.MaxBytesError
-		if errors.As(err, &tooLarge) {
-			a.render(w, r, http.StatusRequestEntityTooLarge, "admin_certificate_settings", page{Settings: &cur,
-				Error: text.T(lang, "adm.certs.err.too-large")})
-			return
-		}
-		a.render(w, r, http.StatusBadRequest, "admin_certificate_settings", page{Settings: &cur,
-			Error: text.T(lang, "adm.certs.err.unread")})
-		return
-	}
-	background, msg, err := a.saveCertificateImage(r, lang, "background")
-	if err != nil {
-		a.serverError(w, r, err)
-		return
-	}
-	if msg != "" {
-		a.render(w, r, http.StatusUnprocessableEntity, "admin_certificate_settings", page{Settings: &cur, Error: msg})
-		return
-	}
-	if background == "" {
-		http.Redirect(w, r, "/admin/certificate-settings", http.StatusSeeOther)
-		return
-	}
-	if _, err := a.db.ExecContext(r.Context(), `UPDATE certificate_settings SET background_key = $1 WHERE id = 1`, background); err != nil {
-		_ = a.store.Delete(r.Context(), background)
-		a.serverError(w, r, err)
-		return
-	}
-	if cur.BackgroundKey != "" {
-		_ = a.store.Delete(r.Context(), cur.BackgroundKey) // the image it replaces
-	}
-	http.Redirect(w, r, "/admin/certificate-settings", http.StatusSeeOther)
 }
 
 // saveCertificateImage stores the uploaded image in field, if any. msg is set, in lang, when the file is not a JPEG or PNG, or is too large to decode.
