@@ -220,7 +220,7 @@ func (a *App) insertManual(ctx context.Context, courseID int64, people []manualL
 		}
 		if _, err := tx.ExecContext(ctx, `
 			INSERT INTO certificates (id, course_id, learner_name, learner_ic, course_title, days, issued_at, year, number, logo_key, design_id, course_start, course_end)
-			SELECT $1, c.id, $3, $4, c.title, c.days, $5, $6, $7, o.logo_key, c.design_id, c.start_date, c.end_date FROM courses c
+			SELECT $1, c.id, $3, $4, c.title, c.days, $5, $6, $7, o.logo_key, `+issueDesign("c")+`, c.start_date, c.end_date FROM courses c
 			LEFT JOIN organisations o ON o.id = c.organisation_id WHERE c.id = $2`,
 			id, courseID, p.Name, p.IC, at, year, number); err != nil {
 			return err

@@ -2847,7 +2847,7 @@ var catalog = map[string]entry{
 
 	// ---- Certificate Designs: an Organisation's own Certificate artwork (#614, ADR 0034) ----
 	"design.title":                {en: "Certificate Designs", ms: "Reka Bentuk Sijil"},
-	"design.intro":                {en: "An Organisation's own Certificate artwork, with the details of each Certificate you switch on printed on it. A Course picks one of its Organisation's Designs; without one it prints CAVELMS's own design.", ms: "Karya seni Sijil milik Organisasi, dengan butiran setiap Sijil yang anda hidupkan dicetak padanya. Kursus memilih satu Reka Bentuk Organisasinya; tanpa pilihan, Sijil dicetak dengan reka bentuk CAVELMS sendiri."},
+	"design.intro":                {en: "An Organisation's own Certificate artwork, with the details of each Certificate you switch on printed on it. A Course picks one of its Organisation's Designs; without one it prints the default Design, or CAVELMS's own design when there is none. A Design a Certificate carries cannot be edited or deleted: duplicate it to change it, or retire it to stop Courses picking it.", ms: "Karya seni Sijil milik Organisasi, dengan butiran setiap Sijil yang anda hidupkan dicetak padanya. Kursus memilih satu Reka Bentuk Organisasinya; tanpa pilihan, Sijil dicetak dengan Reka Bentuk lalai, atau reka bentuk CAVELMS sendiri jika tiada. Reka Bentuk yang ada pada Sijil tidak boleh disunting atau dipadam: duplikasikannya untuk mengubah, atau bersarakan untuk menghalang Kursus memilihnya."},
 	"design.none":                 {en: "No Designs yet.", ms: "Belum ada Reka Bentuk."},
 	"design.add":                  {en: "Add a Design", ms: "Tambah Reka Bentuk"},
 	"design.edit":                 {en: "Edit Design", ms: "Sunting Reka Bentuk"},
@@ -2889,12 +2889,23 @@ var catalog = map[string]entry{
 	"design.err.shape":            {en: "The artwork must be A4 portrait: 210 by 297 mm, like a 2480 by 3508 pixel image.", ms: "Karya seni mestilah A4 potret: 210 kali 297 mm, seperti imej 2480 kali 3508 piksel."},
 	"design.err.in-use":           {en: "This Design is on Certificates already given, so it cannot be changed.", ms: "Reka Bentuk ini ada pada Sijil yang telah diberikan, jadi ia tidak boleh diubah."},
 	"orgs.err.has-designs":        {en: "This Organisation has Certificate Designs, so it cannot be deleted.", ms: "Organisasi ini mempunyai Reka Bentuk Sijil, jadi ia tidak boleh dipadam."},
+	"design.default":              {en: "Default", ms: "Lalai"},
+	"design.retired":              {en: "Retired", ms: "Bersara"},
+	"design.uses":                 {en: "Certificates: %d", ms: "Sijil: %d"},
+	"design.make-default":         {en: "Make default", ms: "Jadikan lalai"},
+	"design.duplicate":            {en: "Duplicate", ms: "Duplikasi"},
+	"design.retire":               {en: "Retire", ms: "Bersarakan"},
+	"design.unretire":             {en: "Unretire", ms: "Buka semula"},
+	"design.delete":               {en: "Delete Design", ms: "Padam Reka Bentuk"},
+	"design.copy":                 {en: "%s (copy)", ms: "%s (salinan)"},
+	"design.err.delete-in-use":    {en: "A Certificate or a Course uses this Design, so it cannot be deleted.", ms: "Sijil atau Kursus menggunakan Reka Bentuk ini, jadi ia tidak boleh dipadam."},
+	"design.err.default-retired":  {en: "A retired Design cannot be the default. Unretire it first.", ms: "Reka Bentuk yang telah bersara tidak boleh dijadikan lalai. Buka semulanya dahulu."},
 	"design.not-found.title":      {en: "Design not found", ms: "Reka Bentuk tidak dijumpai"},
 	"design.not-found":            {en: "This Design does not exist.", ms: "Reka Bentuk ini tidak wujud."},
 	"adm.certs.err.image-artwork": {en: "The artwork must be a JPEG or PNG image.", ms: "Karya seni mestilah imej JPEG atau PNG."},
 	"adm.courses.design":          {en: "Certificate Design", ms: "Reka Bentuk Sijil"},
 	"adm.courses.no-design":       {en: "CAVELMS design", ms: "Reka bentuk CAVELMS"},
-	"adm.courses.design-hint":     {en: "The Design of the Organisation above that prints this Course's Certificates. Without one, Certificates print CAVELMS's own design.", ms: "Reka Bentuk Organisasi di atas yang mencetak Sijil Kursus ini. Tanpa pilihan, Sijil dicetak dengan reka bentuk CAVELMS sendiri."},
+	"adm.courses.design-hint":     {en: "The Design of the Organisation above that prints this Course's Certificates. Without one, Certificates print the Organisation's default Design, or CAVELMS's own design when it has none.", ms: "Reka Bentuk Organisasi di atas yang mencetak Sijil Kursus ini. Tanpa pilihan, Sijil dicetak dengan Reka Bentuk lalai Organisasi, atau reka bentuk CAVELMS sendiri jika tiada."},
 	"adm.courses.err.design":      {en: "Choose a Design of this Course's Organisation, or the CAVELMS design.", ms: "Pilih Reka Bentuk Organisasi Kursus ini, atau reka bentuk CAVELMS."},
 	// ---- end Certificate Designs (#614) ----
 
