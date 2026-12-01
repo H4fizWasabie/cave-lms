@@ -278,7 +278,7 @@ Pass (card .Course .Lang); it fills its container's width at 16:9. */}}
 images and the places of the details come from Go (certificate_artwork.go), shared with the PDF; the logo,
 ornament and QR sketch are drawn here and in drawArtwork, so change those two together. It shows a name and never an IC; the QR
 code is only sketched. It is decorative: the page says in words what it shows. */}}
-{{define "certificate-preview"}}{{$at := .At}}{{$logo := .Logo}}<svg class="cert-art" style="{{.Palette}}" viewBox="0 0 210 297" aria-hidden="true" focusable="false">
+{{define "certificate-preview"}}{{if .OnDesign}}{{template "certificate-design-preview" .}}{{else}}{{$at := .At}}{{$logo := .Logo}}<svg class="cert-art" style="{{.Palette}}" viewBox="0 0 210 297" aria-hidden="true" focusable="false">
   <defs>
     <clipPath id="{{.ID}}-badge-edge" clipPathUnits="objectBoundingBox"><rect x=".0088" y=".0062" width=".9825" height=".9876"/></clipPath>
   </defs>
@@ -312,6 +312,34 @@ code is only sketched. It is decorative: the page says in words what it shows. *
   <image class="cert-art-badge" href="{{static .}}" clip-path="url(#{{$.ID}}-badge-edge)" x="{{$at.BadgeX}}" y="{{$at.BadgeY}}" width="{{$at.BadgeW}}" height="{{$at.BadgeH}}"/>{{end}}
   {{- with .Issued}}
   <text class="cert-art-sans cert-art-issued" x="{{$at.IssuedX}}" y="{{$at.IssuedY}}" font-size="{{printf "%.2f" $at.IssuedSize}}">{{.}}</text>{{end}}
+</svg>{{end}}{{end}}
+
+{{/* certificate-design-preview draws a Certificate on its Design: the Design's artwork as the full page and each switched-on
+detail where placeDetails fits it, the same fitting the PDF draws (certificate_designs.go). The text lines are the PDF's
+lines, centred on X with the PDF's baselines. The QR code is only sketched, as on CAVELMS's own design, and the IC is
+never drawn. */}}
+{{define "certificate-design-preview"}}{{$d := .OnDesign}}<svg class="cert-art" style="{{.Palette}}" viewBox="0 0 210 297" aria-hidden="true" focusable="false">
+  <defs>
+    <clipPath id="{{.ID}}-badge-edge" clipPathUnits="objectBoundingBox"><rect x=".0088" y=".0062" width=".9825" height=".9876"/></clipPath>
+  </defs>
+  <rect class="cert-art-paper" width="210" height="297"/>
+  <image href="{{$d.ArtworkURL}}" x="0" y="0" width="210" height="297" preserveAspectRatio="none"/>
+  {{- range $d.Details}}{{$box := .Box}}
+  {{- if eq .Key "qr"}}
+  <g class="cert-art-qr" transform="translate({{printf "%.3f %.3f" $box.X $box.Y}}) scale({{printf "%.4f" .QRScale}})">
+    <rect width="19.3" height="19.3"/>
+    <path d="M1.4 1.4h4.6v4.6h-4.6zM13.4 1.4h4.6v4.6h-4.6zM1.4 13.4h4.6v4.6h-4.6z" stroke-width=".77"/>
+    <path class="cert-art-qr-core" d="M2.7 2.7h2v2h-2zM14.7 2.7h2v2h-2zM2.7 14.7h2v2h-2z"/>
+  </g>
+  {{- else if eq .Key "logo"}}
+  <image href="{{$.OrgLogo}}" x="{{printf "%.3f" $box.X}}" y="{{printf "%.3f" $box.Y}}" width="{{printf "%.3f" $box.W}}" height="{{printf "%.3f" $box.H}}" preserveAspectRatio="xMidYMid meet"/>
+  {{- else if eq .Key "badge"}}
+  <image class="cert-art-badge" href="{{static $.Badge}}" clip-path="url(#{{$.ID}}-badge-edge)" x="{{printf "%.3f" $box.X}}" y="{{printf "%.3f" $box.Y}}" width="{{printf "%.3f" $box.W}}" height="{{printf "%.3f" $box.H}}"/>
+  {{- else}}{{$t := .}}
+  {{- range .Lines}}
+  <text class="cert-d {{$t.Class}}" style="fill:{{$t.Color}}" x="{{printf "%.3f" $t.X}}" y="{{printf "%.3f" .Y}}" font-size="{{printf "%.3f" $t.SizeMM}}">{{.Text}}</text>{{end}}
+  {{- end}}
+  {{- end}}
 </svg>{{end}}
 
 {{/* offers lists a Learner page's .Offers side by side as pricing cards: each product's logo, name, tagline, price, its Normal

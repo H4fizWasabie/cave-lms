@@ -400,6 +400,14 @@ type certPreview struct {
 	Number, Issued string
 	OrgLogo        string // the address of the Organisation's logo, drawn in certLogo's box, or "" for none
 	ID             string // prefixes the SVG's own ids, so several previews on one page keep theirs apart
+	OnDesign       *designPreview
+}
+
+// designPreview is a Certificate on a Design as the preview draws it: the Design's artwork and the details fitted as the
+// PDF fits them (placeDetails).
+type designPreview struct {
+	ArtworkURL string
+	Details    []placedDetail
 }
 
 // newCertPreview is the template function certPreview: the preview of a Certificate for name on the Course titled title
@@ -412,8 +420,15 @@ func newCertPreview(name, title, badge, logo string) certPreview {
 		TitleSize: ptMM(size), OrgLogo: logo, ID: "cert-art"}
 }
 
-// Preview is the Certificate's preview, as issued, with the logo it copied at issue.
+// Preview is the Certificate's preview, as issued, with the logo it copied at issue. On a Design it draws the Design's
+// artwork and details where the PDF prints them, and never the IC.
 func (c certificate) Preview() certPreview {
+	if c.Design != nil {
+		return certPreview{Badge: c.Badge(), OrgLogo: certLogoURL(c.LogoKey), ID: "cert-art-" + c.ID, OnDesign: &designPreview{
+			ArtworkURL: fmt.Sprintf("/certificate-designs/%d/artwork", c.Design.ID),
+			Details:    placeDetails(fpdf.New("P", "mm", "A4", ""), c, *c.Design, "ic"),
+		}}
+	}
 	p := newCertPreview(c.LearnerName, c.CourseTitle, c.Badge(), certLogoURL(c.LogoKey))
 	p.Number, p.Issued = c.Number(), certIssuedOn+c.IssuedIn("en")
 	p.ID = "cert-art-" + c.ID

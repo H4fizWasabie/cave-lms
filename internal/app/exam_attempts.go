@@ -475,6 +475,9 @@ func (a *App) showAttempt(w http.ResponseWriter, r *http.Request) {
 		// A passed Result leads to the Course's Certificate once it is issued, whichever passing Result issued it.
 		list, err := a.queryCertificates(r.Context(), `SELECT `+certificateColumns+` FROM certificates
 			WHERE learner_id = $1 AND course_id = $2 AND revoked_at IS NULL ORDER BY issued_at DESC LIMIT 1`, learner.ID, c.ID)
+		if err == nil {
+			err = a.withDesigns(r.Context(), list)
+		}
 		if err != nil {
 			a.serverError(w, r, err)
 			return
