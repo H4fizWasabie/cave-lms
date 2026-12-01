@@ -87,7 +87,7 @@ func TestALockedDesignShowsItsPreviewReadOnlyBesideTheSamplePDFLink(t *testing.T
 func TestTheSamplePDFDrawsAnyDesignWithTheSampleDetailsThroughTheCertificatePath(t *testing.T) {
 	t.Parallel()
 	d := designCertificateWith(t, 1, map[string]string{"ic_on": "1", "ic_x": "60.5", "ic_y": "140", "number_on": "1", "qr_on": "1", "dates_on": "1"})
-	fresh := d.admin.addDesignWith(d.org, "Fresh", a4Artwork(t, 2), 100, 130, 20, 150, map[string]string{"ic_on": "1", "dates_on": "1"})
+	fresh := d.admin.addDesignWith(d.org, "Fresh", a4Artwork(t, 2), 100, 130, 20, 150, map[string]string{"ic_on": "1", "dates_on": "1", "venue_on": "1"})
 	for _, design := range []string{d.design, fresh} { // locked, then new
 		res, _ := d.admin.get("/admin/organisations/" + d.org + "/designs/" + design + "/sample.pdf")
 		if res.StatusCode != http.StatusOK || res.Header.Get("Content-Type") != "application/pdf" {
@@ -96,6 +96,9 @@ func TestTheSamplePDFDrawsAnyDesignWithTheSampleDetailsThroughTheCertificatePath
 		pdf := d.admin.pdfBody("/admin/organisations/" + d.org + "/designs/" + design + "/sample.pdf")
 		expectAll(t, pdf, "("+sampleName+") Tj", "(950412-10-5678) Tj", "30 November - 1 Disember 2026")
 	}
+	expectAll(t, d.admin.pdfBody("/admin/organisations/"+d.org+"/designs/"+fresh+"/sample.pdf"), "(Dewan Utama, Kuala Lumpur) Tj")
+	_, body := d.admin.get("/admin/organisations/" + d.org + "/designs/" + fresh + "/edit")
+	expectAll(t, boxOf(body, "venue"), "Dewan Utama, Kuala Lumpur")
 	pdf := d.admin.pdfBody("/admin/organisations/" + d.org + "/designs/" + d.design + "/sample.pdf")
 	expectAll(t, pdf, imageSize(210, 297), "(PCC-LMS-260001) Tj")
 	size, x, y := namePlacedOnPDF(t, pdf, sampleName)
