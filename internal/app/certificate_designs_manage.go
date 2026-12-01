@@ -65,7 +65,7 @@ func (a *App) makeDefaultDesign(r *http.Request, o organisation, d certificateDe
 	if _, err := tx.ExecContext(r.Context(), `UPDATE certificate_designs SET is_default = false WHERE organisation_id = $1 AND is_default`, o.ID); err != nil {
 		return "", err
 	}
-	if _, err := tx.ExecContext(r.Context(), `UPDATE certificate_designs SET is_default = true WHERE id = $1`, d.ID); err != nil {
+	if _, err := tx.ExecContext(r.Context(), `UPDATE certificate_designs SET is_default = true WHERE id = $1 AND NOT retired`, d.ID); err != nil {
 		return "", err
 	}
 	return "", tx.Commit()
