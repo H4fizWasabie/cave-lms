@@ -82,17 +82,6 @@ func previewBoxes(lang string, o organisation, f designForm, editable bool) []pr
 	return boxes
 }
 
-// designArtwork serves a Design's artwork to the Admin, for the editor's preview.
-func (a *App) designArtwork(w http.ResponseWriter, r *http.Request) {
-	o, ok := a.organisationFor(w, r)
-	if !ok {
-		return
-	}
-	if d, ok := a.designFor(w, r, o); ok {
-		a.serveImage(w, r, d.ArtworkKey)
-	}
-}
-
 // sampleDesignPDF serves the Design drawn with the sample details, as the Certificates it will print are: through
 // drawOnDesign. Any Design has one, locked or not.
 func (a *App) sampleDesignPDF(w http.ResponseWriter, r *http.Request) {

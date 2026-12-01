@@ -26,7 +26,7 @@ func TestTheDesignEditorShowsTheArtworkAndABoxForEachSwitchedOnDetailAtItsPlacem
 	page := "/admin/organisations/" + org + "/designs/" + design
 
 	_, body := s.get(page + "/edit")
-	expectAll(t, body, `<img src="`+page+`/artwork"`, `/static/design-editor.js`, page+"/sample.pdf")
+	expectAll(t, body, `<img src="/certificate-designs/`+design+`/artwork"`, `/static/design-editor.js`, page+"/sample.pdf")
 
 	name := boxOf(body, "name")
 	expectAll(t, name, `data-x="105"`, `data-y="120"`, `left: 50%`, sampleName)
@@ -78,7 +78,7 @@ func TestALockedDesignShowsItsPreviewReadOnlyBesideTheSamplePDFLink(t *testing.T
 	page := "/admin/organisations/" + d.org + "/designs/" + d.design
 
 	_, body := d.admin.get(page + "/edit")
-	expectAll(t, body, "cannot be changed", `<img src="`+page+`/artwork"`, page+"/sample.pdf")
+	expectAll(t, body, "cannot be changed", `<img src="/certificate-designs/`+d.design+`/artwork"`, page+"/sample.pdf")
 	expectAll(t, boxOf(body, "name"), `data-x="105"`, `data-y="120"`, sampleName)
 	expectAll(t, boxOf(body, "ic"), `data-x="60.5"`)
 	expectNone(t, body, `data-detail="title"`, `data-detail="qr"`, `name="ic_x"`, `design-editor.js`) // off details have no box
@@ -111,11 +111,11 @@ func TestOnlyTheAdminGetsADesignsSampleAndArtworkAndOnlyThroughItsOwnOrganisatio
 	artwork := a4Artwork(t, 1)
 	own := "/admin/organisations/" + d.org + "/designs/" + d.design
 
-	res, body := d.admin.get(own + "/artwork")
+	res, body := d.admin.get("/certificate-designs/" + d.design + "/artwork")
 	if res.StatusCode != http.StatusOK || res.Header.Get("Content-Type") != "image/png" || !bytes.Equal([]byte(body), artwork) {
 		t.Fatalf("artwork = %d %q, %d bytes, want 200 image/png of the uploaded %d bytes", res.StatusCode, res.Header.Get("Content-Type"), len(body), len(artwork))
 	}
-	for _, path := range []string{"/artwork", "/sample.pdf"} {
+	for _, path := range []string{"/sample.pdf"} {
 		res, body = d.admin.get("/admin/organisations/" + other + "/designs/" + d.design + path)
 		expectStatus(t, res, body, http.StatusNotFound, "")
 		res, body = d.ada.get(own + path)
