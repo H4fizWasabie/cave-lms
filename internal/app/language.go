@@ -15,7 +15,7 @@ const (
 )
 
 // chrome is what render fills in for layout.html on every page: the page's language, its own address,
-// the header's Courses menu and the Certificate background the Certificate previews draw.
+// and the header's Courses menu.
 type chrome struct {
 	Lang     string
 	Here     string   // path and query of this page for the language switch to come back to, or "" for home

@@ -349,8 +349,8 @@ func (a *App) downloadCertificate(w http.ResponseWriter, r *http.Request) {
 	_, _ = w.Write(pdf)
 }
 
-// The Certificate's layout on A4 portrait, in mm, after the client's artwork for sample PCC-2026-00509, as its
-// uploaded background lays it out. Baselines are where the artwork, built-in or uploaded, leaves room for the details.
+// The Certificate's layout on A4 portrait, in mm, after the client's artwork for sample PCC-2026-00509. Baselines are
+// where the built-in artwork leaves room for the details.
 const (
 	certNumberX, certNumberY   = 183.0, 19.9 // centre and baseline of the Certificate No., under its label
 	certLabelY, certLabelPt    = 15.0, 7.5   // the label's baseline and font size

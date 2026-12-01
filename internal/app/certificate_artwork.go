@@ -17,7 +17,7 @@ import (
 	"golang.org/x/image/webp"
 )
 
-// The built-in Certificate artwork: the client's design (sample PCC-2026-00509, laid out as its uploaded background)
+// The built-in Certificate artwork: the client's design (sample PCC-2026-00509)
 // drawn at print quality on A4 portrait, in English only (ADR 0016). drawArtwork draws the constant layer;
 // certificatePDF fills in the details on top, at the same places the client's artwork leaves for them. The web preview,
 // template certificate-preview in layout.html, draws the same artwork in SVG in the same millimetre coordinates: its
