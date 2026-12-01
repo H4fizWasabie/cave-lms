@@ -539,39 +539,119 @@ func courseDates(lang string, start, end time.Time) string {
 	return first + " - " + last
 }
 
-// drawDetailText prints s as placement p says: centred on its point in its font, size, weight and colour, shrunk to fit
-// its width. With wrap, s that would shrink below a floor (70% of its size, at least 8 pt) wraps onto more lines at
-// the floor, the lines centred round the point together.
-func drawDetailText(pdf *fpdf.Fpdf, p placement, s string, wrap bool) {
-	if s == "" {
-		return
-	}
-	family, style, capHeight := "Times", "", serifCap
+// fontOf is the fpdf family and style of placement p's font, and its capitals' height as a fraction of its size.
+func fontOf(p placement) (family, style string, capHeight float64) {
+	family, style, capHeight = "Times", "", serifCap
 	if p.Font == "sans" {
 		family, capHeight = "Helvetica", sansCap
 	}
 	if p.Bold {
 		style = "B"
 	}
-	pdf.SetTextColor(colourOf(p.Color))
+	return family, style, capHeight
+}
+
+// fitDetailText sets s as placement p says, centred on its point and shrunk to fit its width, as the size in points
+// and the lines with their baselines in mm. With wrap, s that would shrink below a floor (70% of its size, at least
+// 8 pt) wraps onto more lines at the floor, the lines centred round the point together. pdf only measures: the PDF
+// and the web preview both draw what this returns, so they cannot differ.
+func fitDetailText(pdf *fpdf.Fpdf, p placement, s string, wrap bool) (size float64, lines []certLine) {
+	family, style, capHeight := fontOf(p)
 	tr := pdf.UnicodeTranslatorFromDescriptor("")
-	size := p.Size
+	size = p.Size
 	pdf.SetFont(family, style, size)
-	lines := []string{s}
+	texts := []string{s}
 	if w := pdf.GetStringWidth(tr(s)); w > p.Width {
 		size = p.Size * p.Width / w
 		if floor := min(p.Size, max(8, p.Size*.7)); wrap && size < floor {
 			size = floor
 			pdf.SetFont(family, style, size)
-			lines = wrapWords(strings.Fields(s), func(l string) bool { return pdf.GetStringWidth(tr(l)) <= p.Width })
+			texts = wrapWords(strings.Fields(s), func(l string) bool { return pdf.GetStringWidth(tr(l)) <= p.Width })
 		}
-		pdf.SetFont(family, style, size)
 	}
 	lineH := size * lineHeightMM
-	for i, l := range lines {
-		l = tr(l)
-		middle := p.Y + (float64(i)-float64(len(lines)-1)/2)*lineH
-		pdf.Text(p.X-pdf.GetStringWidth(l)/2, middle+capHeight*size*25.4/72/2, l) // Y is the middle of the capitals
+	for i, t := range texts {
+		middle := p.Y + (float64(i)-float64(len(texts)-1)/2)*lineH
+		lines = append(lines, certLine{Text: t, Y: middle + capHeight*size*25.4/72/2}) // Y is the middle of the capitals
+	}
+	return size, lines
+}
+
+// badgeAspect is the width of the badge files over their height (904 by 1280).
+const badgeAspect = 904.0 / 1280
+
+// placedDetail is one switched-on detail of a Certificate on a Design once fitted to its placement: a text detail's
+// Size is its size in points after shrinking and its Lines are what it prints, each centred on X with its baseline Y;
+// an image's Size is the side of its box in mm.
+type placedDetail struct {
+	Key   string
+	Image bool
+	placement
+	Lines []certLine
+}
+
+// placeDetails fits the details of c that d switches on, in the order they print, leaving out the key skip and any
+// that c has nothing to print for: no logo, no PCC Level, no IC or no Course dates. pdf only measures.
+func placeDetails(pdf *fpdf.Fpdf, c certificate, d certificateDesign, skip string) []placedDetail {
+	var out []placedDetail
+	for _, spec := range designDetails {
+		p := d.Placements[spec.Key]
+		if !p.On || spec.Key == skip {
+			continue
+		}
+		pd := placedDetail{Key: spec.Key, Image: spec.Image, placement: p}
+		switch {
+		case spec.Key == "logo" && c.LogoKey == "", spec.Key == "badge" && c.Badge() == "":
+			continue
+		case spec.Image:
+		default:
+			s := detailText(spec.Key, c, d.DateLanguage)
+			if s == "" {
+				continue
+			}
+			pd.Size, pd.Lines = fitDetailText(pdf, p, s, spec.Key == "title")
+		}
+		out = append(out, pd)
+	}
+	return out
+}
+
+// SizeMM is a text detail's size in mm, as the preview sets it.
+func (d placedDetail) SizeMM() float64 { return ptMM(d.Size) }
+
+// Class is the preview's CSS classes for a text detail's font and weight.
+func (d placedDetail) Class() string {
+	if d.Bold {
+		return "cert-d-" + d.Font + " cert-d-bold"
+	}
+	return "cert-d-" + d.Font
+}
+
+// box is a rectangle on the page, in mm.
+type box struct{ X, Y, W, H float64 }
+
+// Box is where an image detail draws: its square of side Size centred on its point, the badge narrower to keep its
+// proportions.
+func (d placedDetail) Box() box {
+	w := d.Size
+	if d.Key == "badge" {
+		w *= badgeAspect
+	}
+	return box{d.X - w/2, d.Y - d.Size/2, w, d.Size}
+}
+
+// QRScale is how much the preview's sketched QR code, drawn certQR wide, is enlarged to the detail's box.
+func (d placedDetail) QRScale() float64 { return d.Size / certQR }
+
+// drawText prints a text detail as placed.
+func (d placedDetail) drawText(pdf *fpdf.Fpdf) {
+	family, style, _ := fontOf(d.placement)
+	pdf.SetTextColor(colourOf(d.Color))
+	pdf.SetFont(family, style, d.Size)
+	tr := pdf.UnicodeTranslatorFromDescriptor("")
+	for _, l := range d.Lines {
+		s := tr(l.Text)
+		pdf.Text(d.X-pdf.GetStringWidth(s)/2, l.Y, s)
 	}
 }
 
@@ -640,16 +720,11 @@ func (a *App) drawOnDesign(pdf *fpdf.Fpdf, c certificate, d certificateDesign) e
 		s = tr(s)
 		pdf.Text(x-pdf.GetStringWidth(s)/2, y, s)
 	}
-	for _, spec := range designDetails {
-		p := d.Placements[spec.Key]
-		switch {
-		case !p.On:
-		case spec.Image:
-			if err := a.drawDetailImage(pdf, spec.Key, p, c); err != nil {
-				return err
-			}
-		default:
-			drawDetailText(pdf, p, detailText(spec.Key, c, d.DateLanguage), spec.Key == "title")
+	for _, pd := range placeDetails(pdf, c, d, "") {
+		if !pd.Image {
+			pd.drawText(pdf)
+		} else if err := a.drawDetailImage(pdf, pd.Key, pd.placement, c); err != nil {
+			return err
 		}
 	}
 

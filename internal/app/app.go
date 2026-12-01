@@ -371,6 +371,7 @@ func New(ctx context.Context, cfg config.Config, mailer mailer.Mailer, writer ai
 	mux.HandleFunc("GET /programmes/pictures/{key}", a.programmePicture)
 	mux.HandleFunc("GET /course-pictures/{key}", a.coursePicture)
 	mux.HandleFunc("GET /certificate-logo/{key}", a.certificateLogo)
+	mux.HandleFunc("GET /certificate-designs/{id}/artwork", a.designArtwork)
 	mux.HandleFunc("GET /admin/programmes", a.admin(a.adminProgrammes))
 	mux.HandleFunc("GET /admin/programmes/new", a.admin(a.newProgrammeForm))
 	mux.HandleFunc("POST /admin/programmes", a.admin(a.createProgramme))

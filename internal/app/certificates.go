@@ -11,6 +11,7 @@ import (
 	"image/png"
 	"io"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -45,6 +46,8 @@ type certificate struct {
 	CourseStart  time.Time // the Live Course's dates, copied at issue; zero for a self-paced Course
 	CourseEnd    time.Time
 	Venue        string // the Live Course's Venue, copied at issue; "" for none
+
+	Design *certificateDesign // its Design, loaded by withDesigns for the previews; nil for CAVELMS's own design
 }
 
 // certificateColumns must be scanned by queryCertificates. The subquery needs the table unaliased as certificates.
@@ -274,6 +277,27 @@ func (a *App) queryCertificates(ctx context.Context, query string, args ...any) 
 	return list, rows.Err()
 }
 
+// withDesigns loads the Design of each Certificate in list that has one, for its preview to draw.
+func (a *App) withDesigns(ctx context.Context, list []certificate) error {
+	loaded := map[int64]*certificateDesign{}
+	for i, c := range list {
+		if c.DesignID == 0 {
+			continue
+		}
+		d, ok := loaded[c.DesignID]
+		if !ok {
+			found, err := a.certificateDesignByID(ctx, c.DesignID)
+			if err != nil {
+				return err
+			}
+			d = &found
+			loaded[c.DesignID] = d
+		}
+		list[i].Design = d
+	}
+	return nil
+}
+
 // certificateStatus is the Certificate state the Admin sees, in lang, for a Learner on a Course: "Issued" with the
 // date of the valid Certificate, "Revoked" when only revoked ones exist, or "None". It also returns that Certificate's
 // ID, "" for "None".
@@ -304,6 +328,9 @@ func (a *App) myCertificates(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	list, err := a.queryCertificates(r.Context(), `SELECT `+certificateColumns+` FROM certificates WHERE learner_id = $1 ORDER BY issued_at, year, number`, learner.ID)
+	if err == nil {
+		err = a.withDesigns(r.Context(), list)
+	}
 	if err != nil {
 		a.serverError(w, r, err)
 		return
@@ -561,6 +588,35 @@ func (a *App) certificateLogo(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	a.serveImage(w, r, r.PathValue("key"))
+}
+
+// designArtwork serves a Certificate Design's artwork to the Admin and to a Learner with a Certificate on the Design,
+// for the preview of that Certificate to draw. Anyone else, and a Design that is not found, gets Not found.
+func (a *App) designArtwork(w http.ResponseWriter, r *http.Request) {
+	viewer, err := a.currentLearner(r)
+	if err != nil {
+		a.serverError(w, r, err)
+		return
+	}
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil || viewer == nil {
+		a.notFound(w, r)
+		return
+	}
+	var key string
+	err = a.db.QueryRowContext(r.Context(), `SELECT artwork_key FROM certificate_designs d WHERE d.id = $1
+		AND ($2 OR EXISTS (SELECT 1 FROM certificates WHERE design_id = d.id AND learner_id = $3))`, id, viewer.IsAdmin, viewer.ID).Scan(&key)
+	if errors.Is(err, sql.ErrNoRows) {
+		a.notFound(w, r)
+		return
+	}
+	if err != nil {
+		a.serverError(w, r, err)
+		return
+	}
+	// An unused Design's artwork is replaced on edit under this same address, so browsers revalidate before reusing it.
+	w.Header().Set("Cache-Control", "private, no-cache")
+	a.serveImage(w, r, key)
 }
 
 // serveImage serves a stored image as the type its content is sniffed as. Only JPEG and PNG pass the upload checks.

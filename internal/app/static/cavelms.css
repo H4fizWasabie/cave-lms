@@ -1558,6 +1558,11 @@ a.msg-quote:hover { background: color-mix(in srgb, var(--brand-gold) 20%, transp
 .cert-art .cert-art-number { fill: var(--cert-number); }
 .cert-art .cert-art-number, .cert-art .cert-art-issued { font-weight: 400; }
 .cert-art-name, .cert-art-title { font-weight: 700; }
+/* A text detail on a Certificate's own Design (template certificate-design-preview): the Design sets its fill inline and its
+   font and weight here, as serif (Times in the PDF) or sans (Helvetica). */
+.cert-art .cert-d-serif { font-family: var(--font-display); font-weight: 400; }
+.cert-art .cert-d-sans { font-family: var(--font-body); font-weight: 400; }
+.cert-art .cert-d-bold { font-weight: 700; }
 .cert-art-award { font-style: italic; }
 .cert-art-paper { fill: var(--surface); }
 .cert-art-rule { fill: none; stroke: var(--cert-gold); }
