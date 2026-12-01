@@ -32,7 +32,7 @@ func TestTheDesignFormHasEachDetailsSwitchAndStyleAndANewDesignHasOnlyTheNameOn(
 	s.loginAdmin()
 	org := s.addOrganisation("GIATMARA", pngOfSize(t, 11, 13))
 	_, body := s.get("/admin/organisations/" + org + "/edit")
-	for _, d := range []string{"name", "ic", "title", "dates", "logo", "badge", "number", "qr", "issued"} {
+	for _, d := range []string{"name", "ic", "title", "dates", "venue", "logo", "badge", "number", "qr", "issued"} {
 		expectAll(t, body, `name="`+d+`_on"`, `name="`+d+`_x"`, `name="`+d+`_y"`, `name="`+d+`_size"`)
 		text := d != "logo" && d != "badge" && d != "qr"
 		for _, field := range []string{"_width", "_font", "_bold", "_color"} {
@@ -42,8 +42,7 @@ func TestTheDesignFormHasEachDetailsSwitchAndStyleAndANewDesignHasOnlyTheNameOn(
 		}
 	}
 	expectAll(t, body, `name="date_language"`, `name="name_on" value="1" checked`, `name="name_bold" value="1" checked`)
-	expectNone(t, body, `name="venue_on"`)
-	for _, d := range []string{"ic", "title", "dates", "logo", "badge", "number", "qr", "issued"} {
+	for _, d := range []string{"ic", "title", "dates", "venue", "logo", "badge", "number", "qr", "issued"} {
 		expectNone(t, body, `name="`+d+`_on" value="1" checked`)
 	}
 }
@@ -58,7 +57,7 @@ func TestADesignRefusesAnUnknownDetailAPlacementOffThePageAndABadColourWithTheRe
 		fields map[string]string
 		want   map[string]string
 	}{
-		{"unknown detail", map[string]string{"venue_on": "1", "venue_x": "50"}, map[string]string{"en": "cannot place a detail called", "ms": "tidak boleh meletakkan butiran bernama"}},
+		{"unknown detail", map[string]string{"seal_on": "1", "seal_x": "50"}, map[string]string{"en": "cannot place a detail called", "ms": "tidak boleh meletakkan butiran bernama"}},
 		{"too far across", map[string]string{"qr_on": "1", "qr_x": "211"}, map[string]string{"en": "within the A4 page", "ms": "dalam halaman A4"}},
 		{"above the page", map[string]string{"ic_on": "1", "ic_y": "-1"}, map[string]string{"en": "within the A4 page", "ms": "dalam halaman A4"}},
 		{"too far down while off", map[string]string{"title_y": "298"}, map[string]string{"en": "within the A4 page", "ms": "dalam halaman A4"}},

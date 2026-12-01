@@ -2873,6 +2873,7 @@ var catalog = map[string]entry{
 	"design.detail.ic":            {en: "IC", ms: "No. KP"},
 	"design.detail.title":         {en: "Course title", ms: "Tajuk Kursus"},
 	"design.detail.dates":         {en: "Course dates", ms: "Tarikh Kursus"},
+	"design.detail.venue":         {en: "Venue", ms: "Tempat"},
 	"design.detail.logo":          {en: "Organisation logo", ms: "Logo Organisasi"},
 	"design.detail.badge":         {en: "PCC Level badge", ms: "Lencana Tahap PCC"},
 	"design.detail.number":        {en: "Certificate No.", ms: "No. Sijil"},
@@ -2906,6 +2907,8 @@ var catalog = map[string]entry{
 	"adm.courses.design":          {en: "Certificate Design", ms: "Reka Bentuk Sijil"},
 	"adm.courses.no-design":       {en: "CAVELMS design", ms: "Reka bentuk CAVELMS"},
 	"adm.courses.design-hint":     {en: "The Design of the Organisation above that prints this Course's Certificates. Without one, Certificates print the Organisation's default Design, or CAVELMS's own design when it has none.", ms: "Reka Bentuk Organisasi di atas yang mencetak Sijil Kursus ini. Tanpa pilihan, Sijil dicetak dengan Reka Bentuk lalai Organisasi, atau reka bentuk CAVELMS sendiri jika tiada."},
+	"adm.courses.venue":           {en: "Venue", ms: "Tempat"},
+	"adm.courses.err.venue":       {en: "Enter the venue in 200 characters or fewer.", ms: "Masukkan tempat dalam 200 aksara atau kurang."},
 	"adm.courses.err.design":      {en: "Choose a Design of this Course's Organisation, or the CAVELMS design.", ms: "Pilih Reka Bentuk Organisasi Kursus ini, atau reka bentuk CAVELMS."},
 	// ---- end Certificate Designs (#614) ----
 

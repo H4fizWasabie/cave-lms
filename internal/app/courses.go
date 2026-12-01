@@ -9,9 +9,13 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/H4fizWasabie/cave-lms/internal/text"
 )
+
+// maxVenue is the most characters a Course's Venue may have.
+const maxVenue = 200
 
 // course is a Course as the pages show it. StartDate and EndDate are YYYY-MM-DD, or empty when none. A Live Course
 // has an EndDate and Days (1 to 5); a self-paced one has neither (ADR 0012).
@@ -24,6 +28,7 @@ type course struct {
 	Days           int
 	PCCDays        int    // a self-paced Course's PCC Level, as the days that give it (1 to 5), 0 when none
 	OrganisationID int64  // the Organisation whose logo the Course's Certificates print, 0 when none
+	Venue          string // a Live Course's Venue, the place it is held, "" for none
 	DesignID       int64  // the Certificate Design of that Organisation the Course prints its Certificates on, 0 for CAVELMS's own
 	Open           bool   // the Admin's open or closed to new joins
 	Published      bool   // false for a Draft, which only the Admin sees
@@ -86,7 +91,8 @@ func (c course) StartOn(lang string) string {
 const courseColumns = `id, title, description, COALESCE(start_date::text, ''), COALESCE(end_date::text, ''),
 	COALESCE(days, 0), COALESCE(pcc_days, 0), is_open, published, COALESCE(organisation_id, 0), COALESCE(design_id, 0), picture_key, picture_type,
 	(SELECT count(*) FROM lessons l WHERE l.course_id = courses.id AND l.published),
-	EXISTS (SELECT 1 FROM exams e JOIN exam_questions q ON q.exam_id = e.id WHERE e.course_id = courses.id AND NOT q.is_draft)`
+	EXISTS (SELECT 1 FROM exams e JOIN exam_questions q ON q.exam_id = e.id WHERE e.course_id = courses.id AND NOT q.is_draft),
+	COALESCE(venue, '')`
 
 // courses lists every published Course for Visitors and Learners, or the ones matching the words in ?q: in the Course's
 // title or description, or in the title or objective of one of its published Lessons, or in the body of one when the
@@ -280,9 +286,9 @@ func (a *App) createCourse(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	_, err = a.db.ExecContext(r.Context(),
-		`INSERT INTO courses (title, description, start_date, end_date, days, organisation_id, picture_key, picture_type, pcc_days, design_id)
-		VALUES ($1, $2, NULLIF($3, '')::date, NULLIF($4, '')::date, NULLIF($5, 0), NULLIF($6, 0), $7, $8, NULLIF($9, 0), NULLIF($10, 0))`,
-		c.Title, c.Description, c.StartDate, c.EndDate, c.Days, c.OrganisationID, c.PictureKey, c.pictureType, c.PCCDays, c.DesignID)
+		`INSERT INTO courses (title, description, start_date, end_date, days, organisation_id, picture_key, picture_type, pcc_days, design_id, venue)
+		VALUES ($1, $2, NULLIF($3, '')::date, NULLIF($4, '')::date, NULLIF($5, 0), NULLIF($6, 0), $7, $8, NULLIF($9, 0), NULLIF($10, 0), NULLIF($11, ''))`,
+		c.Title, c.Description, c.StartDate, c.EndDate, c.Days, c.OrganisationID, c.PictureKey, c.pictureType, c.PCCDays, c.DesignID, c.Venue)
 	if isForeignKeyError(err) { // the Organisation was deleted while the form was open
 		a.dropPicture(r, c.PictureKey)
 		c.PictureKey, c.pictureType = "", ""
@@ -338,8 +344,8 @@ func (a *App) updateCourse(w http.ResponseWriter, r *http.Request) {
 	}
 	_, err = a.db.ExecContext(r.Context(), `UPDATE courses SET title = $2, description = $3, start_date = NULLIF($4, '')::date,
 		end_date = NULLIF($5, '')::date, days = NULLIF($6, 0), organisation_id = NULLIF($7, 0), picture_key = $8, picture_type = $9,
-		pcc_days = NULLIF($10, 0), design_id = NULLIF($11, 0) WHERE id = $1`,
-		c.ID, c.Title, c.Description, c.StartDate, c.EndDate, c.Days, c.OrganisationID, c.PictureKey, c.pictureType, c.PCCDays, c.DesignID)
+		pcc_days = NULLIF($10, 0), design_id = NULLIF($11, 0), venue = NULLIF($12, '') WHERE id = $1`,
+		c.ID, c.Title, c.Description, c.StartDate, c.EndDate, c.Days, c.OrganisationID, c.PictureKey, c.pictureType, c.PCCDays, c.DesignID, c.Venue)
 	if err != nil && c.PictureKey != existing.PictureKey {
 		a.dropPicture(r, c.PictureKey)
 	}
@@ -461,7 +467,7 @@ func (a *App) courseByID(ctx context.Context, id int64) (course, error) {
 func (a *App) scanCourse(row interface{ Scan(...any) error }) (course, error) {
 	var c course
 	err := row.Scan(&c.ID, &c.Title, &c.Description, &c.StartDate, &c.EndDate, &c.Days, &c.PCCDays, &c.Open, &c.Published, &c.OrganisationID, &c.DesignID,
-		&c.PictureKey, &c.pictureType, &c.LessonCount, &c.HasExam)
+		&c.PictureKey, &c.pictureType, &c.LessonCount, &c.HasExam, &c.Venue)
 	if end, perr := time.ParseInLocation(time.DateOnly, c.EndDate, malaysia); perr == nil {
 		c.Ended = !a.now().Before(end.AddDate(0, 0, 1))
 	}
@@ -524,6 +530,7 @@ func courseFromForm(r *http.Request, lang string, live bool) (c course, msg stri
 		end, endErr = time.Parse(time.DateOnly, c.EndDate)
 		daysText = strings.TrimSpace(r.PostFormValue("days"))
 		c.Days, _ = strconv.Atoi(daysText)
+		c.Venue = strings.TrimSpace(r.PostFormValue("venue"))
 	} else if v := r.PostFormValue("pcc_days"); v != "" { // empty is none
 		if c.PCCDays, _ = strconv.Atoi(v); c.PCCDays < 1 || c.PCCDays > 5 || strconv.Itoa(c.PCCDays) != v {
 			pccErr = errors.New("not 1 to 5")
@@ -540,6 +547,8 @@ func courseFromForm(r *http.Request, lang string, live bool) (c course, msg stri
 		msg = text.T(lang, "adm.courses.err.end-date")
 	case live && (c.Days < 1 || c.Days > 5 || strconv.Itoa(c.Days) != daysText):
 		msg = text.T(lang, "adm.courses.err.days")
+	case utf8.RuneCountInString(c.Venue) > maxVenue:
+		msg = text.T(lang, "adm.courses.err.venue")
 	case pccErr != nil:
 		msg = text.T(lang, "adm.courses.err.days")
 	case orgErr != nil:
