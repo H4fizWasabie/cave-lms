@@ -613,6 +613,8 @@ func (a *App) designArtwork(w http.ResponseWriter, r *http.Request) {
 		a.serverError(w, r, err)
 		return
 	}
+	// An unused Design's artwork is replaced on edit under this same address, so browsers revalidate before reusing it.
+	w.Header().Set("Cache-Control", "private, no-cache")
 	a.serveImage(w, r, key)
 }
 

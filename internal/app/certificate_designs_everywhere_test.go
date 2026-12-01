@@ -172,6 +172,10 @@ func TestADesignsArtworkIsServedToTheAdminAndToTheLearnersWithACertificateOnItOn
 			t.Errorf("GET %s as %s = %d %q %v, want the artwork", path, name, res.StatusCode, res.Header.Get("Content-Type"), err)
 		}
 	}
+	// An unused Design's artwork can be replaced on edit under the same address, so browsers check before reusing it.
+	if res, _ := d.admin.get(path); res.Header.Get("Cache-Control") != "private, no-cache" {
+		t.Errorf("the artwork is cached as %q, want private, no-cache", res.Header.Get("Cache-Control"))
+	}
 	if res, body := d.admin.get("/certificate-designs/" + unused + "/artwork"); res.StatusCode != http.StatusOK {
 		t.Errorf("the Admin gets %d for a Design no Certificate uses: %s", res.StatusCode, body)
 	}
