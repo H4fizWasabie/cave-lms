@@ -221,13 +221,13 @@ func (a *App) reissueCertificate(w http.ResponseWriter, r *http.Request) {
 		var at time.Time
 		var year, number int
 		if at, year, number, err = a.numberCertificate(ctx, tx); err == nil && manual {
-			_, err = tx.ExecContext(ctx, `INSERT INTO certificates (id, course_id, learner_name, learner_ic, course_title, days, issued_at, year, number, logo_key, design_id)
-				SELECT $1, c.course_id, $6, c.learner_ic, co.title, co.days, $3, $4, $5, o.logo_key, co.design_id FROM certificates c
+			_, err = tx.ExecContext(ctx, `INSERT INTO certificates (id, course_id, learner_name, learner_ic, course_title, days, issued_at, year, number, logo_key, design_id, course_start, course_end)
+				SELECT $1, c.course_id, $6, c.learner_ic, co.title, co.days, $3, $4, $5, o.logo_key, co.design_id, co.start_date, co.end_date FROM certificates c
 				JOIN courses co ON co.id = c.course_id LEFT JOIN organisations o ON o.id = co.organisation_id
 				WHERE c.id = $2`, id, old[0].ID, at, year, number, name)
 		} else if err == nil {
-			_, err = tx.ExecContext(ctx, `INSERT INTO certificates (id, learner_id, course_id, learner_name, learner_ic, course_title, days, issued_at, year, number, logo_key, design_id)
-				SELECT $1, l.id, c.course_id, l.name, l.ic, co.title, co.days, $3, $4, $5, o.logo_key, co.design_id FROM certificates c
+			_, err = tx.ExecContext(ctx, `INSERT INTO certificates (id, learner_id, course_id, learner_name, learner_ic, course_title, days, issued_at, year, number, logo_key, design_id, course_start, course_end)
+				SELECT $1, l.id, c.course_id, l.name, l.ic, co.title, co.days, $3, $4, $5, o.logo_key, co.design_id, co.start_date, co.end_date FROM certificates c
 				JOIN learners l ON l.id = c.learner_id JOIN courses co ON co.id = c.course_id
 				LEFT JOIN organisations o ON o.id = co.organisation_id
 				WHERE c.id = $2`, id, old[0].ID, at, year, number)

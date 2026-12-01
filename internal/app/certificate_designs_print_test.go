@@ -51,11 +51,16 @@ type designCert struct {
 // designCertificate has Ada pass a 2-day Live Course run for an Organisation whose Design, artwork of the given
 // scale, centres the name at 105, 120 mm at 24 pt within 150 mm.
 func designCertificate(t *testing.T, scale int) designCert {
+	return designCertificateWith(t, scale, nil)
+}
+
+// designCertificateWith is designCertificate with the Design form's extra fields, which set the other details.
+func designCertificateWith(t *testing.T, scale int, fields map[string]string) designCert {
 	t.Helper()
 	admin, ada, id, qids := liveCourse(t, "2")
 	d := designCert{admin: admin, ada: ada, course: id}
 	d.org = admin.addOrganisation("GIATMARA", pngOfSize(t, 11, 13))
-	d.design = admin.addDesign(d.org, "Adam only", a4Artwork(t, scale), 105, 120, 24, 150)
+	d.design = admin.addDesignWith(d.org, "Adam only", a4Artwork(t, scale), 105, 120, 24, 150, fields)
 	res, body := admin.pickDesign(id, d.org, d.design)
 	expectStatus(t, res, body, http.StatusSeeOther, "")
 	res, _ = ada.startExam(id)

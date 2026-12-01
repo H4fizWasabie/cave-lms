@@ -347,6 +347,27 @@ type certLine struct {
 	Y    float64
 }
 
+// wrapWords sets words in lines that each fit, as fits judges, breaking a word wider than a line where it reaches the
+// line's edge.
+func wrapWords(words []string, fits func(string) bool) (texts []string) {
+	for _, w := range words {
+		if n := len(texts); n > 0 && fits(texts[n-1]+" "+w) {
+			texts[n-1] += " " + w
+			continue
+		}
+		for !fits(w) {
+			r := []rune(w)
+			i := 1
+			for i < len(r) && fits(string(r[:i+1])) {
+				i++
+			}
+			texts, w = append(texts, string(r[:i])), string(r[i:])
+		}
+		texts = append(texts, w)
+	}
+	return texts
+}
+
 // certTitleLines wraps a Course title for the Certificate's title box at the largest size, down to 8 pt, whose lines
 // fit it (below that a title overflows the box), and centres the lines in the box. size is in points.
 func certTitleLines(pdf *fpdf.Fpdf, title string) (size float64, lines []certLine) {
@@ -356,22 +377,7 @@ func certTitleLines(pdf *fpdf.Fpdf, title string) (size float64, lines []certLin
 	var texts []string
 	for size = 16; ; size-- {
 		pdf.SetFont("Times", "B", size)
-		texts = texts[:0]
-		for _, w := range words {
-			if n := len(texts); n > 0 && fits(texts[n-1]+" "+w) {
-				texts[n-1] += " " + w
-				continue
-			}
-			for !fits(w) { // a word wider than the box breaks where it reaches the box's edge
-				r := []rune(w)
-				i := 1
-				for i < len(r) && fits(string(r[:i+1])) {
-					i++
-				}
-				texts, w = append(texts, string(r[:i])), string(r[i:])
-			}
-			texts = append(texts, w)
-		}
+		texts = wrapWords(words, fits)
 		if size <= 8 || float64(len(texts))*size*0.45 <= certTitleH {
 			break
 		}
