@@ -1,6 +1,7 @@
 package app
 
 import (
+	"bytes"
 	"context"
 	"database/sql"
 	"encoding/json"
@@ -9,8 +10,10 @@ import (
 	"image"
 	"io"
 	"net/http"
+	"regexp"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/H4fizWasabie/cave-lms/internal/text"
 	"github.com/go-pdf/fpdf"
@@ -28,34 +31,71 @@ type certificateDesign struct {
 	Placements       placements
 }
 
-// placement is where a detail prints: its centre in mm from the top left of the A4 page, and for text its size in
-// points and the width in mm it shrinks to fit.
+// placement is where a detail prints and how. Its centre is in mm from the top left of the A4 page. A text detail
+// has a font ("serif" is Times, "sans" Helvetica), a Size in points, Bold, a Color as #rrggbb and the Width in mm it
+// shrinks to fit. An image detail (logo, badge, QR code) has a square box whose side is Size in mm.
 type placement struct {
+	On    bool    `json:"on"`
 	X     float64 `json:"x"`
 	Y     float64 `json:"y"`
 	Size  float64 `json:"size"`
-	Width float64 `json:"width"`
+	Width float64 `json:"width,omitempty"`
+	Font  string  `json:"font,omitempty"`
+	Bold  bool    `json:"bold,omitempty"`
+	Color string  `json:"color,omitempty"`
 }
 
 // placements are a Design's placements by detail.
 type placements map[string]placement
 
-// designDetails are the details a Design can place. The set is fixed here; a stored key outside it is refused.
-var designDetails = []string{"name"}
+// detailSpec is a detail a Design can place: its key in the placements and the form's fields, the catalog key of its
+// label, whether it is an image, and where and how a new Design places it, roughly where CAVELMS's own design does.
+type detailSpec struct {
+	Key, Label string
+	Image      bool
+	Default    placement
+}
 
-// parsePlacements reads a Design's stored placements, refusing a detail that is not one of designDetails.
+// designDetails are the details a Design can place, in the order the form lists them and the Certificate prints them.
+// The set is fixed here; a stored key outside it is refused. The name alone is on in a new Design.
+var designDetails = []detailSpec{
+	{"name", "design.detail.name", false, placement{On: true, X: a4W / 2, Y: a4H / 2, Size: 28, Width: 160, Font: "serif", Bold: true, Color: "#000000"}},
+	{"ic", "design.detail.ic", false, placement{X: a4W / 2, Y: 132, Size: 12, Width: 100, Font: "serif", Color: "#000000"}},
+	{"title", "design.detail.title", false, placement{X: a4W / 2, Y: 150, Size: 16, Width: 150, Font: "serif", Bold: true, Color: "#000000"}},
+	{"dates", "design.detail.dates", false, placement{X: a4W / 2, Y: 162, Size: 12, Width: 150, Font: "serif", Color: "#000000"}},
+	{"logo", "design.detail.logo", true, placement{X: a4W / 2, Y: 40, Size: 30}},
+	{"badge", "design.detail.badge", true, placement{X: 40, Y: 250, Size: 30}},
+	{"number", "design.detail.number", false, placement{X: a4W / 2, Y: 285, Size: 10, Width: 80, Font: "sans", Color: "#000000"}},
+	{"qr", "design.detail.qr", true, placement{X: 175, Y: 255, Size: 25}},
+	{"issued", "design.detail.issued", false, placement{X: 60, Y: 270, Size: 10, Width: 80, Font: "sans", Color: "#000000"}},
+}
+
+func detailNamed(key string) (detailSpec, bool) {
+	for _, d := range designDetails {
+		if d.Key == key {
+			return d, true
+		}
+	}
+	return detailSpec{}, false
+}
+
+// parsePlacements reads a Design's stored placements, refusing a detail that is not one of designDetails. The first
+// Designs stored only the name, with no switch or style: that placement is on and prints in Times Bold, black, as it
+// always did, and a detail without a Font takes its defaults.
 func parsePlacements(raw []byte) (placements, error) {
 	var p placements
 	if err := json.Unmarshal(raw, &p); err != nil {
 		return nil, fmt.Errorf("read placements: %w", err)
 	}
-	for k := range p {
-		known := false
-		for _, d := range designDetails {
-			known = known || k == d
-		}
-		if !known {
+	for k, v := range p {
+		spec, ok := detailNamed(k)
+		if !ok {
 			return nil, fmt.Errorf("read placements: unknown detail %q", k)
+		}
+		if v.Font == "" && !spec.Image {
+			v.On = v.On || k == "name"
+			v.Font, v.Bold, v.Color = spec.Default.Font, spec.Default.Bold, spec.Default.Color
+			p[k] = v
 		}
 	}
 	return p, nil
@@ -66,56 +106,127 @@ func parsePlacements(raw []byte) (placements, error) {
 const (
 	a4W, a4H     = 210.0, 297.0
 	a4Tolerance  = 0.02
-	timesBoldCap = 0.676 // Times Bold's capital height as a fraction of its size, to centre a name on its point
+	serifCap     = 0.676 // Times' capital height as a fraction of its size, to centre text on its point
+	sansCap      = 0.718 // Helvetica's
+	lineHeightMM = 0.45  // a line of text is 1.27 times its size in points, in mm per point
 )
+
+// detailForm is one detail's part of the Design form as typed.
+type detailForm struct {
+	detailSpec
+	On, Bold                       bool
+	X, Y, Size, Width, Font, Color string
+}
 
 // designForm is the Design form as typed, so a refused form shows again as it was sent.
 type designForm struct {
-	Lang              string
-	Name              string
-	X, Y, Size, Width string
-	Placement         placement // the name's placement once the form is valid
+	Lang         string
+	Name         string
+	DateLanguage string
+	Details      []detailForm
+	Placements   placements // the Design's placements once the form is valid
 }
-
-// defaultNamePlacement is where a new Design puts the name: across the middle of the page, large.
-var defaultNamePlacement = placement{X: a4W / 2, Y: a4H / 2, Size: 28, Width: 160}
 
 func formatMM(v float64) string { return strconv.FormatFloat(v, 'f', -1, 64) }
 
-// newDesignForm is the Design form filled with d's values, or with the defaults for a new one.
-func newDesignForm(lang string, d *certificateDesign) designForm {
-	f := designForm{Lang: lang}
-	p := defaultNamePlacement
-	if d != nil {
-		f.Name, p = d.Name, d.Placements["name"]
+// detailFormOf is spec's part of the form filled with p.
+func detailFormOf(spec detailSpec, p placement) detailForm {
+	f := detailForm{detailSpec: spec, On: p.On, Bold: p.Bold, X: formatMM(p.X), Y: formatMM(p.Y), Size: formatMM(p.Size), Font: p.Font, Color: p.Color}
+	if !spec.Image {
+		f.Width = formatMM(p.Width)
 	}
-	f.X, f.Y, f.Size, f.Width = formatMM(p.X), formatMM(p.Y), formatMM(p.Size), formatMM(p.Width)
 	return f
 }
 
-// designFormFrom reads the Design form's name and the name's placement. msg is the first problem, in lang.
-func designFormFrom(r *http.Request, lang string) (f designForm, msg string) {
-	f = designForm{Lang: lang, Name: strings.TrimSpace(r.FormValue("name"))}
-	num := func(field string, def float64, lo, hi float64, shown *string) (float64, bool) {
-		*shown = strings.TrimSpace(r.FormValue(field))
-		if *shown == "" {
-			*shown = formatMM(def)
-			return def, true
-		}
-		v, err := strconv.ParseFloat(*shown, 64)
-		return v, err == nil && v >= lo && v <= hi
+// newDesignForm is the Design form filled with d's values, or with the defaults for a new one.
+func newDesignForm(lang string, d *certificateDesign) designForm {
+	f := designForm{Lang: lang, DateLanguage: "ms"}
+	if d != nil {
+		f.Name, f.DateLanguage = d.Name, d.DateLanguage
 	}
-	d := defaultNamePlacement
-	var okX, okY, okSize, okWidth bool
-	f.Placement.X, okX = num("name_x", d.X, 0, a4W, &f.X)
-	f.Placement.Y, okY = num("name_y", d.Y, 0, a4H, &f.Y)
-	f.Placement.Size, okSize = num("name_size", d.Size, 6, 72, &f.Size)
-	f.Placement.Width, okWidth = num("name_width", d.Width, 10, a4W, &f.Width)
-	switch {
-	case f.Name == "" || len(f.Name) > 200:
-		msg = text.T(lang, "design.err.name")
-	case !(okX && okY && okSize && okWidth):
-		msg = text.T(lang, "design.err.placement")
+	for _, spec := range designDetails {
+		p := spec.Default
+		if d != nil {
+			p = placement{X: p.X, Y: p.Y, Size: p.Size, Width: p.Width, Font: p.Font, Color: p.Color} // off, unless d has it
+			if stored, ok := d.Placements[spec.Key]; ok {
+				p = stored
+			}
+		}
+		f.Details = append(f.Details, detailFormOf(spec, p))
+	}
+	return f
+}
+
+var hexColour = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
+
+// designFormFrom reads the Design form: its name, date language and each detail's placement. msg is the first
+// problem, in lang.
+func designFormFrom(r *http.Request, lang string) (f designForm, msg string) {
+	f = designForm{Lang: lang, Name: strings.TrimSpace(r.FormValue("name")), DateLanguage: r.FormValue("date_language"), Placements: placements{}}
+	problem := func(key string, args ...any) {
+		if msg == "" {
+			msg = text.T(lang, key, args...)
+		}
+	}
+	if f.DateLanguage == "" {
+		f.DateLanguage = "ms"
+	}
+	if f.DateLanguage != "ms" && f.DateLanguage != "en" {
+		problem("design.err.date-language")
+	}
+	if f.Name == "" || len(f.Name) > 200 {
+		problem("design.err.name")
+	}
+	for field := range r.Form { // a field for a detail a Design cannot place, such as venue_x
+		for _, suffix := range []string{"_on", "_x", "_y", "_size", "_width", "_font", "_bold", "_color"} {
+			if key, ok := strings.CutSuffix(field, suffix); ok {
+				if _, known := detailNamed(key); !known {
+					problem("design.err.detail", key)
+				}
+			}
+		}
+	}
+	for _, spec := range designDetails {
+		label := text.T(lang, spec.Label)
+		num := func(field string, def float64, lo, hi float64, shown *string) float64 {
+			*shown = strings.TrimSpace(r.FormValue(spec.Key + "_" + field))
+			if *shown == "" {
+				*shown = formatMM(def)
+				return def
+			}
+			v, err := strconv.ParseFloat(*shown, 64)
+			if err != nil || v < lo || v > hi {
+				problem("design.err.placement", label)
+			}
+			return v
+		}
+		d := spec.Default
+		df := detailForm{detailSpec: spec, On: r.FormValue(spec.Key+"_on") != "", Bold: r.FormValue(spec.Key+"_bold") != ""}
+		p := placement{On: df.On, Bold: df.Bold}
+		p.X = num("x", d.X, 0, a4W, &df.X)
+		p.Y = num("y", d.Y, 0, a4H, &df.Y)
+		if spec.Image {
+			p.Size = num("size", d.Size, 5, 150, &df.Size)
+		} else {
+			p.Size = num("size", d.Size, 6, 72, &df.Size)
+			p.Width = num("width", d.Width, 10, a4W, &df.Width)
+			df.Font, df.Color = strings.TrimSpace(r.FormValue(spec.Key+"_font")), strings.TrimSpace(r.FormValue(spec.Key+"_color"))
+			if df.Font == "" {
+				df.Font = d.Font
+			}
+			if df.Color == "" {
+				df.Color = d.Color
+			}
+			if df.Font != "serif" && df.Font != "sans" {
+				problem("design.err.font", label)
+			}
+			if !hexColour.MatchString(df.Color) {
+				problem("design.err.color", label)
+			}
+			p.Font, p.Color = df.Font, strings.ToLower(df.Color)
+		}
+		f.Details = append(f.Details, df)
+		f.Placements[spec.Key] = p
 	}
 	return f, msg
 }
@@ -344,17 +455,17 @@ func (a *App) saveDesign(w http.ResponseWriter, r *http.Request, o organisation,
 		fail(http.StatusUnprocessableEntity, text.T(lang, "design.err.artwork"))
 		return
 	}
-	raw, err := json.Marshal(placements{"name": form.Placement})
+	raw, err := json.Marshal(form.Placements)
 	if err != nil {
 		a.serverError(w, r, err)
 		return
 	}
 	if existing == nil {
-		_, err = a.db.ExecContext(r.Context(), `INSERT INTO certificate_designs (organisation_id, name, artwork_key, placements) VALUES ($1, $2, $3, $4)`,
-			o.ID, form.Name, key, raw)
+		_, err = a.db.ExecContext(r.Context(), `INSERT INTO certificate_designs (organisation_id, name, artwork_key, placements, date_language) VALUES ($1, $2, $3, $4, $5)`,
+			o.ID, form.Name, key, raw, form.DateLanguage)
 	} else {
-		_, err = a.db.ExecContext(r.Context(), `UPDATE certificate_designs SET name = $2, artwork_key = COALESCE(NULLIF($3, ''), artwork_key), placements = $4 WHERE id = $1`,
-			existing.ID, form.Name, key, raw)
+		_, err = a.db.ExecContext(r.Context(), `UPDATE certificate_designs SET name = $2, artwork_key = COALESCE(NULLIF($3, ''), artwork_key), placements = $4, date_language = $5 WHERE id = $1`,
+			existing.ID, form.Name, key, raw, form.DateLanguage)
 	}
 	if err != nil {
 		if key != "" {
@@ -378,8 +489,135 @@ func isA4Portrait(f io.Reader) bool {
 	return ratio > want*(1-a4Tolerance) && ratio < want*(1+a4Tolerance)
 }
 
-// drawOnDesign adds the page of Certificate c to pdf: the Design's artwork as the full page, then the Learner's name
-// in capitals centred on its placement, shrunk to fit its width. CAVELMS prints nothing else on a Design.
+// detailText is what the text detail key prints for c, "" for nothing. Dates are written in lang.
+func detailText(key string, c certificate, lang string) string {
+	switch key {
+	case "name":
+		return strings.ToUpper(c.LearnerName) // in capitals, as CAVELMS's own design prints it
+	case "ic":
+		if c.LearnerIC != "" {
+			return formatIC(c.LearnerIC)
+		}
+	case "title":
+		return c.CourseTitle
+	case "dates":
+		return courseDates(lang, c.CourseStart, c.CourseEnd)
+	case "number":
+		return c.Number()
+	case "issued":
+		return c.IssuedIn(lang)
+	}
+	return ""
+}
+
+// courseDates writes a Live Course's dates in lang as one range, as "30 November - 1 Disember 2026": the month and year
+// once when both dates share them, the year once when they share only it, one date when the Course is a day long, and
+// "" for a self-paced Course.
+func courseDates(lang string, start, end time.Time) string {
+	if start.IsZero() || end.IsZero() {
+		return ""
+	}
+	first, last := text.Date(lang, start), text.Date(lang, end)
+	switch {
+	case start.Equal(end):
+		return last
+	case start.Year() == end.Year() && start.Month() == end.Month():
+		return fmt.Sprintf("%d - %s", start.Day(), last)
+	case start.Year() == end.Year():
+		return strings.TrimSuffix(first, fmt.Sprintf(" %d", start.Year())) + " - " + last
+	}
+	return first + " - " + last
+}
+
+// drawDetailText prints s as placement p says: centred on its point in its font, size, weight and colour, shrunk to fit
+// its width. With wrap, s that would shrink below a floor (70% of its size, at least 8 pt) wraps onto more lines at
+// the floor, the lines centred round the point together.
+func drawDetailText(pdf *fpdf.Fpdf, p placement, s string, wrap bool) {
+	if s == "" {
+		return
+	}
+	family, style, capHeight := "Times", "", serifCap
+	if p.Font == "sans" {
+		family, capHeight = "Helvetica", sansCap
+	}
+	if p.Bold {
+		style = "B"
+	}
+	pdf.SetTextColor(colourOf(p.Color))
+	tr := pdf.UnicodeTranslatorFromDescriptor("")
+	size := p.Size
+	pdf.SetFont(family, style, size)
+	lines := []string{s}
+	if w := pdf.GetStringWidth(tr(s)); w > p.Width {
+		size = p.Size * p.Width / w
+		if floor := min(p.Size, max(8, p.Size*.7)); wrap && size < floor {
+			size = floor
+			pdf.SetFont(family, style, size)
+			lines = wrapWords(strings.Fields(s), func(l string) bool { return pdf.GetStringWidth(tr(l)) <= p.Width })
+		}
+		pdf.SetFont(family, style, size)
+	}
+	lineH := size * lineHeightMM
+	for i, l := range lines {
+		l = tr(l)
+		middle := p.Y + (float64(i)-float64(len(lines)-1)/2)*lineH
+		pdf.Text(p.X-pdf.GetStringWidth(l)/2, middle+capHeight*size*25.4/72/2, l) // Y is the middle of the capitals
+	}
+}
+
+// colourOf is the red, green and blue of a #rrggbb colour, black when it is not one.
+func colourOf(hex string) (r, g, b int) {
+	if !hexColour.MatchString(hex) {
+		return 0, 0, 0
+	}
+	v, _ := strconv.ParseUint(hex[1:], 16, 32)
+	return int(v >> 16), int(v >> 8 & 255), int(v & 255)
+}
+
+// drawDetailImage prints the image detail key (the Organisation's logo, the PCC Level badge or the QR code) of c in the
+// square box of placement p, centred on its point. The logo and badge keep their proportions inside the box; a
+// Certificate with no logo, or no Level, prints none. The QR code opens the Certificate's check page.
+func (a *App) drawDetailImage(pdf *fpdf.Fpdf, key string, p placement, c certificate) error {
+	var name string
+	var info *fpdf.ImageInfoType
+	var opt fpdf.ImageOptions
+	switch key {
+	case "qr":
+		checkURL := a.publicBaseURL + "/certificates/" + c.ID
+		if err := placeQR(pdf, checkURL, p.X-p.Size/2, p.Y-p.Size/2, p.Size); err != nil {
+			return err
+		}
+		pdf.LinkString(p.X-p.Size/2, p.Y-p.Size/2, p.Size, p.Size, checkURL)
+		return pdf.Error()
+	case "logo":
+		if c.LogoKey == "" {
+			return nil
+		}
+		var err error
+		name = c.LogoKey
+		if info, err = a.registerImage(pdf, name); err != nil {
+			return err
+		}
+	case "badge":
+		if name = c.Badge(); name == "" {
+			return nil
+		}
+		cut, err := badgeCutouts()
+		if err != nil {
+			return err
+		}
+		opt = fpdf.ImageOptions{ImageType: "png"}
+		info = pdf.RegisterImageOptionsReader(name, opt, bytes.NewReader(cut[name]))
+	}
+	iw, ih := info.Extent()
+	scale := min(p.Size/iw, p.Size/ih)
+	w, h := iw*scale, ih*scale
+	pdf.ImageOptions(name, p.X-w/2, p.Y-h/2, w, h, false, opt, 0, "")
+	return pdf.Error()
+}
+
+// drawOnDesign adds the page of Certificate c to pdf: the Design's artwork as the full page, then each of its
+// switched-on details at its placement. CAVELMS prints nothing else on a Design.
 func (a *App) drawOnDesign(pdf *fpdf.Fpdf, c certificate, d certificateDesign) error {
 	pdf.AddPage()
 	pageW, pageH := pdf.GetPageSize()
@@ -392,12 +630,18 @@ func (a *App) drawOnDesign(pdf *fpdf.Fpdf, c certificate, d certificateDesign) e
 		s = tr(s)
 		pdf.Text(x-pdf.GetStringWidth(s)/2, y, s)
 	}
-	n := d.Placements["name"]
-	name := strings.ToUpper(c.LearnerName)
-	pdf.SetFont("Times", "B", n.Size)
-	size := min(n.Size, n.Size*n.Width/pdf.GetStringWidth(tr(name)))
-	pdf.SetTextColor(0, 0, 0)
-	centred(n.X, n.Y+timesBoldCap*size*25.4/72/2, "Times", "B", size, name) // Y is the middle of the capitals
+	for _, spec := range designDetails {
+		p := d.Placements[spec.Key]
+		switch {
+		case !p.On:
+		case spec.Image:
+			if err := a.drawDetailImage(pdf, spec.Key, p, c); err != nil {
+				return err
+			}
+		default:
+			drawDetailText(pdf, p, detailText(spec.Key, c, d.DateLanguage), spec.Key == "title")
+		}
+	}
 
 	if c.Revoked {
 		pdf.SetFillColor(255, 255, 255)

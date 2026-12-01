@@ -1,12 +1,28 @@
 {{/* design-fields are the Certificate Design form's fields, for the Add form on an Organisation's page and the Edit page.
-It reads a designForm. */}}
+It reads a designForm. A detail's fields are named by its key: name_on, name_x, name_y, name_size, name_width, name_font,
+name_bold, name_color. */}}
 {{define "design-fields"}}
             <div class="field"><label for="design-name">{{t .Lang "design.name"}}</label><input id="design-name" type="text" name="name" value="{{.Name}}" maxlength="200" required></div>
             <div class="field"><label for="design-artwork">{{t .Lang "design.artwork"}}</label><input id="design-artwork" type="file" name="artwork" accept="image/png,image/jpeg"><small>{{t .Lang "design.artwork-hint"}}</small></div>
-            <fieldset class="field"><legend>{{t .Lang "design.placement"}}</legend><small>{{t .Lang "design.placement-hint"}}</small>
-              <div class="field field-half"><label for="design-x">{{t .Lang "design.x"}}</label><input id="design-x" type="number" name="name_x" value="{{.X}}" min="0" max="210" step="any"></div>
-              <div class="field field-half"><label for="design-y">{{t .Lang "design.y"}}</label><input id="design-y" type="number" name="name_y" value="{{.Y}}" min="0" max="297" step="any"></div>
-              <div class="field field-half"><label for="design-size">{{t .Lang "design.size"}}</label><input id="design-size" type="number" name="name_size" value="{{.Size}}" min="6" max="72" step="any"></div>
-              <div class="field field-half"><label for="design-width">{{t .Lang "design.width"}}</label><input id="design-width" type="number" name="name_width" value="{{.Width}}" min="10" max="210" step="any"></div>
-            </fieldset>
+            <div class="field"><label for="design-date-language">{{t .Lang "design.date-language"}}</label>
+              <select id="design-date-language" name="date_language">
+                <option value="ms"{{if eq .DateLanguage "ms"}} selected{{end}}>{{t .Lang "design.date-language.ms"}}</option>
+                <option value="en"{{if eq .DateLanguage "en"}} selected{{end}}>{{t .Lang "design.date-language.en"}}</option>
+              </select></div>
+            <p><small>{{t .Lang "design.placement-hint"}}</small></p>
+            {{range .Details}}<fieldset class="field"><legend>{{t $.Lang .Label}}</legend>
+              <label class="check"><input type="checkbox" name="{{.Key}}_on" value="1"{{if .On}} checked{{end}}> {{t $.Lang "design.on"}}</label>
+              <div class="field field-half"><label for="design-{{.Key}}-x">{{t $.Lang "design.x"}}</label><input id="design-{{.Key}}-x" type="number" name="{{.Key}}_x" value="{{.X}}" min="0" max="210" step="any"></div>
+              <div class="field field-half"><label for="design-{{.Key}}-y">{{t $.Lang "design.y"}}</label><input id="design-{{.Key}}-y" type="number" name="{{.Key}}_y" value="{{.Y}}" min="0" max="297" step="any"></div>
+              {{if .Image}}<div class="field field-half"><label for="design-{{.Key}}-size">{{t $.Lang "design.box"}}</label><input id="design-{{.Key}}-size" type="number" name="{{.Key}}_size" value="{{.Size}}" min="5" max="150" step="any"></div>
+              {{else}}<div class="field field-half"><label for="design-{{.Key}}-size">{{t $.Lang "design.size"}}</label><input id="design-{{.Key}}-size" type="number" name="{{.Key}}_size" value="{{.Size}}" min="6" max="72" step="any"></div>
+              <div class="field field-half"><label for="design-{{.Key}}-width">{{t $.Lang "design.width"}}</label><input id="design-{{.Key}}-width" type="number" name="{{.Key}}_width" value="{{.Width}}" min="10" max="210" step="any"></div>
+              <div class="field field-half"><label for="design-{{.Key}}-font">{{t $.Lang "design.font"}}</label>
+                <select id="design-{{.Key}}-font" name="{{.Key}}_font">
+                  <option value="serif"{{if eq .Font "serif"}} selected{{end}}>{{t $.Lang "design.font.serif"}}</option>
+                  <option value="sans"{{if eq .Font "sans"}} selected{{end}}>{{t $.Lang "design.font.sans"}}</option>
+                </select></div>
+              <label class="check"><input type="checkbox" name="{{.Key}}_bold" value="1"{{if .Bold}} checked{{end}}> {{t $.Lang "design.bold"}}</label>
+              <div class="field field-half"><label for="design-{{.Key}}-color">{{t $.Lang "design.colour"}}</label><input id="design-{{.Key}}-color" type="color" name="{{.Key}}_color" value="{{.Color}}"></div>{{end}}
+            </fieldset>{{end}}
 {{end}}

@@ -38,17 +38,19 @@ type certificate struct {
 	Revoked     bool
 	CurrentName string // the Learner's name now, which a corrected Certificate copies; a Manual Certificate's own name
 
-	GivenByAdmin bool   // the Admin gave it by hand; only the Admin Certificates list shows this
-	LogoKey      string // the Live Course's Organisation's logo, "" for none
-	Manual       bool   // a Manual Certificate: a typed name and IC for a Live Course, with no Learner, never emailed
-	DesignID     int64  // the Certificate Design it was issued with, 0 for CAVELMS's own design
+	GivenByAdmin bool      // the Admin gave it by hand; only the Admin Certificates list shows this
+	LogoKey      string    // the Live Course's Organisation's logo, "" for none
+	Manual       bool      // a Manual Certificate: a typed name and IC for a Live Course, with no Learner, never emailed
+	DesignID     int64     // the Certificate Design it was issued with, 0 for CAVELMS's own design
+	CourseStart  time.Time // the Live Course's dates, copied at issue; zero for a self-paced Course
+	CourseEnd    time.Time
 }
 
 // certificateColumns must be scanned by queryCertificates. The subquery needs the table unaliased as certificates.
 const certificateColumns = `id, year, number, COALESCE(learner_id, 0), learner_name, COALESCE(learner_ic, ''), course_title,
 	COALESCE(days, 0), issued_at, revoked_at IS NOT NULL,
 	COALESCE((SELECT name FROM learners WHERE learners.id = certificates.learner_id), learner_name), given_by_admin, COALESCE(logo_key, ''),
-	learner_id IS NULL, COALESCE(design_id, 0)`
+	learner_id IS NULL, COALESCE(design_id, 0), COALESCE(course_start, '0001-01-01'), COALESCE(course_end, '0001-01-01')`
 
 // Number is the Certificate No., as PCC-LMS-260001: the year's last two digits and its place in the year, four digits
 // or more. The ID, not this, goes in URLs and the QR, so it can't be walked.
@@ -153,8 +155,8 @@ func (a *App) issueCertificateUnsent(ctx context.Context, learnerID, courseID in
 		return "", err
 	}
 	res, err := tx.ExecContext(ctx, `
-		INSERT INTO certificates (id, learner_id, course_id, learner_name, learner_ic, course_title, days, issued_at, year, number, given_by_admin, logo_key, email_owed, design_id)
-		SELECT $1, l.id, c.id, l.name, l.ic, c.title, COALESCE(c.days, c.pcc_days), $4, $5, $6, $7, o.logo_key, $8, c.design_id FROM learners l, courses c
+		INSERT INTO certificates (id, learner_id, course_id, learner_name, learner_ic, course_title, days, issued_at, year, number, given_by_admin, logo_key, email_owed, design_id, course_start, course_end)
+		SELECT $1, l.id, c.id, l.name, l.ic, c.title, COALESCE(c.days, c.pcc_days), $4, $5, $6, $7, o.logo_key, $8, c.design_id, c.start_date, c.end_date FROM learners l, courses c
 		LEFT JOIN organisations o ON o.id = c.organisation_id
 		WHERE l.id = $2 AND c.id = $3 AND l.ic IS NOT NULL
 		AND NOT EXISTS (SELECT 1 FROM certificates WHERE learner_id = $2 AND course_id = $3)
@@ -263,7 +265,7 @@ func (a *App) queryCertificates(ctx context.Context, query string, args ...any) 
 	var list []certificate
 	for rows.Next() {
 		var c certificate
-		if err := rows.Scan(&c.ID, &c.Year, &c.Seq, &c.LearnerID, &c.LearnerName, &c.LearnerIC, &c.CourseTitle, &c.Days, &c.IssuedAt, &c.Revoked, &c.CurrentName, &c.GivenByAdmin, &c.LogoKey, &c.Manual, &c.DesignID); err != nil {
+		if err := rows.Scan(&c.ID, &c.Year, &c.Seq, &c.LearnerID, &c.LearnerName, &c.LearnerIC, &c.CourseTitle, &c.Days, &c.IssuedAt, &c.Revoked, &c.CurrentName, &c.GivenByAdmin, &c.LogoKey, &c.Manual, &c.DesignID, &c.CourseStart, &c.CourseEnd); err != nil {
 			return nil, err
 		}
 		list = append(list, c)

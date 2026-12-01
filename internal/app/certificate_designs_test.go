@@ -5,6 +5,7 @@ import (
 	"encoding/binary"
 	"fmt"
 	"hash/crc32"
+	"maps"
 	"mime/multipart"
 	"net/http"
 	"net/url"
@@ -52,8 +53,14 @@ func (s *site) saveDesign(path string, fields map[string]string, artwork []byte)
 // addDesign adds a Design called name to the Organisation with its name at x, y mm, size pt and width mm, and returns
 // its ID. A zero size leaves the placement to its defaults.
 func (s *site) addDesign(org, name string, artwork []byte, x, y, size, width float64) string {
+	return s.addDesignWith(org, name, artwork, x, y, size, width, nil)
+}
+
+// addDesignWith is addDesign with extra form fields, such as "ic_on": "1" to switch the IC on.
+func (s *site) addDesignWith(org, name string, artwork []byte, x, y, size, width float64, extra map[string]string) string {
 	s.t.Helper()
-	fields := map[string]string{"name": name}
+	fields := map[string]string{"name": name, "name_on": "1", "name_bold": "1"}
+	maps.Copy(fields, extra)
 	if size > 0 {
 		fields["name_x"], fields["name_y"] = fmt.Sprint(x), fmt.Sprint(y)
 		fields["name_size"], fields["name_width"] = fmt.Sprint(size), fmt.Sprint(width)
