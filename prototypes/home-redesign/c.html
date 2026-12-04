@@ -1,0 +1,187 @@
+<!doctype html>
+<!-- PROTOTYPE, throwaway. Question: what should a whiter, simpler CAVELMS home look like? Variant C: "Credential", the PCC ladder leads. Keeps the brand's own fonts. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CAVELMS, variant C: Credential</title>
+<style>
+@font-face{font-family:"Source Serif 4";src:url(../../internal/app/static/fonts/source-serif-4-latin-400.woff2) format("woff2");font-weight:400}
+@font-face{font-family:"Source Serif 4";src:url(../../internal/app/static/fonts/source-serif-4-latin-600.woff2) format("woff2");font-weight:600}
+@font-face{font-family:"Source Serif 4";src:url(../../internal/app/static/fonts/source-serif-4-latin-700.woff2) format("woff2");font-weight:700}
+@font-face{font-family:"Public Sans";src:url(../../internal/app/static/fonts/public-sans-latin-400.woff2) format("woff2");font-weight:400}
+@font-face{font-family:"Public Sans";src:url(../../internal/app/static/fonts/public-sans-latin-600.woff2) format("woff2");font-weight:600}
+@font-face{font-family:"Public Sans";src:url(../../internal/app/static/fonts/public-sans-latin-700.woff2) format("woff2");font-weight:700}
+:root{
+  --white:#ffffff; --ink:#1f2124; --gold:#d2a649; --gold-text:#86610f; --line:#e6e6e2; --muted:#5d6066; --soft:#f7f7f5;
+  --serif:"Source Serif 4",Georgia,serif; --sans:"Public Sans",system-ui,sans-serif; --gutter:clamp(1.25rem,5vw,4.5rem);
+}
+*{box-sizing:border-box;margin:0}
+body{font:400 1rem/1.6 var(--sans);color:var(--ink);background:var(--white);-webkit-font-smoothing:antialiased}
+a{color:inherit}
+img{display:block;max-width:100%}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 var(--gutter)}
+
+/* header: thin gold line on top, like a certificate edge */
+header{border-top:4px solid var(--gold);border-bottom:1px solid var(--line)}
+header .wrap{display:flex;align-items:center;gap:2rem;height:78px}
+header img{height:32px;width:auto}
+header nav{display:flex;gap:1.6rem;margin-left:auto;font-size:.9375rem;font-weight:600}
+header nav a{text-decoration:none}
+header nav a:hover{color:var(--gold-text)}
+.btn{white-space:nowrap;display:inline-flex;align-items:center;font:600 .9375rem/1 var(--sans);padding:.9rem 1.35rem;border-radius:4px;text-decoration:none;border:1.5px solid var(--ink)}
+.btn-ink{background:var(--ink);color:var(--white)}
+.btn-ink:hover{background:var(--gold);border-color:var(--gold);color:var(--ink)}
+.btn-line:hover{background:var(--soft)}
+.login{font-weight:600;font-size:.9375rem;text-decoration:none}
+
+/* hero: headline left, the PCC ladder right */
+.hero{display:grid;grid-template-columns:1fr 1fr;gap:clamp(2rem,6vw,5rem);align-items:center;padding-block:clamp(3.5rem,8vw,7rem)}
+h1{font:600 clamp(2.5rem,1.3rem + 4vw,4.75rem)/1.02 var(--serif);letter-spacing:-.02em}
+.hero p{font-size:1.1875rem;color:var(--muted);margin:1.5rem 0 2rem;max-width:40ch}
+.row{display:flex;gap:.75rem;flex-wrap:wrap}
+.frame{position:relative;padding:2.25rem 2rem 2rem;background:var(--white)}
+.frame::before,.frame::after{content:"";position:absolute;width:56px;height:56px;border:3px solid var(--gold)}
+.frame::before{top:0;left:0;border-right:0;border-bottom:0}
+.frame::after{bottom:0;right:0;border-left:0;border-top:0}
+.frame h2{font:600 1rem var(--sans);color:var(--muted);margin-bottom:1.5rem}
+.ladder{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.75rem;align-items:end;height:260px}
+.ladder div{background:var(--ink);color:var(--white);border-radius:4px 4px 0 0;padding:.85rem .75rem;display:flex;flex-direction:column;justify-content:flex-end}
+.ladder div:nth-child(1){height:34%}.ladder div:nth-child(2){height:55%}.ladder div:nth-child(3){height:77%}
+.ladder div:nth-child(4){height:100%;background:var(--gold);color:var(--ink)}
+.ladder b{font:600 1.0625rem/1.15 var(--serif)}
+.ladder span{font-size:.8125rem;opacity:.8}
+.frame .base{border-top:2px solid var(--ink);margin-top:0;padding-top:.85rem;font-size:.875rem;color:var(--muted);display:flex;justify-content:space-between;gap:1rem}
+.frame .base img{height:34px;width:auto}
+
+/* simple start: three doors, each a plain list row */
+.start{padding-block:clamp(3rem,7vw,6rem);border-top:1px solid var(--line)}
+.start h2,.how h2,.coach h2{font:600 clamp(1.75rem,1.3rem + 1.6vw,2.625rem)/1.1 var(--serif);letter-spacing:-.01em}
+.start>p{color:var(--muted);margin-top:.75rem}
+.doors{margin-top:2.5rem;border-top:1px solid var(--ink)}
+.door{display:grid;grid-template-columns:14rem 1fr auto;gap:2rem;align-items:center;padding:1.75rem 0;border-bottom:1px solid var(--line);text-decoration:none}
+.door:hover{background:linear-gradient(90deg,var(--soft),transparent)}
+.door h3{font:600 1.5rem/1.15 var(--serif)}
+.door p{color:var(--muted)}
+.door .who{display:block;font-size:.875rem;color:var(--gold-text);font-weight:600;margin-bottom:.25rem}
+.door .btn{white-space:nowrap}
+
+/* how it works: a real sequence */
+.how{background:var(--soft);padding:clamp(3.5rem,7vw,6rem) 0}
+.how ol{list-style:none;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:2rem;margin-top:2.5rem;counter-reset:s}
+.how li{counter-increment:s;border-top:3px solid var(--ink);padding-top:1.25rem}
+.how li:last-child{border-color:var(--gold)}
+.how li::before{content:counter(s);font:700 2.25rem/1 var(--serif);color:var(--gold-text);display:block;margin-bottom:.75rem}
+.how b{display:block;font-size:1.0625rem}
+.how p{color:var(--muted);font-size:.9375rem}
+
+/* coach: the one dark band */
+.coach{background:var(--ink);color:var(--white)}
+.coach .wrap{display:grid;grid-template-columns:320px 1fr;gap:clamp(2rem,6vw,5rem);align-items:center;padding-top:clamp(3.5rem,7vw,5.5rem);padding-bottom:clamp(3.5rem,7vw,5.5rem)}
+.coach img{border-radius:4px;outline:3px solid var(--gold);outline-offset:10px}
+.coach p{color:#c9c9c1;margin-top:1rem;max-width:52ch}
+.creds{list-style:none;padding:0;margin-top:1.75rem;display:grid;grid-template-columns:1fr 1fr;gap:.75rem 2rem;font-size:.9375rem}
+.creds li{border-left:3px solid var(--gold);padding-left:.85rem}
+.end{text-align:center;padding-block:clamp(4rem,8vw,6.5rem)}
+.end h2{font:600 clamp(2rem,1.4rem + 2vw,3rem)/1.1 var(--serif);max-width:20ch;margin:0 auto 1.75rem}
+footer{border-top:1px solid var(--line);padding:2rem 0 5rem;font-size:.875rem;color:var(--muted)}
+footer .wrap{display:flex;gap:1.5rem;flex-wrap:wrap}
+footer span{margin-right:auto}
+
+@media (max-width:900px){
+  header nav,.login{display:none}
+  header .btn{margin-left:auto}
+  .hero,.coach .wrap{grid-template-columns:minmax(0,1fr)}
+  .ladder b{font-size:.75rem}.ladder span{font-size:.6875rem}.ladder{gap:.35rem}.ladder div{padding:.5rem .35rem}.frame{padding:2rem 1rem 1.5rem}
+  .door{grid-template-columns:1fr;gap:.75rem}
+  .how ol,.creds{grid-template-columns:1fr 1fr}
+  .ladder{height:200px}
+}
+@media (max-width:520px){.how ol,.creds{grid-template-columns:1fr}}
+
+.proto{position:fixed;max-width:calc(100vw - 1rem);overflow-x:auto;bottom:1rem;left:50%;transform:translateX(-50%);display:flex;gap:.25rem;background:#000;color:#fff;padding:.35rem;border-radius:999px;font:600 .8125rem var(--sans);z-index:99;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.proto a{white-space:nowrap;color:#fff;text-decoration:none;padding:.45rem .9rem;border-radius:999px}
+.proto a[aria-current]{background:var(--gold);color:#000}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <a href="#"><img src="../../internal/app/static/cavelms-logo.webp" alt="CAVELMS"></a>
+    <nav aria-label="Main"><a href="#">Courses</a><a href="#">Lab</a><a href="#">CaveText</a><a href="#">For teachers</a><a href="#">Pricing</a></nav>
+    <a class="login" href="#">Log in</a>
+    <a class="btn btn-ink" href="#">Start free</a>
+  </div>
+</header>
+
+<main>
+  <section class="wrap hero">
+    <div>
+      <h1>Practical AI skills, with a certificate to show for it.</h1>
+      <p>Learn to use Generative AI at work, build real tools with it, and earn a PCC certificate. HRD Corp claimable.</p>
+      <div class="row">
+        <a class="btn btn-ink" href="#">Create a free account</a>
+        <a class="btn btn-line" href="#">Browse courses</a>
+      </div>
+    </div>
+    <div class="frame">
+      <h2>The PCC pathway, set by course length</h2>
+      <div class="ladder" role="list">
+        <div role="listitem"><b>Basic</b><span>1 day</span></div>
+        <div role="listitem"><b>Foundation</b><span>2 days</span></div>
+        <div role="listitem"><b>Practitioner</b><span>3 days</span></div>
+        <div role="listitem"><b>Professional</b><span>4 or 5 days</span></div>
+      </div>
+      <div class="base"><span>Every certificate can be checked online by its number.</span><img src="../../internal/app/static/pcc-badge.webp" alt="PCC badge"></div>
+    </div>
+  </section>
+
+  <section class="wrap start">
+    <h2>Three ways in. Pick the one that fits you.</h2>
+    <p>One account opens all three.</p>
+    <div class="doors">
+      <a class="door" href="#"><h3>Courses</h3><p><span class="who">For professionals and civil servants</span>ChatGPT and Gemini for reports, documents and analysis. Online, live or eBooks.</p><span class="btn btn-line">See courses</span></a>
+      <a class="door" href="#"><h3>The Lab</h3><p><span class="who">For anyone who wants to build</span>Turn Excel data into a dashboard and publish it with its own link on CaveHost.</p><span class="btn btn-line">Open the Lab</span></a>
+      <a class="door" href="#"><h3>Teachers Portal</h3><p><span class="who">For teachers, 14 days free</span>RPH prompts from any DSKP and One Page Report prompts, in BM or English.</p><span class="btn btn-line">Start the trial</span></a>
+    </div>
+  </section>
+
+  <section class="how">
+    <div class="wrap">
+      <h2>How a new learner gets going</h2>
+      <ol>
+        <li><b>Register</b><p>Name and email. Confirm from your inbox.</p></li>
+        <li><b>Try for free</b><p>Free eBooks, the gallery and CaveText's prompt library.</p></li>
+        <li><b>Join a course</b><p>Online at your pace, or live with Coach Adam.</p></li>
+        <li><b>Get certified</b><p>Pass the exam and download your PCC certificate.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="coach">
+    <div class="wrap">
+      <img src="../../internal/app/static/coach-adam-daniel.webp" alt="Coach Adam Daniel">
+      <div>
+        <h2>Taught by Coach Adam Daniel</h2>
+        <p>Founder of The Cave Consult. He has trained teams at MARA, GIATMARA, the armed forces and the private sector to use AI on real work.</p>
+        <ul class="creds">
+          <li>HRD Corp accredited trainer</li>
+          <li>JPK certified trainer</li>
+          <li>Certified Generative AI, ICTC</li>
+          <li>EMBM, UMPSA</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap end">
+    <h2>Start with a free account and your first lesson today.</h2>
+    <a class="btn btn-ink" href="#">Create a free account</a>
+  </section>
+</main>
+<footer><div class="wrap"><span>&copy; 2026 The Cave Consult</span><a href="#">Verify a certificate</a><a href="#">Community</a><a href="#">Gallery</a><a href="#">BM / EN</a></div></footer>
+
+<nav class="proto" aria-label="Prototype variants"><a href="a.html">A · Open page</a><a href="b.html">B · Start here</a><a href="c.html" aria-current="page">C · Credential</a><a href="d.html">D · Product first</a></nav>
+</body>
+</html>

@@ -1,0 +1,209 @@
+<!doctype html>
+<!-- PROTOTYPE, throwaway. Question: what should a whiter, simpler CAVELMS home look like? Variant A: "Open page". -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CAVELMS, variant A: Open page</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Public+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --white:#ffffff; --ink:#1f2124; --gold:#d2a649; --gold-text:#86610f; --mist:#f3f3f1; --line:#e6e6e2; --muted:#5d6066;
+  --display:"Bricolage Grotesque",system-ui,sans-serif; --body:"Public Sans",system-ui,sans-serif;
+  --gutter:clamp(1.25rem,5vw,5rem); --max:1240px;
+}
+*{box-sizing:border-box;margin:0}
+body{font:400 1rem/1.6 var(--body);color:var(--ink);background:var(--white);-webkit-font-smoothing:antialiased}
+a{color:inherit}
+img{display:block;max-width:100%}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.wrap{max-width:var(--max);margin:0 auto;padding:0 var(--gutter)}
+
+/* header: five flat links, no dropdowns */
+header{position:sticky;top:0;background:rgba(255,255,255,.94);backdrop-filter:blur(8px);z-index:5;border-bottom:1px solid var(--line)}
+.bar{display:flex;align-items:center;gap:2rem;height:76px}
+.bar img{height:34px;width:auto}
+.bar nav{display:flex;gap:1.75rem;margin-left:auto;font-weight:600;font-size:.9375rem}
+.bar nav a{text-decoration:none;padding:.25rem 0;border-bottom:2px solid transparent}
+.bar nav a:hover{border-color:var(--gold)}
+.acts{display:flex;gap:.75rem;align-items:center}
+.btn{white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;font:600 .9375rem/1 var(--body);padding:.85rem 1.3rem;border-radius:999px;text-decoration:none;border:2px solid var(--ink);transition:background .15s,color .15s}
+.btn-ink{background:var(--ink);color:var(--white)}
+.btn-ink:hover{background:var(--gold);border-color:var(--gold);color:var(--ink)}
+.btn-line{background:transparent}
+.btn-line:hover{background:var(--ink);color:var(--white)}
+.link{font-weight:600;text-decoration:none}
+.lang{font-size:.8125rem;color:var(--muted);font-weight:600}
+
+/* hero: the logo's gold arch frames the product */
+.hero{display:grid;grid-template-columns:1.1fr .9fr;gap:clamp(2rem,6vw,6rem);align-items:end;padding-block:clamp(3rem,9vw,7.5rem) clamp(3rem,7vw,6rem)}
+h1{font:800 clamp(2.75rem,1.2rem + 5.6vw,6.25rem)/.95 var(--display);letter-spacing:-.035em}
+.hero p{font-size:1.25rem;max-width:34ch;margin:1.75rem 0 2.25rem;color:var(--muted)}
+.hero .acts{flex-wrap:wrap}
+.arch{position:relative;aspect-ratio:4/5;border-radius:999px 999px 0 0;overflow:hidden;background:var(--gold)}
+.arch img{position:absolute;inset:14% 0 0 0;width:100%;height:86%;object-fit:cover;object-position:left top;border-radius:999px 999px 0 0}
+.note{font-size:.875rem;color:var(--muted);margin-top:1rem}
+
+/* trust */
+.trust{display:flex;flex-wrap:wrap;align-items:center;gap:1.25rem 3rem;padding:2rem 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.trust span{font-size:.875rem;color:var(--muted);margin-right:auto}
+.trust img{height:40px;width:auto;filter:grayscale(1);opacity:.8}
+
+/* three paths: the only decision a new visitor makes */
+.paths{padding-block:clamp(4rem,9vw,8rem)}
+h2{font:700 clamp(2rem,1.4rem + 2.4vw,3.25rem)/1.05 var(--display);letter-spacing:-.025em;max-width:18ch}
+.lede{color:var(--muted);font-size:1.125rem;margin-top:1rem;max-width:52ch}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);margin-top:3.5rem;border-top:2px solid var(--ink)}
+.path{padding:2rem 2rem 2.5rem 0;display:flex;flex-direction:column;gap:1rem;text-decoration:none;position:relative}
+.path+.path{padding-left:2rem;border-left:1px solid var(--line)}
+.path::before{content:"";position:absolute;top:-2px;left:0;right:0;height:6px;background:var(--gold);transform:scaleX(0);transform-origin:left;transition:transform .25s}
+.path:hover::before,.path:focus-visible::before{transform:scaleX(1)}
+.path h3{font:700 1.625rem/1.15 var(--display);letter-spacing:-.015em}
+.path p{color:var(--muted)}
+.path ul{list-style:none;padding:0;display:grid;gap:.4rem;font-size:.9375rem}
+.path li::before{content:"";display:inline-block;width:.5rem;height:.5rem;border-radius:50%;background:var(--gold);margin-right:.6rem;vertical-align:.1em}
+.path .go{margin-top:auto;font-weight:600;color:var(--gold-text)}
+.tag{align-self:flex-start;font-size:.8125rem;font-weight:600;background:var(--mist);padding:.3rem .65rem;border-radius:999px}
+
+/* steps: a real sequence, so numbered */
+.steps{background:var(--mist);padding:clamp(4rem,8vw,7rem) 0}
+.steps ol{list-style:none;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:2.5rem;margin-top:3rem;counter-reset:s}
+.steps li{counter-increment:s}
+.steps li::before{content:counter(s);display:grid;place-items:center;width:3rem;height:3rem;border-radius:50%;background:var(--ink);color:var(--gold);font:700 1.25rem var(--display);margin-bottom:1.25rem}
+.steps h3{font:700 1.25rem/1.2 var(--display);margin-bottom:.4rem}
+.steps p{color:var(--muted)}
+
+/* coach */
+.coach{display:grid;grid-template-columns:.8fr 1.2fr;gap:clamp(2rem,6vw,6rem);align-items:center;padding-block:clamp(4rem,9vw,8rem)}
+.coach img{border-radius:12px;aspect-ratio:4/5;object-fit:cover}
+blockquote{font:500 clamp(1.5rem,1rem + 1.6vw,2.25rem)/1.25 var(--display);letter-spacing:-.015em}
+.who{margin-top:1.5rem;font-weight:600}
+.who small{display:block;font-weight:400;color:var(--muted)}
+
+/* closing band: the one black area */
+.close{background:var(--ink);color:var(--white);padding:clamp(4rem,8vw,6.5rem) 0;text-align:center}
+.close h2{margin:0 auto;max-width:20ch}
+.close p{color:#c9c9c1;margin:1rem auto 2rem;max-width:44ch}
+.close .btn-ink{background:var(--gold);border-color:var(--gold);color:var(--ink)}
+.close .btn-ink:hover{background:var(--white);border-color:var(--white)}
+footer{padding:2.5rem 0;font-size:.875rem;color:var(--muted)}
+footer .wrap{display:flex;flex-wrap:wrap;gap:1rem 2rem}
+footer .wrap span{margin-right:auto}
+
+@media (max-width:900px){
+  .bar nav{display:none}
+  .bar .acts{margin-left:auto}
+  .bar .link,.lang{display:none}
+  .hero,.coach{grid-template-columns:1fr}
+  .arch{max-width:380px;aspect-ratio:1}
+  .grid3,.steps ol{grid-template-columns:1fr}
+  .path,.path+.path{padding:2rem 0;border-left:0;border-bottom:1px solid var(--line)}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* prototype switcher */
+.proto{position:fixed;max-width:calc(100vw - 1rem);overflow-x:auto;bottom:1rem;left:50%;transform:translateX(-50%);display:flex;gap:.25rem;background:#000;color:#fff;padding:.35rem;border-radius:999px;font:600 .8125rem var(--body);z-index:99;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.proto a{white-space:nowrap;color:#fff;text-decoration:none;padding:.45rem .9rem;border-radius:999px}
+.proto a[aria-current]{background:var(--gold);color:#000}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <a href="#"><img src="../../internal/app/static/cavelms-logo.webp" alt="CAVELMS"></a>
+    <nav aria-label="Main">
+      <a href="#">Courses</a><a href="#">Lab</a><a href="#">CaveText</a><a href="#">For teachers</a><a href="#">Pricing</a>
+    </nav>
+    <div class="acts">
+      <span class="lang">BM / <b>EN</b></span>
+      <a class="link" href="#">Log in</a>
+      <a class="btn btn-ink" href="#">Start free</a>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="wrap hero">
+    <div>
+      <h1>Learn AI by building something real.</h1>
+      <p>Courses, eBooks and hands-on tools for Malaysian professionals and teachers. Make an account in a minute and try it today.</p>
+      <div class="acts">
+        <a class="btn btn-ink" href="#">Create a free account</a>
+        <a class="btn btn-line" href="#paths">See what you can do</a>
+      </div>
+      <p class="note">No card needed. Teachers get 14 days of the Teachers Portal free.</p>
+    </div>
+    <div class="arch"><img src="../../internal/app/static/home-dashboard.webp" alt="A team building a dashboard on a large screen"></div>
+  </section>
+
+  <div class="wrap">
+    <div class="trust">
+      <span>HRD Corp claimable. Run by The Cave Consult.</span>
+      <img src="../../internal/app/static/hrd-corp-logo.webp" alt="HRD Corp">
+      <img src="../../internal/app/static/eperolehan-logo.webp" alt="ePerolehan, MOF registered">
+      <img src="../../internal/app/static/jpk-logo.webp" alt="JPK">
+      <img src="../../internal/app/static/cave-consult-logo.webp" alt="The Cave Consult">
+    </div>
+  </div>
+
+  <section class="wrap paths" id="paths">
+    <h2>Pick where you want to start.</h2>
+    <p class="lede">Everything in CAVELMS sits under one of these three. You can switch any time; it is the same account.</p>
+    <div class="grid3">
+      <a class="path" href="#">
+        <span class="tag">Most popular</span>
+        <h3>Learn AI for work</h3>
+        <p>Use ChatGPT and Gemini for reports, documents and analysis.</p>
+        <ul><li>Live and online courses</li><li>Digital eBooks</li><li>PCC certificate</li></ul>
+        <span class="go">Browse courses</span>
+      </a>
+      <a class="path" href="#">
+        <span class="tag">Hands-on</span>
+        <h3>Build with AI</h3>
+        <p>Turn an Excel file into a live dashboard and put it online.</p>
+        <ul><li>The Lab workspace</li><li>Publish on CaveHost</li><li>CaveText prompt library</li></ul>
+        <span class="go">Open the Lab</span>
+      </a>
+      <a class="path" href="#">
+        <span class="tag">14 days free</span>
+        <h3>Teach with AI</h3>
+        <p>Get RPH and OPR prompts ready to paste into your chatbot.</p>
+        <ul><li>RPH from any DSKP</li><li>One Page Reports</li><li>Bahasa Melayu or English</li></ul>
+        <span class="go">Try the Teachers Portal</span>
+      </a>
+    </div>
+  </section>
+
+  <section class="steps">
+    <div class="wrap">
+      <h2>From sign-up to your first result in three steps.</h2>
+      <ol>
+        <li><h3>Make an account</h3><p>Your name and email. We send a link to confirm it.</p></li>
+        <li><h3>Choose a path</h3><p>Courses, the Lab or the Teachers Portal. Each opens with a short guided start.</p></li>
+        <li><h3>Make something</h3><p>A dashboard, a lesson plan, a report. Keep it, share it, or earn a certificate.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="wrap coach">
+    <img src="../../internal/app/static/coach-adam-daniel.webp" alt="Coach Adam Daniel">
+    <div>
+      <blockquote>Learning AI is not just knowing how to use it. It means being able to make something truly useful.</blockquote>
+      <p class="who">Coach Adam Daniel<small>Founder, The Cave Consult. HRD Corp accredited trainer, JPK certified.</small></p>
+    </div>
+  </section>
+
+  <section class="close">
+    <div class="wrap">
+      <h2>Your first AI project starts with a free account.</h2>
+      <p>Join the educators, civil servants and professionals already learning on CAVELMS.</p>
+      <a class="btn btn-ink" href="#">Start free</a>
+    </div>
+  </section>
+</main>
+<footer><div class="wrap"><span>&copy; 2026 The Cave Consult</span><a href="#">Verify a certificate</a><a href="#">Community</a><a href="#">Gallery</a><a href="#">Contact</a></div></footer>
+
+<nav class="proto" aria-label="Prototype variants"><a href="a.html" aria-current="page">A · Open page</a><a href="b.html">B · Start here</a><a href="c.html">C · Credential</a><a href="d.html">D · Product first</a></nav>
+</body>
+</html>

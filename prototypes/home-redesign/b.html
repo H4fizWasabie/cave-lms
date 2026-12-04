@@ -1,0 +1,202 @@
+<!doctype html>
+<!-- PROTOTYPE, throwaway. Question: what should a whiter, simpler CAVELMS home look like? Variant B: "Start here", the home is a goal picker. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CAVELMS, variant B: Start here</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400;62..125,600;62..125,800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --white:#ffffff; --ink:#1f2124; --gold:#d2a649; --gold-text:#86610f; --gold-wash:#fbf5e6; --line:#e8e8e4; --muted:#5d6066;
+  --font:"Archivo",system-ui,sans-serif; --gutter:clamp(1.25rem,5vw,4rem);
+}
+*{box-sizing:border-box;margin:0}
+body{font:400 1rem/1.6 var(--font);font-stretch:100%;color:var(--ink);background:var(--white);-webkit-font-smoothing:antialiased}
+a{color:inherit}
+img{display:block;max-width:100%}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 var(--gutter)}
+
+/* header: logo, menu, two actions. Nothing else competes with the picker. */
+header .wrap{display:flex;align-items:center;gap:1.5rem;height:80px}
+header img{height:32px;width:auto}
+header .sp{margin-left:auto}
+.menu{position:relative}
+.menu summary{list-style:none;cursor:pointer;font-weight:600;font-size:.9375rem;padding:.6rem .9rem;border-radius:8px}
+.menu summary::-webkit-details-marker{display:none}
+.menu summary:hover,.menu[open] summary{background:var(--gold-wash)}
+.menu div{position:absolute;right:0;top:calc(100% + .5rem);background:var(--white);border:1px solid var(--line);border-radius:12px;padding:.5rem;min-width:220px;box-shadow:0 18px 40px -20px rgba(31,33,36,.35);display:grid}
+.menu div a{text-decoration:none;padding:.6rem .8rem;border-radius:8px;font-size:.9375rem}
+.menu div a:hover{background:var(--gold-wash)}
+.btn{white-space:nowrap;display:inline-flex;align-items:center;font:600 .9375rem/1 var(--font);padding:.85rem 1.25rem;border-radius:8px;text-decoration:none;border:0;cursor:pointer}
+.btn-ink{background:var(--ink);color:var(--white)}
+.btn-ink:hover{background:#000}
+.btn-gold{background:var(--gold);color:var(--ink)}
+.btn-gold:hover{background:#c39532}
+.plain{font-weight:600;text-decoration:none;font-size:.9375rem}
+
+/* the question */
+.ask{text-align:center;padding:clamp(3.5rem,10vw,8rem) 0 2.5rem}
+.ask h1{font:800 clamp(2.5rem,1rem + 6vw,5.75rem)/.95 var(--font);font-stretch:118%;letter-spacing:-.02em;max-width:14ch;margin:0 auto}
+.ask p{color:var(--muted);font-size:1.1875rem;margin:1.5rem auto 0;max-width:44ch}
+
+/* three goals; the chosen one turns gold and opens its plan below */
+.goals{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-top:3rem}
+.goal{all:unset;box-sizing:border-box;cursor:pointer;border:1.5px solid var(--line);border-radius:16px;padding:1.75rem;display:grid;gap:.75rem;align-content:start;background:var(--white);transition:border-color .15s,background .15s,transform .15s}
+.goal:hover{border-color:var(--ink)}
+.goal:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.goal[aria-pressed="true"]{border-color:var(--gold);background:var(--gold-wash)}
+.goal svg{width:44px;height:44px}
+.goal b{font-size:1.375rem;font-stretch:110%;line-height:1.15}
+.goal span{color:var(--muted);font-size:.9375rem}
+.goal .tick{justify-self:end;width:26px;height:26px;border-radius:50%;border:1.5px solid var(--line);margin-top:-2.75rem;display:grid;place-items:center;font-size:.875rem;color:transparent}
+.goal[aria-pressed="true"] .tick{background:var(--ink);border-color:var(--ink);color:var(--gold)}
+
+/* the plan for the chosen goal */
+.plan{margin:1rem 0 0;border-radius:16px;background:var(--ink);color:var(--white);padding:clamp(1.75rem,4vw,3rem);display:grid;grid-template-columns:1fr auto;gap:2rem;align-items:end}
+.plan h2{font:800 clamp(1.5rem,1rem + 1.5vw,2.25rem)/1.1 var(--font);font-stretch:112%}
+.plan ol{list-style:none;padding:0;margin-top:1.5rem;display:grid;grid-template-columns:repeat(3,1fr);gap:1.5rem;counter-reset:s}
+.plan li{counter-increment:s;color:#c9c9c1;font-size:.9375rem;border-top:2px solid #3a3c40;padding-top:1rem}
+.plan li::before{content:"Step " counter(s);display:block;color:var(--gold);font-weight:600;font-size:.8125rem;margin-bottom:.25rem}
+.plan li b{color:var(--white);display:block;font-size:1.0625rem}
+.plan .cta{display:grid;gap:.6rem;justify-items:end}
+.plan small{color:#a6a8ad}
+.plan.swap{animation:in .3s ease}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}
+
+/* proof, kept short */
+.proof{display:grid;grid-template-columns:1.2fr 1fr;gap:clamp(2rem,6vw,5rem);align-items:center;padding:clamp(5rem,10vw,8rem) 0}
+.proof h2{font:800 clamp(1.75rem,1.2rem + 1.8vw,2.75rem)/1.05 var(--font);font-stretch:112%}
+.proof p{color:var(--muted);margin-top:1rem;max-width:46ch}
+.logos{display:flex;flex-wrap:wrap;gap:1.5rem 2.25rem;margin-top:2rem;align-items:center}
+.logos img{height:38px;width:auto}
+.card{border:1.5px solid var(--line);border-radius:16px;overflow:hidden;display:grid;grid-template-columns:120px 1fr}
+.card img{height:100%;object-fit:cover}
+.card div{padding:1.25rem 1.5rem}
+.card q{font-size:1.0625rem;line-height:1.45}
+.card small{display:block;margin-top:.75rem;color:var(--muted)}
+
+/* level strip */
+.levels{border-top:1px solid var(--line);padding:3rem 0 6rem}
+.levels h2{font:600 1rem var(--font);color:var(--muted)}
+.lv{display:grid;grid-template-columns:repeat(4,1fr);margin-top:1.25rem;gap:.5rem}
+.lv div{padding:1rem 1.25rem;border-radius:10px;background:var(--gold-wash)}
+.lv div:nth-child(2){background:#f5e7c2}.lv div:nth-child(3){background:#e9cf8c}.lv div:nth-child(4){background:var(--gold)}
+.lv b{display:block;font-stretch:110%}
+.lv span{font-size:.875rem;color:var(--ink)}
+footer{border-top:1px solid var(--line);padding:2rem 0 5rem;color:var(--muted);font-size:.875rem}
+footer .wrap{display:flex;gap:1.5rem;flex-wrap:wrap}
+footer span{margin-right:auto}
+
+@media (max-width:860px){
+  header .plain{display:none}
+  .goals,.plan ol,.lv{grid-template-columns:1fr}
+  .plan,.proof{grid-template-columns:1fr}
+  .plan .cta{justify-items:start}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.proto{position:fixed;max-width:calc(100vw - 1rem);overflow-x:auto;bottom:1rem;left:50%;transform:translateX(-50%);display:flex;gap:.25rem;background:#000;color:#fff;padding:.35rem;border-radius:999px;font:600 .8125rem var(--font);z-index:99;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.proto a{white-space:nowrap;color:#fff;text-decoration:none;padding:.45rem .9rem;border-radius:999px}
+.proto a[aria-current]{background:var(--gold);color:#000}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <a href="#"><img src="../../internal/app/static/cavelms-logo.webp" alt="CAVELMS"></a>
+    <span class="sp"></span>
+    <details class="menu">
+      <summary>Explore</summary>
+      <div>
+        <a href="#">Courses and eBooks</a><a href="#">The Lab</a><a href="#">CaveText</a><a href="#">Teachers Portal</a><a href="#">Pricing</a><a href="#">Verify a certificate</a><a href="#">Bahasa Melayu</a>
+      </div>
+    </details>
+    <a class="plain" href="#">Log in</a>
+    <a class="btn btn-ink" href="#">Start free</a>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="ask">
+    <h1>What do you want to do with AI?</h1>
+    <p>Pick one. We show you exactly where to start, and you can try it before you pay anything.</p>
+  </section>
+
+  <div class="goals" role="group" aria-label="Your goal">
+    <button class="goal" aria-pressed="true" data-k="learn">
+      <svg viewBox="0 0 44 44" fill="none" stroke="#1f2124" stroke-width="2"><path d="M4 16 22 8l18 8-18 8z"/><path d="M11 19v9c0 3 5 6 11 6s11-3 11-6v-9" /><path d="M40 16v10" stroke="#d2a649" stroke-width="3"/></svg>
+      <span class="tick">&#10003;</span>
+      <b>Use AI at work</b>
+      <span>Reports, documents and analysis with ChatGPT and Gemini.</span>
+    </button>
+    <button class="goal" aria-pressed="false" data-k="build">
+      <svg viewBox="0 0 44 44" fill="none" stroke="#1f2124" stroke-width="2"><rect x="5" y="7" width="34" height="26" rx="3"/><path d="M12 27v-6M19 27V15M26 27v-9" /><path d="M33 27V12" stroke="#d2a649" stroke-width="3"/><path d="M15 38h14"/></svg>
+      <span class="tick">&#10003;</span>
+      <b>Build a dashboard or app</b>
+      <span>From an Excel file to a live page on the web.</span>
+    </button>
+    <button class="goal" aria-pressed="false" data-k="teach">
+      <svg viewBox="0 0 44 44" fill="none" stroke="#1f2124" stroke-width="2"><rect x="9" y="5" width="26" height="34" rx="2"/><path d="M15 14h14M15 20h14M15 26h8"/><path d="M27 32l3 3 6-7" stroke="#d2a649" stroke-width="3"/></svg>
+      <span class="tick">&#10003;</span>
+      <b>Plan my lessons</b>
+      <span>RPH and OPR prompts for teachers, in BM or English.</span>
+    </button>
+  </div>
+
+  <section class="plan" id="plan" aria-live="polite"></section>
+
+  <section class="proof">
+    <div>
+      <h2>Built by trainers who teach this every week.</h2>
+      <p>CAVELMS is run by The Cave Consult, an HRD Corp registered training provider. Live courses are HRD Corp claimable and lead to a PCC certificate.</p>
+      <div class="logos">
+        <img src="../../internal/app/static/hrd-corp-logo.webp" alt="HRD Corp">
+        <img src="../../internal/app/static/eperolehan-logo.webp" alt="ePerolehan, MOF registered">
+        <img src="../../internal/app/static/jpk-logo.webp" alt="JPK">
+        <img src="../../internal/app/static/cave-consult-logo.webp" alt="The Cave Consult">
+      </div>
+    </div>
+    <figure class="card">
+      <img src="../../internal/app/static/coach-adam-daniel.webp" alt="Coach Adam Daniel">
+      <div><q>Learning AI means being able to make something truly useful.</q><small>Coach Adam Daniel, founder</small></div>
+    </figure>
+  </section>
+
+  <section class="levels">
+    <h2>Live courses lead to a PCC certificate, by length</h2>
+    <div class="lv">
+      <div><b>Basic</b><span>1 day</span></div>
+      <div><b>Foundation</b><span>2 days</span></div>
+      <div><b>Practitioner</b><span>3 days</span></div>
+      <div><b>Professional</b><span>4 or 5 days</span></div>
+    </div>
+  </section>
+</main>
+<footer><div class="wrap"><span>&copy; 2026 The Cave Consult</span><a href="#">Community</a><a href="#">Gallery</a><a href="#">Contact</a></div></footer>
+
+<nav class="proto" aria-label="Prototype variants"><a href="a.html">A · Open page</a><a href="b.html" aria-current="page">B · Start here</a><a href="c.html">C · Credential</a><a href="d.html">D · Product first</a></nav>
+
+<script>
+const plans = {
+  learn: {h:"Start with a free eBook, then join a course.", s:[["Make an account","Name and email, one minute."],["Read a free eBook","Prompting basics for daily work."],["Join a course","Online or live. Live courses give a PCC certificate."]], b:"Create my account", n:"Free to start. Courses are priced per course."},
+  build: {h:"Build your first dashboard this afternoon.", s:[["Make an account","Name and email, one minute."],["Open the Lab","Upload an Excel or CSV file."],["Publish it","Your dashboard gets its own web link on CaveHost."]], b:"Create my account", n:"The Lab needs a Lab Plan to publish. Look around first for free."},
+  teach: {h:"Your first RPH prompt in five minutes.", s:[["Make an account","Name and email, one minute."],["Fill your Teacher profile","Your subjects and years."],["Pick a DSKP","Get an RPH or OPR prompt to paste into your chatbot."]], b:"Start my 14-day trial", n:"14 days free, no card. Then Teachers Portal Pro, monthly or yearly."}
+};
+const plan = document.getElementById('plan');
+function show(k){
+  const p = plans[k];
+  plan.innerHTML = `<div><h2>${p.h}</h2><ol>${p.s.map(([b,t])=>`<li><b>${b}</b>${t}</li>`).join('')}</ol></div>
+    <div class="cta"><a class="btn btn-gold" href="#">${p.b}</a><small>${p.n}</small></div>`;
+  plan.classList.remove('swap'); void plan.offsetWidth; plan.classList.add('swap');
+}
+document.querySelectorAll('.goal').forEach(g => g.addEventListener('click', () => {
+  document.querySelectorAll('.goal').forEach(x => x.setAttribute('aria-pressed', x === g));
+  show(g.dataset.k);
+}));
+show('learn');
+</script>
+</body>
+</html>

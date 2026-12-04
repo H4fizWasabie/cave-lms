@@ -1,0 +1,259 @@
+<!doctype html>
+<!-- PROTOTYPE, throwaway. Variant D: "Product first", after a reference Abah liked: headline + three points left, product screens collage right, dark numbered band. Black and gold, brand fonts. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CAVELMS, variant D: Product first</title>
+<style>
+@font-face{font-family:"Public Sans";src:url(../../internal/app/static/fonts/public-sans-latin-400.woff2) format("woff2");font-weight:400}
+@font-face{font-family:"Public Sans";src:url(../../internal/app/static/fonts/public-sans-latin-600.woff2) format("woff2");font-weight:600}
+@font-face{font-family:"Public Sans";src:url(../../internal/app/static/fonts/public-sans-latin-700.woff2) format("woff2");font-weight:700}
+@font-face{font-family:"Source Serif 4";src:url(../../internal/app/static/fonts/source-serif-4-latin-600.woff2) format("woff2");font-weight:600}
+:root{
+  --white:#ffffff; --page:#fbfbf9; --ink:#1f2124; --ink-2:#2b2d31; --gold:#d2a649; --gold-text:#86610f; --gold-wash:#f8efd9; --gold-line:#ecd9a8;
+  --line:#e6e6e2; --muted:#5d6066; --ok:#1d6a43;
+  --sans:"Public Sans",system-ui,sans-serif; --serif:"Source Serif 4",Georgia,serif; --gutter:clamp(1.25rem,4.5vw,4rem);
+}
+*{box-sizing:border-box;margin:0}
+body{font:400 1rem/1.6 var(--sans);color:var(--ink);background:var(--page);-webkit-font-smoothing:antialiased}
+a{color:inherit}
+img{display:block;max-width:100%}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.wrap{max-width:1320px;margin:0 auto;padding-inline:var(--gutter)}
+
+/* header: two links and one button, like the reference */
+header .wrap{display:flex;align-items:center;gap:2rem;height:96px;border-bottom:1px solid var(--line)}
+header .logo img{height:40px;width:auto}
+header nav{display:flex;gap:2.25rem;margin-inline:auto;font-size:1rem;color:var(--ink-2)}
+header nav a{text-decoration:none}
+header nav a:hover{color:var(--gold-text)}
+.btn{display:inline-flex;align-items:center;gap:.6rem;white-space:nowrap;font:600 1rem/1 var(--sans);padding:1rem 1.5rem;border-radius:6px;text-decoration:none;background:var(--ink);color:var(--white)}
+.btn:hover{background:#000}
+.btn svg{width:18px;height:18px}
+.login{font-weight:600;text-decoration:none;white-space:nowrap}
+
+/* hero */
+.hero{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:clamp(2rem,4vw,4rem);align-items:center;padding-block:clamp(3rem,6vw,5rem) clamp(4rem,7vw,6rem)}
+h1{font:700 clamp(2.75rem,1.4rem + 4.2vw,5rem)/1.02 var(--sans);letter-spacing:-.035em}
+.sub{font:600 clamp(1.375rem,1rem + 1.1vw,2rem)/1.2 var(--sans);color:var(--gold-text);margin-top:.75rem;letter-spacing:-.01em}
+.bar{width:64px;height:4px;background:var(--gold);margin:1.75rem 0 2rem;border-radius:2px}
+.points{list-style:none;padding:0;display:grid;gap:1.4rem;max-width:34rem}
+.points li{display:grid;grid-template-columns:32px 1fr;gap:1rem;font-size:1.1875rem;line-height:1.5;color:var(--ink-2)}
+.points svg{width:30px;height:30px;stroke:var(--ink);fill:none;stroke-width:1.75}
+.points svg .g{stroke:var(--gold)}
+.hero .cta{display:flex;gap:1.5rem;align-items:center;margin-top:2.5rem;flex-wrap:wrap}
+
+/* collage: CSS-drawn screens of CAVELMS itself */
+.collage{position:relative;padding:2rem 0 9rem 2rem}
+.collage::before{content:"";position:absolute;inset:0 0 2.5rem 0;background:linear-gradient(135deg,var(--gold-wash),#fff 70%);clip-path:polygon(18% 0,100% 0,100% 100%,0 100%,0 22%);border-radius:8px}
+.app{position:relative;display:grid;grid-template-columns:128px 1fr;background:var(--white);border-radius:10px;box-shadow:0 30px 60px -30px rgba(31,33,36,.35);overflow:hidden;font-size:.75rem}
+.side{background:var(--ink);color:#d9d9d4;padding:1.1rem .9rem;display:grid;align-content:start;gap:1rem}
+.side img{width:100px;margin-bottom:.6rem}
+.side span{display:flex;gap:.5rem;align-items:center}
+.side span::before{content:"";width:10px;height:10px;border:1.5px solid #8b8d92;border-radius:3px}
+.side span.on{color:var(--gold)}
+.side span.on::before{border-color:var(--gold);background:var(--gold)}
+.main{padding:1rem 1.1rem 1.25rem;background:#f6f6f3}
+.main .h4{font-weight:700;font-size:.875rem;display:flex;justify-content:space-between;align-items:center;margin-bottom:.8rem}
+.main .h4 small{font-weight:700;font-weight:400;background:#fff;border:1px solid var(--line);padding:.2rem .5rem;border-radius:4px;font-size:.6875rem}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:.5rem}
+.stat{background:#fff;border-radius:6px;padding:.6rem .7rem;display:flex;gap:.5rem;align-items:center}
+.stat i{width:18px;height:18px;border:2px solid var(--gold);border-radius:5px;flex:none}
+.stat b{display:block;font-size:.9375rem}
+.stat em{font-style:normal;color:var(--muted);font-size:.6875rem}
+.duo{display:grid;grid-template-columns:1.5fr 1fr;gap:.5rem;margin-top:.5rem}
+.panel{background:#fff;border-radius:6px;padding:.8rem .9rem}
+.panel .h5{font-weight:700;font-size:.75rem;margin-bottom:.7rem}
+.prog{margin-bottom:.7rem;font-size:.6875rem}
+.prog div{height:6px;background:#eeeeea;border-radius:3px;margin-top:.3rem;position:relative}
+.prog div::after{content:"";position:absolute;inset:0 auto 0 0;width:var(--w);background:linear-gradient(90deg,var(--ink),var(--gold));border-radius:3px}
+.donut{width:96px;height:96px;border-radius:50%;margin:.25rem auto 0;background:conic-gradient(var(--gold) 0 78%,#efe7d2 0);display:grid;place-items:center}
+.donut b{width:70px;height:70px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:1.25rem}
+
+.list{position:absolute;left:0;bottom:0;width:58%;background:#fff;border-radius:10px;box-shadow:0 24px 48px -24px rgba(31,33,36,.4);padding:1rem 1.1rem;font-size:.6875rem}
+.list .h5{font-weight:700;font-size:.8125rem;margin-bottom:.6rem}
+.row{display:grid;grid-template-columns:12px 1.2fr 1fr 1fr 70px;gap:.6rem;align-items:center;padding:.4rem 0}
+.row.head{color:var(--muted);border-bottom:1px solid var(--line)}
+.dot{width:10px;height:10px;border-radius:50%;background:#e6e6e2}
+.ln{height:5px;background:#eeeeea;border-radius:3px}
+.ln.g{background:linear-gradient(90deg,var(--gold) var(--w),#eeeeea 0)}
+.pill{font-size:.625rem;padding:.15rem .4rem;border-radius:99px;text-align:center}
+.pill.ok{background:#e3f0e8;color:var(--ok)}
+.pill.go{background:var(--gold-wash);color:var(--gold-text)}
+
+.cert{position:absolute;right:-1rem;bottom:1.5rem;width:36%;aspect-ratio:1.25;background:#fff;border-radius:8px;box-shadow:0 24px 48px -24px rgba(31,33,36,.45);padding:1rem;text-align:center;overflow:hidden}
+.cert::before,.cert::after{content:"";position:absolute;width:0;height:0;border-style:solid}
+.cert::before{left:0;bottom:0;border-width:28px 0 0 28px;border-color:transparent transparent transparent var(--ink)}
+.cert::after{right:0;bottom:0;border-width:0 0 70px 70px;border-color:transparent transparent var(--gold) transparent}
+.cert img.l{width:62%;margin:0 auto .4rem}
+.cert b{font:600 .9375rem var(--serif);display:block;margin-bottom:.5rem}
+.cert hr{border:0;height:3px;background:#efefeb;margin:.3rem auto;width:70%}
+.cert img.seal{position:absolute;right:12px;bottom:10px;width:34px;z-index:1}
+.cert i{position:absolute;left:18%;bottom:20%;font:italic 600 1.25rem var(--serif);color:#9a9ca1}
+
+/* dark band, numbered because it is a sequence */
+.band{background:var(--ink);color:var(--white);padding-block:clamp(3.5rem,6vw,5rem)}
+.band .wrap{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(1.5rem,3vw,3rem)}
+.step{display:grid;grid-template-columns:1fr 150px;gap:1rem;align-items:start}
+.num{display:flex;align-items:center;gap:1rem;font:700 2.75rem/1 var(--sans)}
+.num::after{content:"";width:56px;height:3px;background:var(--gold)}
+.step .sh{font:700 1.75rem/1.1 var(--sans);text-transform:uppercase;letter-spacing:.01em;margin:.9rem 0 .6rem}
+.step p{color:#c9c9c1;font-size:.9375rem}
+.win{background:#fff;border-radius:8px;overflow:hidden;color:var(--ink);font-size:.625rem;box-shadow:0 20px 40px -20px #000}
+.win .top{background:var(--gold);height:20px;display:flex;gap:4px;align-items:center;padding-left:8px}
+.win .top i{width:5px;height:5px;border-radius:50%;background:var(--ink)}
+.win .body{padding:.7rem;display:grid;gap:.45rem}
+.win .ln{height:5px}
+.win b{font-size:.6875rem}
+.win svg{width:100%;height:56px}
+
+/* three ways in, kept simple */
+.ways{padding-block:clamp(4rem,7vw,6rem)}
+.ways h2{font:700 clamp(1.875rem,1.3rem + 1.8vw,2.75rem)/1.1 var(--sans);letter-spacing:-.025em}
+.ways>p{color:var(--muted);margin-top:.6rem;font-size:1.125rem}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:1.25rem;margin-top:2.5rem}
+.card{background:#fff;border:1px solid var(--line);border-top:4px solid var(--gold);border-radius:8px;padding:1.75rem;text-decoration:none;display:grid;gap:.6rem;align-content:start}
+.card:hover{border-color:var(--ink);border-top-color:var(--gold)}
+.card h3{font-size:1.375rem}
+.card p{color:var(--muted)}
+.card span{font-weight:600;color:var(--gold-text);margin-top:.5rem}
+.trust{display:flex;flex-wrap:wrap;gap:1.5rem 3rem;align-items:center;justify-content:center;padding-block:2.5rem;border-top:1px solid var(--line)}
+.trust img{height:40px;width:auto}
+footer{background:var(--ink);color:#c9c9c1;font-size:.875rem;padding:2rem 0 5rem}
+footer .wrap{display:flex;gap:1.5rem;flex-wrap:wrap}
+footer span{margin-right:auto}
+
+@media (max-width:1000px){
+  header nav{display:none}
+  header .login{margin-left:auto}
+  .hero{grid-template-columns:minmax(0,1fr)}
+  .band .wrap,.cards{grid-template-columns:1fr}
+  .step{grid-template-columns:1fr 130px}
+}
+@media (max-width:560px){
+  header .login{display:none}
+  header .btn{margin-left:auto;padding:.8rem 1rem;font-size:.9375rem}
+  header .logo img{height:32px}
+  .collage{padding:1rem 0 4rem}
+  .app{grid-template-columns:1fr}.side{display:none}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .duo{grid-template-columns:1fr}.duo .panel+.panel{display:none}
+  .list{display:none}
+  .cert{width:52%;right:0;bottom:0}
+}
+
+.proto{position:fixed;max-width:calc(100vw - 1rem);overflow-x:auto;bottom:1rem;left:50%;transform:translateX(-50%);display:flex;gap:.25rem;background:#000;color:#fff;padding:.35rem;border-radius:999px;font:600 .8125rem var(--sans);z-index:99;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.proto a{white-space:nowrap;color:#fff;text-decoration:none;padding:.45rem .9rem;border-radius:999px}
+.proto a[aria-current]{background:var(--gold);color:#000}
+@media (max-width:560px){.proto a{padding:.45rem .6rem}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <a class="logo" href="#"><img src="../../internal/app/static/cavelms-logo.webp" alt="CAVELMS"></a>
+    <nav aria-label="Main"><a href="#">Why CAVELMS?</a><a href="#">Courses</a><a href="#">For teachers</a><a href="#">Contact us</a></nav>
+    <a class="login" href="#">Log in</a>
+    <a class="btn" href="#">Try it free <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+  </div>
+</header>
+
+<main>
+  <section class="wrap hero">
+    <div>
+      <h1>Generative AI learning platform</h1>
+      <p class="sub">practical, certified, built for work</p>
+      <div class="bar"></div>
+      <ul class="points">
+        <li><svg viewBox="0 0 30 30"><path d="M4 26V12M11 26V6M18 26v-9"/><path class="g" d="M25 26V9"/></svg>Courses and eBooks on ChatGPT and Gemini for real work, at your own pace.</li>
+        <li><svg viewBox="0 0 30 30"><rect x="3" y="5" width="24" height="17" rx="2"/><path class="g" d="M9 27h12M15 22v5"/></svg>Build dashboards in the Lab and publish them at your-app.cavelms.com.</li>
+        <li><svg viewBox="0 0 30 30"><circle cx="15" cy="12" r="7"/><path class="g" d="M10 18l-2 9 7-3 7 3-2-9"/></svg>PCC certificates, HRD Corp claimable. Checkable online by number.</li>
+      </ul>
+      <div class="cta"><a class="btn" href="#">Create a free account</a><a class="login" href="#">Browse courses</a></div>
+    </div>
+
+    <div class="collage" aria-hidden="true">
+      <div class="app">
+        <div class="side">
+          <img src="../../internal/app/static/cavelms-logo-light.webp" alt="">
+          <span class="on">My courses</span><span>The Lab</span><span>My exams</span><span>Certificates</span>
+        </div>
+        <div class="main">
+          <p class="h4">My learning <small>All courses</small></p>
+          <div class="stats">
+            <div class="stat"><i></i><div><b>6</b><em>Courses</em></div></div>
+            <div class="stat"><i></i><div><b>48</b><em>Lessons done</em></div></div>
+            <div class="stat"><i></i><div><b>3</b><em>Lab apps</em></div></div>
+            <div class="stat"><i></i><div><b>2</b><em>Certificates</em></div></div>
+          </div>
+          <div class="duo">
+            <div class="panel">
+              <p class="h5">Course progress</p>
+              <div class="prog">Generative AI for Productivity<div style="--w:92%"></div></div>
+              <div class="prog">AI Dashboard Development<div style="--w:64%"></div></div>
+              <div class="prog">Prompt Engineering Basics<div style="--w:38%"></div></div>
+              <div class="prog">Data Analytics with Gemini<div style="--w:20%"></div></div>
+              <div class="prog" style="margin:0">&nbsp;</div>
+            </div>
+            <div class="panel" style="text-align:center"><p class="h5">Completed</p><div class="donut"><b>78%</b></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="list">
+        <p class="h5">Exam results</p>
+        <div class="row head"><span></span><span>Name</span><span>Course</span><span>Score</span><span>Status</span></div>
+        <div class="row"><span class="dot"></span><span class="ln"></span><span class="ln"></span><span class="ln g" style="--w:88%"></span><span class="pill ok">Passed</span></div>
+        <div class="row"><span class="dot"></span><span class="ln"></span><span class="ln"></span><span class="ln g" style="--w:52%"></span><span class="pill go">In progress</span></div>
+        <div class="row"><span class="dot"></span><span class="ln"></span><span class="ln"></span><span class="ln g" style="--w:76%"></span><span class="pill ok">Passed</span></div>
+        <div class="row"><span class="dot"></span><span class="ln"></span><span class="ln"></span><span class="ln g" style="--w:95%"></span><span class="pill ok">Passed</span></div>
+      </div>
+      <div class="cert">
+        <img class="l" src="../../internal/app/static/cavelms-logo.webp" alt="">
+        <b>Certificate of Completion</b>
+        <hr><hr><hr style="width:50%">
+        <i>Adam</i>
+        <img class="seal" src="../../internal/app/static/pcc-badge.webp" alt="">
+      </div>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap">
+      <div class="step">
+        <div><div class="num">01</div><h2 class="sh">Learn</h2><p>Courses, eBooks and live classes with Coach Adam.</p></div>
+        <div class="win"><div class="top"><i></i><i></i><i></i></div><div class="body"><b>Courses</b><span class="ln"></span><span class="ln" style="width:70%"></span><span class="ln g" style="--w:60%"></span><span class="ln" style="width:85%"></span></div></div>
+      </div>
+      <div class="step">
+        <div><div class="num">02</div><h2 class="sh">Build</h2><p>Turn your data into a dashboard in the Lab and put it online.</p></div>
+        <div class="win"><div class="top"><i></i><i></i><i></i></div><div class="body"><b>Dashboard</b><svg viewBox="0 0 120 56"><rect x="8" y="34" width="14" height="18" fill="#ecd9a8"/><rect x="30" y="24" width="14" height="28" fill="#ecd9a8"/><rect x="52" y="30" width="14" height="22" fill="#ecd9a8"/><rect x="74" y="14" width="14" height="38" fill="#d2a649"/><path d="M6 40 30 28l24 6 22-18 34-12" fill="none" stroke="#1f2124" stroke-width="2.5"/></svg></div></div>
+      </div>
+      <div class="step">
+        <div><div class="num">03</div><h2 class="sh">Prove it</h2><p>Pass the exam and get a PCC certificate anyone can check.</p></div>
+        <div class="win"><div class="top"><i></i><i></i><i></i></div><div class="body" style="text-align:center"><b>PCC Certificate</b><span class="ln" style="width:80%;margin:auto"></span><span class="ln" style="width:60%;margin:auto"></span><img src="../../internal/app/static/pcc-badge.webp" alt="" style="width:30px;margin:.2rem auto 0"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap ways">
+    <h2>Three ways to start</h2>
+    <p>One free account opens all three.</p>
+    <div class="cards">
+      <a class="card" href="#"><h3>Use AI at work</h3><p>Reports, documents and analysis with ChatGPT and Gemini.</p><span>Browse courses</span></a>
+      <a class="card" href="#"><h3>Build with AI</h3><p>From an Excel file to a live dashboard on the web.</p><span>Open the Lab</span></a>
+      <a class="card" href="#"><h3>Teach with AI</h3><p>RPH and OPR prompts from any DSKP. 14 days free.</p><span>Try the Teachers Portal</span></a>
+    </div>
+  </section>
+
+  <div class="wrap trust">
+    <img src="../../internal/app/static/hrd-corp-logo.webp" alt="HRD Corp">
+    <img src="../../internal/app/static/eperolehan-logo.webp" alt="ePerolehan, MOF registered">
+    <img src="../../internal/app/static/jpk-logo.webp" alt="JPK">
+    <img src="../../internal/app/static/cave-consult-logo.webp" alt="The Cave Consult">
+  </div>
+</main>
+<footer><div class="wrap"><span>&copy; 2026 The Cave Consult</span><a href="#">Verify a certificate</a><a href="#">Community</a><a href="#">BM / EN</a></div></footer>
+
+<nav class="proto" aria-label="Prototype variants"><a href="a.html">A · Open page</a><a href="b.html">B · Start here</a><a href="c.html">C · Credential</a><a href="d.html" aria-current="page">D · Product first</a></nav>
+</body>
+</html>
