@@ -226,11 +226,13 @@ func TestTheProgramPageSaysWhenNoneAreComingInBothLanguages(t *testing.T) {
 	expectInOrder(t, content(body), "Tiada Program akan datang")
 }
 
-func TestTheProgramMenuLeadsToTheProgramPage(t *testing.T) {
+func TestTheFooterLeadsToThePastProgrammesPage(t *testing.T) {
 	t.Parallel()
 	s := newSite(t)
-	_, body := s.get("/")
-	expectInOrder(t, header(t, body), ">Program<", `href="/programmes"`, ">Certification<")
+	_, body := s.getAsking("/", "en")
+	expectInOrder(t, footerOf(body), ">About<", `href="/programmes">Past programmes<`, ">Certificates<")
+	_, body = s.getAsking("/", "ms")
+	expectInOrder(t, footerOf(body), ">Tentang<", `href="/programmes">Program terdahulu<`, ">Sijil<")
 }
 
 func TestTheAdminSidebarHasProgrammes(t *testing.T) {

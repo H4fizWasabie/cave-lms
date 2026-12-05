@@ -56,137 +56,223 @@ func expectInOrder(t *testing.T, body string, wants ...string) {
 	}
 }
 
-// A Plan holder's header has eight sections; a Visitor's has seven, without the Lab.
-func TestTheHeaderShowsTheEightSectionsInMalayAndEnglish(t *testing.T) {
+var (
+	mainNavOf = regexp.MustCompile(`(?s)<nav class="site-nav[^>]*>(.*?)</nav>`)
+	linkText  = regexp.MustCompile(`<a [^>]*>([^<]*)</a>`)
+)
+
+// navLinks is the text of the links in the header's main navigation, in order.
+func navLinks(t *testing.T, head string) []string {
+	t.Helper()
+	m := mainNavOf.FindStringSubmatch(head)
+	if m == nil {
+		t.Fatalf("header has no main navigation; header:\n%s", head)
+	}
+	if strings.Contains(m[1], "<details") {
+		t.Errorf("the main navigation has a dropdown; navigation:\n%s", m[1])
+	}
+	var links []string
+	for _, l := range linkText.FindAllStringSubmatch(m[1], -1) {
+		links = append(links, l[1])
+	}
+	return links
+}
+
+func expectNavLinks(t *testing.T, s *site, path, lang string, want ...string) {
+	t.Helper()
+	_, body := s.getAsking(path, lang)
+	if got := navLinks(t, header(t, body)); strings.Join(got, "|") != strings.Join(want, "|") {
+		t.Errorf("%s in %s: header links = %q, want %q", path, lang, got, want)
+	}
+}
+
+// The header has six plain links, named the same wherever the reader is; Teachers Portal keeps its English name in Malay.
+func TestTheHeaderHasSixPlainLinksInMalayAndEnglish(t *testing.T) {
 	t.Parallel()
-	_, s := labLearner(t)
+	_, s := caveHostSite(t)
 	for _, path := range []string{"/", "/courses", "/certificates"} {
-		_, body := s.getAsking(path, "en")
-		head := header(t, body)
-		expectInOrder(t, head, ">Home<", ">Courses<", ">Lab<", ">Classroom<", ">Pricing<", ">Program<", ">Certification<", ">Community<")
-		_, body = s.getAsking(path, "ms")
-		head = header(t, body)
-		expectInOrder(t, head, ">Utama<", ">Kursus<", ">Lab<", ">Kelas<", ">Harga<", ">Program<", ">Pensijilan<", ">Komuniti<")
+		expectNavLinks(t, s, path, "en", "CaveText", "Courses", "Teachers Portal", "Pricing")
+		expectNavLinks(t, s, path, "ms", "CaveText", "Kursus", "Teachers Portal", "Harga")
 	}
-	_, body := newSite(t).getAsking("/", "en")
-	head := header(t, body)
-	expectInOrder(t, head, ">Home<", ">Courses<", ">Classroom<", ">Pricing<", ">Program<", ">Certification<", ">Community<")
-	expectNone(t, head, ">Lab<")
+	expectNavLinks(t, newSite(t), "/", "en", "CaveText", "Courses", "Teachers Portal", "Pricing")
 }
 
-func TestTheCoursesMenuListsTheThreeLatestOpenCoursesThenAllCourses(t *testing.T) {
+// Lab and CaveHost show in the header only to those they are open to.
+func TestTheLabAndCaveHostShowInTheHeaderOnlyWhileSwitchedOn(t *testing.T) {
 	t.Parallel()
-	s := newSite(t)
-	s.loginAsNewAdmin("Abah", "admin@example.com", certPassword)
-	s.createCourse("Alpha", "First.", "")
-	_, body := s.get("/gallery")
-	expectInOrder(t, header(t, body), ">Alpha<", ">All courses<")
-	for _, title := range []string{"Beta", "Gamma", "Delta", "Epsilon"} {
-		s.createCourse(title, "More.", "")
-	}
-	s.post("/admin/courses/"+s.courseIDByTitle("Epsilon")+"/close", nil)
-	s.logOut()
-
-	_, body = s.get("/gallery")
-	head := header(t, body)
-	expectInOrder(t, head, ">Delta<", ">Gamma<", ">Beta<", ">All courses<")
-	expectNone(t, head, "Alpha", "Epsilon")
+	admin, ada := caveHostSite(t)
+	admin.createPlan("Lab Monthly", "30", "3")
+	admin.assignPlan("ada@example.com", admin.onlyPlanID())
+	expectNavLinks(t, ada, "/", "en", "Lab", "CaveText", "Courses", "Teachers Portal", "Pricing")
+	expectNavLinks(t, ada, "/", "ms", "Lab", "CaveText", "Kursus", "Teachers Portal", "Harga")
+	admin.assignCaveHost("ada@example.com", 30)
+	expectNavLinks(t, ada, "/", "en", "Lab", "CaveHost", "CaveText", "Courses", "Teachers Portal", "Pricing")
+	admin.ageAllPeriods(31)
+	expectNavLinks(t, ada, "/", "en", "CaveHost", "CaveText", "Courses", "Teachers Portal", "Pricing")
+	admin.ageAllCaveHostPeriods(31)
+	expectNavLinks(t, ada, "/", "en", "CaveText", "Courses", "Teachers Portal", "Pricing")
 }
 
-func TestTheErrorPageKeepsTheCoursesMenuAndDropsItWhenCoursesFail(t *testing.T) {
-	t.Parallel()
-	s := newSite(t)
-	s.loginAsNewAdmin("Abah", "admin@example.com", certPassword)
-	s.createCourse("Alpha", "First.", "")
-	s.logOut()
-
-	if _, err := s.db.Exec(`ALTER TABLE programmes RENAME TO programmes_gone`); err != nil {
-		t.Fatal(err)
-	}
-	res, body := s.get("/programmes")
-	expectStatus(t, res, body, http.StatusInternalServerError, "")
-	expectInOrder(t, header(t, body), ">Courses<", ">Alpha<", ">All courses<")
-
-	restore := breakCourses(t, s)
-	defer restore()
-	res, body = s.get("/courses")
-	expectStatus(t, res, body, http.StatusInternalServerError, "")
-	expectInOrder(t, header(t, body), ">Courses<", ">All courses<")
-}
-
-func TestMyCertificatesIsInTheCertificationMenuOnlyWhenLoggedIn(t *testing.T) {
-	t.Parallel()
-	s := newSite(t)
-	_, body := s.get("/")
-	head := header(t, body)
-	expectInOrder(t, head, ">Certification<", `href="/certificates"`)
-	expectNone(t, head, `href="/my-certificates"`)
-
-	s.loginAsNewLearner("Ada", "ada@example.com", certPassword)
-	_, body = s.get("/")
-	expectInOrder(t, header(t, body), ">Certification<", `href="/certificates"`, `href="/my-certificates"`)
-}
-
-func TestTheHomeMenuReachesTheHomeSectionsAndTheAboutPage(t *testing.T) {
-	t.Parallel()
-	s := newSite(t)
-	_, body := s.getAsking("/gallery", "en")
-	head := header(t, body)
-	expectInOrder(t, head, `href="/#welcome"`, `href="/about"`, `href="/#coach"`, `href="/#about"`, `href="/gallery"`)
-	expectAll(t, head, ">Company background<")
-
-	_, body = s.getAsking("/", "en")
-	expectAll(t, body, `id="welcome"`, `id="coach"`, `id="about"`)
-	_, body = s.getAsking("/", "ms")
-	expectAll(t, header(t, body), ">Latar belakang syarikat<")
-}
-
-// The header holds the nav twice: once for wide screens and once in the narrow-screen Menu.
-func TestLabIsAPlainLinkInTheHeader(t *testing.T) {
+// The links point where their names say.
+func TestTheHeaderLinksGoToTheirPages(t *testing.T) {
 	t.Parallel()
 	_, s := labLearner(t)
+	_, body := s.getAsking("/gallery", "en")
+	m := mainNavOf.FindStringSubmatch(header(t, body))
+	if m == nil {
+		t.Fatal("header has no main navigation")
+	}
+	expectInOrder(t, m[1], `href="/lab">Lab<`, `href="/cavetext">CaveText<`, `href="/courses">Courses<`, `href="/teachers">Teachers Portal<`, `href="/pricing">Pricing<`)
+}
+
+var (
+	tryItFree   = regexp.MustCompile(`<a [^>]*href="/register"[^>]*>(Try it free|Cuba percuma)</a>`)
+	logIn       = regexp.MustCompile(`<a [^>]*href="/login"[^>]*>(Log in|Log masuk)</a>`)
+	myCoursesBn = regexp.MustCompile(`<a [^>]*href="/my-courses"[^>]*>(My courses|Kursus saya)</a>`)
+	avatarMenu  = regexp.MustCompile(`(?s)<details class="hdr-drop" name="hdr">(.*?)</details>`)
+	menuNav     = regexp.MustCompile(`(?s)hdr-narrow.*?<nav[^>]*>(.*?)</nav>`)
+)
+
+// A Visitor's header ends with Log in and one primary button, Try it free, which goes to Register; the Menu holds both too.
+func TestAVisitorsHeaderOffersLogInAndTryItFreeToRegister(t *testing.T) {
+	t.Parallel()
+	s := newSite(t)
 	for _, lang := range []string{"en", "ms"} {
-		_, body := s.getAsking("/gallery", lang)
+		_, body := s.getAsking("/", lang)
 		head := header(t, body)
-		if n := strings.Count(head, `<a class="hdr-link" href="/lab">Lab</a>`); n != 2 {
-			t.Errorf("%s: header has %d plain Lab links, want 2 (wide and Menu); header:\n%s", lang, n, head)
+		if n := len(tryItFree.FindAllString(head, -1)); n != 2 {
+			t.Errorf("%s: header has %d Try it free buttons to Register, want 2 (wide and Menu); header:\n%s", lang, n, head)
 		}
-		expectNone(t, head, `<summary class="hdr-link">Lab</summary>`)
+		if n := len(logIn.FindAllString(head, -1)); n != 2 {
+			t.Errorf("%s: header has %d Log in links, want 2 (wide and Menu)", lang, n)
+		}
+		expectNone(t, head, ">Register<", ">Daftar<", `href="/my-courses"`)
 	}
 }
 
-// A section with one link is that link; Certification has a second, My certificates, once logged in.
-func TestHeaderSectionsWithOneLinkArePlainLinks(t *testing.T) {
+// A Learner's primary button is My courses; Try it free and Log in go, and the avatar menu holds their own pages.
+func TestALearnersHeaderHasMyCoursesInPlaceOfTryItFreeAndAnAvatarMenu(t *testing.T) {
 	t.Parallel()
 	s := newSite(t)
+	s.loginAsNewLearner("Ada", "ada@example.com", certPassword)
 	_, body := s.getAsking("/", "en")
 	head := header(t, body)
-	for _, link := range []string{
-		`<a class="hdr-link" href="/programmes">Program</a>`,
-		`<a class="hdr-link" href="/community">Community</a>`,
-		`<a class="hdr-link" href="/certificates">Certification</a>`,
-	} {
-		if n := strings.Count(head, link); n != 2 {
-			t.Errorf("header has %d of %s, want 2 (wide and Menu); header:\n%s", n, link, head)
-		}
+	expectNone(t, head, "Try it free", `href="/register"`, `href="/login"`, `href="/admin"`)
+	m := avatarMenu.FindStringSubmatch(head)
+	if m == nil {
+		t.Fatalf("header has no avatar menu; header:\n%s", head)
 	}
-	expectNone(t, head, `<summary class="hdr-link">Program<`, `<summary class="hdr-link">Community<`, `<summary class="hdr-link">Certification<`)
+	expectInOrder(t, m[1], `href="/my-courses">My courses<`, `href="/my-exams">My exams<`, `href="/my-folder">My folder<`,
+		`href="/my-profile">My profile<`, `href="/my-certificates">My certificates<`, `href="/my-membership">My membership<`,
+		`href="/teachers">Teachers Portal<`, "Log out<")
+	if n := len(myCoursesBn.FindAllString(head, -1)); n != 3 { // the button, the avatar menu and the Menu
+		t.Errorf("header has %d My courses links, want 3; header:\n%s", n, head)
+	}
 
-	s.loginAsNewLearner("Ada", "ada@example.com", certPassword)
-	_, body = s.getAsking("/", "en")
-	head = header(t, body)
-	expectInOrder(t, head, `<summary class="hdr-link">Certification<`, `href="/certificates"`, `href="/my-certificates"`)
-	expectNone(t, head, `<a class="hdr-link" href="/certificates">Certification</a>`)
+	_, body = s.getAsking("/", "ms")
+	expectInOrder(t, avatarMenu.FindStringSubmatch(header(t, body))[1], `>Kursus saya<`, `>Peperiksaan saya<`, `>Folder saya<`, `>Profil saya<`,
+		`>Sijil saya<`, `>Keahlian saya<`, `>Teachers Portal<`, `>Log keluar<`)
 }
 
-func TestTheLearnerFooterReachesTheirPagesAndLogsOut(t *testing.T) {
+// The Admin area is in the Admin's avatar menu, on any page.
+func TestTheAdminAreaIsInTheAdminsAvatarMenuOnly(t *testing.T) {
+	t.Parallel()
+	s := newSite(t)
+	s.loginAsNewAdmin("Abah", "admin@example.com", certPassword)
+	_, body := s.getAsking("/courses", "en")
+	expectInOrder(t, avatarMenu.FindStringSubmatch(header(t, body))[1], `href="/teachers">Teachers Portal<`, `href="/admin">Admin area<`, "Log out<")
+}
+
+// The narrow-screen Menu holds the same links as the wide header, then the account links.
+func TestTheNarrowMenuHoldsTheSameLinksAndTheAccountLinks(t *testing.T) {
+	t.Parallel()
+	_, ada := labLearner(t)
+	visitor := newSite(t)
+	for _, s := range []*site{visitor, ada} {
+		_, body := s.getAsking("/", "en")
+		head := header(t, body)
+		m := menuNav.FindStringSubmatch(head)
+		if m == nil {
+			t.Fatalf("header has no Menu; header:\n%s", head)
+		}
+		var got []string
+		for _, l := range linkText.FindAllStringSubmatch(m[1], -1) {
+			got = append(got, l[1])
+		}
+		if want := navLinks(t, head); strings.Join(got, "|") != strings.Join(want, "|") {
+			t.Errorf("the Menu has the links %q, want %q", got, want)
+		}
+		_, menu, _ := strings.Cut(head, "hdr-narrow")
+		if s == visitor {
+			expectInOrder(t, menu, `href="/login">Log in<`, `href="/register">Try it free<`)
+		} else {
+			expectInOrder(t, menu, `href="/my-courses">My courses<`, `href="/my-certificates">My certificates<`, `href="/teachers">Teachers Portal<`, "Log out<")
+		}
+	}
+}
+
+// footerOf is the site footer of a page.
+func footerOf(body string) string {
+	_, foot, _ := strings.Cut(content(body), "</main>")
+	return foot
+}
+
+// The footer has the logo and three columns, Learn, About and Certificates; Lab and CaveHost show only while switched on.
+func TestTheFooterHasTheLearnAboutAndCertificatesColumnsForAVisitor(t *testing.T) {
+	t.Parallel()
+	s := newSite(t)
+	_, body := s.getAsking("/courses", "en")
+	foot := footerOf(body)
+	expectInOrder(t, foot, `<img src="/static/cavelms-logo-light.webp`, ">Learn<", `href="/courses">All courses<`, `href="/cavetext">CaveText<`, `href="/gallery">Gallery<`,
+		">About<", `href="/about">About CAVELMS<`, `href="/#coach">Coach Adam<`, `href="/programmes">Past programmes<`, `href="/community">Community<`,
+		">Certificates<", `href="/certificates">Check a certificate<`, `href="/login">Log in<`, `href="/register">Register<`)
+	expectNone(t, foot, `href="/lab"`, `href="/cavehost"`, `href="/my-certificates"`, "Log out<")
+
+	_, body = s.getAsking("/courses", "ms")
+	expectInOrder(t, footerOf(body), ">Belajar<", `href="/courses">Semua kursus<`, ">Tentang<", `href="/about">Tentang CAVELMS<`, `href="/programmes">Program terdahulu<`,
+		">Sijil<", `href="/certificates">Semak sijil<`, `href="/login">Log masuk<`, `href="/register">Daftar<`)
+}
+
+func TestTheFooterLinksTheLabAndCaveHostInLearnWhileSwitchedOn(t *testing.T) {
+	t.Parallel()
+	admin, ada := caveHostSite(t)
+	admin.createPlan("Lab Monthly", "30", "3")
+	admin.assignPlan("ada@example.com", admin.onlyPlanID())
+	admin.assignCaveHost("ada@example.com", 30)
+	_, body := ada.getAsking("/courses", "en")
+	expectInOrder(t, footerOf(body), `href="/courses">All courses<`, `href="/lab">Lab<`, `href="/cavehost">CaveHost<`, `href="/cavetext">CaveText<`, `href="/gallery">Gallery<`, ">About<")
+}
+
+func TestTheLearnerFooterHasMyCertificatesAndLogsOut(t *testing.T) {
 	t.Parallel()
 	s := newSite(t)
 	s.loginAsNewLearner("Ada", "ada@example.com", certPassword)
 	_, body := s.getAsking("/courses", "en")
-	_, foot, _ := strings.Cut(content(body), "</main>")
-	expectInOrder(t, foot, `href="/my-courses">My courses<`, `href="/my-exams">My exams<`, `href="/my-certificates">My certificates<`,
-		`href="/my-profile">My profile<`, `<form method="post" action="/logout"><button>Log out</button></form>`)
+	foot := footerOf(body)
+	expectInOrder(t, foot, ">Certificates<", `href="/certificates">Check a certificate<`, `href="/my-certificates">My certificates<`,
+		`<form method="post" action="/logout"><button>Log out</button></form>`)
+	expectNone(t, foot, `href="/login"`, `href="/register"`)
+}
+
+// The header needs no Courses to draw, so a page that fails still has all of it.
+func TestTheErrorPageKeepsTheWholeHeaderWhenCoursesFail(t *testing.T) {
+	t.Parallel()
+	s := newSite(t)
+	defer breakCourses(t, s)()
+	res, body := s.get("/courses")
+	expectStatus(t, res, body, http.StatusInternalServerError, "")
+	if got, want := navLinks(t, header(t, body)), "CaveText|Courses|Teachers Portal|Pricing"; strings.Join(got, "|") != want {
+		t.Errorf("header links = %q, want %q", got, want)
+	}
+}
+
+// The page background is white, so the black and gold stand out.
+func TestThePageBackgroundIsWhite(t *testing.T) {
+	t.Parallel()
+	all, _ := stylesheet(t)
+	if !regexp.MustCompile(`--bg:\s*#fff(fff)?\s*;`).MatchString(all) {
+		t.Error("the page background token --bg is not white")
+	}
 }
 
 func TestEveryPageOpensWithALinkThatSkipsTheHeaderToTheContent(t *testing.T) {

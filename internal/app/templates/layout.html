@@ -28,6 +28,7 @@
             <summary class="hdr-link">{{template "avatar" .Learner}}<span>{{.Learner.Name}}</span></summary>
             <div class="hdr-panel">{{template "account-links" .}}</div>
           </details>
+          <a class="btn btn-solid btn-sm" href="/my-courses">{{t .Lang "nav.my-courses"}}</a>
           {{- else}}
           {{template "account-links" .}}
           {{- end}}
@@ -53,6 +54,7 @@
         <img src="{{static "cavelms-logo-light.webp"}}" alt="{{t .Lang "brand-alt"}}" class="footer-logo" width="922" height="160">
         <p><strong>CAVELMS</strong>: Learn AI • Build Skills • Create Impact</p>
         <p>{{t .Lang "footer.powered-by"}}</p>
+        <address>11B Bazar Enggang Keramat, Lorong Enggang 4, Taman Keramat, 54200 Kuala Lumpur<br><a href="tel:+60123947200">012-394 7200</a> · <a href="mailto:adam.caveconsult@gmail.com">adam.caveconsult@gmail.com</a></address>
       </div>
       <nav class="footer-col" aria-label="{{t .Lang "footer.learn"}}">
         <h2>{{t .Lang "footer.learn"}}</h2>
@@ -63,98 +65,66 @@
         {{- if .CaveHost}}
         <a href="/cavehost">{{t .Lang "nav.cavehost"}}</a>
         {{- end}}
-        <a href="/gallery">{{t .Lang "nav.gallery"}}</a>
         <a href="/cavetext">{{t .Lang "nav.cavetext"}}</a>
-        <a href="/certificates">{{t .Lang "nav.check-cert"}}</a>
+        <a href="/gallery">{{t .Lang "nav.gallery"}}</a>
       </nav>
-      <nav class="footer-col" aria-label="{{t .Lang "header.account"}}">
-        <h2>{{t .Lang "header.account"}}</h2>
+      <nav class="footer-col" aria-label="{{t .Lang "footer.about"}}">
+        <h2>{{t .Lang "footer.about"}}</h2>
+        <a href="/about">{{t .Lang "nav.about"}}</a>
+        <a href="/#coach">Coach Adam</a>
+        <a href="/programmes">{{t .Lang "footer.past-programmes"}}</a>
+        <a href="/community">{{t .Lang "nav.community"}}</a>
+      </nav>
+      <nav class="footer-col" aria-label="{{t .Lang "footer.certificates"}}">
+        <h2>{{t .Lang "footer.certificates"}}</h2>
+        <a href="/certificates">{{t .Lang "nav.check-cert"}}</a>
         {{- if .Learner}}
-        <a href="/my-courses">{{t .Lang "nav.my-courses"}}</a>
-        <a href="/my-exams">{{t .Lang "nav.my-exams"}}</a>
         <a href="/my-certificates">{{t .Lang "footer.my-certificates"}}</a>
-        <a href="/my-profile">{{t .Lang "nav.my-profile"}}</a>
         <form method="post" action="/logout"><button>{{t .Lang "header.log-out"}}</button></form>
         {{- else}}
         <a href="/login">{{t .Lang "header.log-in"}}</a>
         <a href="/register">{{t .Lang "header.register"}}</a>
-        <a href="/forgot-password">{{t .Lang "footer.reset-password"}}</a>
         {{- end}}
       </nav>
-      <div class="footer-col">
-        <h2>{{t .Lang "footer.contact"}}</h2>
-        <a href="tel:+60123947200">012-394 7200</a>
-        <a href="mailto:adam.caveconsult@gmail.com">adam.caveconsult@gmail.com</a>
-        <a href="/about">{{t .Lang "about.link"}}</a>
-        <a href="/privacy">{{t .Lang "privacy.link"}}</a>
-        <a href="/refunds">{{t .Lang "refunds.link"}}</a>
-        <address>11B Bazar Enggang Keramat, Lorong Enggang 4, Taman Keramat, 54200 Kuala Lumpur</address>
-      </div>
     </div>
-    <div class="wrap footer-base">© 2026 The Cave Consult</div>
+    <div class="wrap footer-base">© 2026 The Cave Consult · <a href="/privacy">{{t .Lang "privacy.link"}}</a> · <a href="/refunds">{{t .Lang "refunds.link"}}</a></div>
   </footer>
   {{- end}}
   <script src="{{static "header.js"}}"></script>
 </body>
 </html>
 {{end}}{{end}}
-{{/* nav-links are the main site menus, shown in the header on wide screens and in its Menu on narrow ones.
-   They share the account menu's name, so the browser closes the others when one opens: no script needed. */}}
+{{/* nav-links are the six main links, shown in the header on wide screens and in its Menu on narrow ones. Lab and CaveHost show only while they are switched on for the reader. */}}
 {{define "nav-links"}}
-        <details class="hdr-drop" name="hdr"><summary class="hdr-link">{{t .Lang "nav.home"}}<svg class="i hdr-caret" aria-hidden="true"><use href="/static/icons.svg#i-caret-right"/></svg></summary><div class="hdr-panel">
-          <a href="/#welcome">{{t .Lang "nav.welcome"}}</a>
-          <a href="/about">{{t .Lang "about.menu"}}</a>
-          <a href="/#coach">Coach Adam</a>
-          <a href="/#about">{{t .Lang "nav.about"}}</a>
-          <a href="/gallery">{{t .Lang "nav.gallery"}}</a>
-        </div></details>
-        <details class="hdr-drop" name="hdr"><summary class="hdr-link">{{t .Lang "nav.courses"}}<svg class="i hdr-caret" aria-hidden="true"><use href="/static/icons.svg#i-caret-right"/></svg></summary><div class="hdr-panel">
-          {{- range .Latest}}
-          <a href="/courses/{{.ID}}">{{.Title}}</a>
-          {{- end}}
-          <a href="/courses">{{t .Lang "footer.all-courses"}}</a>
-        </div></details>
         {{- if .Lab}}
         <a class="hdr-link" href="/lab">{{t .Lang "nav.lab"}}</a>
         {{- end}}
         {{- if .CaveHost}}
         <a class="hdr-link" href="/cavehost">{{t .Lang "nav.cavehost"}}</a>
         {{- end}}
-        <details class="hdr-drop" name="hdr"><summary class="hdr-link">{{t .Lang "nav.classroom"}}<svg class="i hdr-caret" aria-hidden="true"><use href="/static/icons.svg#i-caret-right"/></svg></summary><div class="hdr-panel">
-          <a href="/my-courses">{{t .Lang "nav.my-courses"}}</a>
-          <a href="/my-exams">{{t .Lang "nav.my-exams"}}</a>
-          <a href="/my-folder">{{t .Lang "nav.my-folder"}}</a>
-          <a href="/my-profile">{{t .Lang "nav.my-profile"}}</a>
-        </div></details>
-        <details class="hdr-drop" name="hdr"><summary class="hdr-link">{{t .Lang "nav.pricing"}}<svg class="i hdr-caret" aria-hidden="true"><use href="/static/icons.svg#i-caret-right"/></svg></summary><div class="hdr-panel">
-          <a href="/pricing">{{t .Lang "nav.plans"}}</a>
-          <a href="/cavetext">{{t .Lang "nav.cavetext"}}</a>
-          <a href="/my-membership">{{t .Lang "nav.my-membership"}}</a>
-        </div></details>
-        <a class="hdr-link" href="/programmes">{{t .Lang "nav.program"}}</a>
-        {{- if .Learner}}
-        <details class="hdr-drop" name="hdr"><summary class="hdr-link">{{t .Lang "nav.certification"}}<svg class="i hdr-caret" aria-hidden="true"><use href="/static/icons.svg#i-caret-right"/></svg></summary><div class="hdr-panel">
-          <a href="/certificates">{{t .Lang "nav.check-cert"}}</a>
-          <a href="/my-certificates">{{t .Lang "footer.my-certificates"}}</a>
-        </div></details>
-        {{- else}}
-        <a class="hdr-link" href="/certificates">{{t .Lang "nav.certification"}}</a>
-        {{- end}}
-        <a class="hdr-link" href="/community">{{t .Lang "nav.community"}}</a>
+        <a class="hdr-link" href="/cavetext">{{t .Lang "nav.cavetext"}}</a>
+        <a class="hdr-link" href="/courses">{{t .Lang "nav.courses"}}</a>
+        <a class="hdr-link" href="/teachers">{{t .Lang "nav.teachers"}}</a>
+        <a class="hdr-link" href="/pricing">{{t .Lang "nav.pricing"}}</a>
 {{- end}}
-{{/* account-links are Log in and Register for a Visitor, or the logged-in Learner's links. */}}
+{{/* account-links are Log in and Try it free for a Visitor, or the logged-in Learner's own pages, the Teachers Portal and, for the Admin, the Admin area. */}}
 {{/* avatar is a Learner's profile picture, or a circle with their initials when they have none. */}}
 {{define "avatar"}}{{if .PictureKey}}<img class="avatar" src="/learner-pictures/{{.PictureKey}}" alt="" width="28" height="28">{{else}}<span class="avatar" aria-hidden="true">{{.Initials}}</span>{{end}}{{end}}
 {{define "account-links"}}
           {{- with .Learner}}
           <span class="hdr-who">{{t $.Lang "header.logged-in-as" .Name}}</span>
-          <a class="hdr-link" href="/my-courses">{{t $.Lang "nav.my-courses"}}</a>
-          <a class="hdr-link" href="/teachers">{{t $.Lang "nav.teachers"}}</a>
+          <a href="/my-courses">{{t $.Lang "nav.my-courses"}}</a>
+          <a href="/my-exams">{{t $.Lang "nav.my-exams"}}</a>
+          <a href="/my-folder">{{t $.Lang "nav.my-folder"}}</a>
+          <a href="/my-profile">{{t $.Lang "nav.my-profile"}}</a>
+          <a href="/my-certificates">{{t $.Lang "footer.my-certificates"}}</a>
+          <a href="/my-membership">{{t $.Lang "nav.my-membership"}}</a>
+          <a href="/teachers">{{t $.Lang "nav.teachers"}}</a>
           {{if .IsAdmin}}<a class="btn btn-solid btn-sm" href="/admin">{{t $.Lang "header.admin-area"}}</a>{{end}}
           <form method="post" action="/logout"><button class="btn btn-quiet btn-sm">{{t $.Lang "header.log-out"}}</button></form>
           {{- else}}
           <a class="hdr-link" href="/login">{{t $.Lang "header.log-in"}}</a>
-          <a class="btn btn-solid btn-sm" href="/register">{{t $.Lang "header.register"}}</a>
+          <a class="btn btn-solid btn-sm" href="/register">{{t $.Lang "header.try-free"}}</a>
           {{- end}}
 {{- end}}
 {{/* admin-side is the Admin sidebar; pass (side "<section>" $.Learner $.Lang $.Here), the section being "dashboard", "learners", "courses", "question-bank", "results", "gallery", "programmes", "certificates", "organisations", "design", "plans", "prices", "promos", "deployments", "reports", "cavetext", "cavetext-settings", "cavetext-caps" or "log". The CaveText caps and System log items show for the Owner only.

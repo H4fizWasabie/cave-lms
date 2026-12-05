@@ -130,25 +130,25 @@ func TestTheMalayHomePagesButtonsAreInMalay(t *testing.T) {
 
 var homeAnchor = regexp.MustCompile(`href="/#([a-z-]+)"`)
 
-// The header's Home menu jumps to Welcome, Coach Adam and About CAVELMS on the home page: each lands on its section.
-func TestEveryHomeMenuLinkLandsOnItsSectionInBothLanguages(t *testing.T) {
+// The footer's Coach Adam link lands on its section of the home page.
+func TestTheFooterLinkToCoachAdamLandsOnItsSectionInBothLanguages(t *testing.T) {
 	t.Parallel()
 	s := newSite(t)
 	lands := map[string]map[string]string{
-		"en": {"welcome": "Welcome to CAVELMS", "coach": "Coach Adam Daniel", "about": "CAVELMS is a digital learning platform"},
-		"ms": {"welcome": "Selamat Datang ke CAVELMS", "coach": "Coach Adam Daniel", "about": "CAVELMS ialah platform pembelajaran digital"},
+		"en": {"coach": "Coach Adam Daniel"},
+		"ms": {"coach": "Coach Adam Daniel"},
 	}
 	for lang, want := range lands {
 		_, body := s.getAsking("/", lang)
-		links := homeAnchor.FindAllStringSubmatch(header(t, body), -1)
+		links := homeAnchor.FindAllStringSubmatch(footerOf(body), -1)
 		if len(links) < len(want) {
-			t.Fatalf("%s header links to %d home sections, want %d", lang, len(links), len(want))
+			t.Fatalf("%s footer links to %d home sections, want %d", lang, len(links), len(want))
 		}
 		for _, m := range links {
 			id := m[1]
 			_, after, ok := strings.Cut(content(body), `id="`+id+`"`)
 			if !ok {
-				t.Errorf("%s home page has no section with id %q for the header's /#%s", lang, id, id)
+				t.Errorf("%s home page has no section with id %q for the footer's /#%s", lang, id, id)
 				continue
 			}
 			section, _, _ := strings.Cut(after, "<section")

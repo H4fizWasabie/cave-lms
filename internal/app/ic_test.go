@@ -41,11 +41,15 @@ func TestAPassportNumberIsShownAsStoredWithoutSpacesOrDashes(t *testing.T) {
 	expectInOrder(t, content(body), "A12345678")
 }
 
-func TestMyProfileIsInTheClassroomMenuAndSendsAVisitorToLogIn(t *testing.T) {
+func TestMyProfileIsInTheAvatarMenuAndSendsAVisitorToLogIn(t *testing.T) {
 	t.Parallel()
 	s := newSite(t)
 	_, body := s.getAsking("/", "en")
-	expectInOrder(t, header(t, body), ">Classroom<", `<a href="/my-profile">My profile</a>`)
+	expectNone(t, header(t, body), `href="/my-profile"`)
+	s.loginAsNewLearner("Ada", "ada@example.com", "correct horse battery")
+	_, body = s.getAsking("/", "en")
+	expectInOrder(t, header(t, body), `<div class="hdr-panel">`, `<a href="/my-profile">My profile</a>`)
+	s.logOut()
 
 	res, body := s.get("/my-profile")
 	expectStatus(t, res, body, http.StatusSeeOther, "")

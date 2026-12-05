@@ -229,6 +229,7 @@ func TestTheCourseListHasNoHeadingSkip(t *testing.T) {
 func courseCard(t *testing.T, body, title string) string {
 	t.Helper()
 	for _, c := range strings.Split(body, `<li class="catalogue-card`)[1:] {
+		c, _, _ = strings.Cut(c, "</main>") // the last card runs to the end of the page
 		if strings.Contains(c, ">"+title+"</a>") {
 			return c
 		}

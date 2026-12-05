@@ -172,11 +172,12 @@ func TestDraftLessonDoesNotHoldBackACertificate(t *testing.T) {
 	s.addTextLesson(id, "Secret", "", "Not yet.", true)
 	s.logOut()
 	s.loginAsNewLearner("Ada", "ada@example.com", certPassword)
+	s.setIC("A12345678")
 	s.post("/courses/"+id+"/join", nil)
 
 	s.markLesson(id, s.lessonIDByTitle("Variables"), true)
 	res, body := s.get("/my-certificates")
-	expectStatus(t, res, body, http.StatusOK, "Go Basics")
+	expectStatus(t, res, body, http.StatusOK, "<h2>Go Basics</h2>")
 }
 
 func TestUsableExamNeedsAPassAndAnUnusableOneDoesNot(t *testing.T) {

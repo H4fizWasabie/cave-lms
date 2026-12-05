@@ -7,14 +7,14 @@ import (
 	"testing"
 )
 
-func TestThePricingMenuLinksPlansToThePricingPageBeforeCaveText(t *testing.T) {
+func TestThePricingLinkGoesToThePricingPageLast(t *testing.T) {
 	t.Parallel()
 	s := newSite(t)
 	_, body := s.getAsking("/", "en")
-	expectInOrder(t, header(t, body), ">Pricing<", `<a href="/pricing">Plans</a>`, `href="/cavetext"`, ">Program<")
+	expectInOrder(t, header(t, body), `href="/cavetext"`, `<a class="hdr-link" href="/pricing">Pricing</a>`, `<div class="site-header-right">`)
 	expectNone(t, header(t, body), ">Shop<")
 	_, body = s.getAsking("/", "ms")
-	expectInOrder(t, header(t, body), ">Harga<", `<a href="/pricing">Pelan</a>`, `href="/cavetext"`)
+	expectInOrder(t, header(t, body), `href="/cavetext"`, `<a class="hdr-link" href="/pricing">Harga</a>`, `<div class="site-header-right">`)
 	expectNone(t, header(t, body), ">Kedai<")
 }
 

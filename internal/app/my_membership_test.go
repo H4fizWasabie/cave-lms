@@ -7,13 +7,17 @@ import (
 	"github.com/H4fizWasabie/cave-lms/internal/text"
 )
 
-func TestMyMembershipIsInThePricingMenuAndSendsAVisitorToLogIn(t *testing.T) {
+func TestMyMembershipIsInTheAvatarMenuAndSendsAVisitorToLogIn(t *testing.T) {
 	t.Parallel()
 	s := newSite(t)
 	_, body := s.getAsking("/", "en")
-	expectInOrder(t, header(t, body), ">Pricing<", `href="/cavetext"`, `<a href="/my-membership">My membership</a>`, ">Program<")
+	expectNone(t, header(t, body), `href="/my-membership"`)
+	s.loginAsNewLearner("Ada", "ada@example.com", "correct horse battery")
+	_, body = s.getAsking("/", "en")
+	expectInOrder(t, header(t, body), `<div class="hdr-panel">`, `<a href="/my-profile">My profile</a>`, `<a href="/my-membership">My membership</a>`)
 	_, body = s.getAsking("/", "ms")
-	expectInOrder(t, header(t, body), ">Harga<", `<a href="/my-membership">Keahlian saya</a>`)
+	expectInOrder(t, header(t, body), `<div class="hdr-panel">`, `<a href="/my-membership">Keahlian saya</a>`)
+	s.logOut()
 
 	res, body := s.get("/my-membership")
 	expectStatus(t, res, body, http.StatusSeeOther, "")
