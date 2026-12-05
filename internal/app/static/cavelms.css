@@ -1696,6 +1696,10 @@ a.msg-quote:hover { background: color-mix(in srgb, var(--brand-gold) 20%, transp
    so the table keeps the full width, and at 999px and narrower its rows stack (.table-stack). */
 .folder-sec { margin-bottom: var(--space-6); }
 .folder-sec > h2 { margin-bottom: var(--space-4); }
+.folder-dskps { list-style: none; margin: 0; padding: 0; }
+.folder-dskp { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; padding: var(--space-4) 0; border-bottom: 1px solid var(--line); }
+.folder-dskp-what { flex: 1 1 16rem; display: grid; gap: var(--space-1); }
+.folder-dskp-what .up-err { margin: 0; }
 .folder-grid.has-rail { display: grid; grid-template-columns: 16rem minmax(0, 1fr); gap: var(--space-7); align-items: start; }
 .folder-main { min-width: 0; }
 .folder-rail { position: sticky; top: var(--space-5); display: grid; gap: var(--space-5); }

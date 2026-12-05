@@ -64,9 +64,10 @@ type folderPage struct {
 	Dashboards []folderDashboard // with pages, only while the Lab is open to the Learner
 	CaveHost   []folderCaveHost  // with or without a Plan: CaveHost runs on its own CaveHost Plan, most recently changed first
 	Courses    []folderCourse
-	Restored   bool  // the Learner has just restored an earlier page from here
-	Used       int64 // bytes kept against the Storage allowance, shown when the Workbooks part is
-	Allowance  int64 // the active Plan period's, 0 without one
+	DSKPs      []dskp // the DSKPs the owner uploaded as a Teacher, newest first; no section without
+	Restored   bool   // the Learner has just restored an earlier page from here
+	Used       int64  // bytes kept against the Storage allowance, shown when the Workbooks part is
+	Allowance  int64  // the active Plan period's, 0 without one
 }
 
 // Mine reports whether the Learner may upload and delete here: their own Folder, with the Lab open.
@@ -149,6 +150,9 @@ func (a *App) renderFolder(w http.ResponseWriter, r *http.Request, learner *lear
 	}
 	if err == nil {
 		page.CaveHost, err = a.folderCaveHost(r.Context(), learner)
+	}
+	if err == nil {
+		page.DSKPs, err = a.ownDSKPs(r.Context(), learner.ID)
 	}
 	if err == nil && page.WorkbooksPart() {
 		if acc.Period != nil {

@@ -71,20 +71,20 @@ func TestAProTeacherUploadsAMissingDSKPAndOnlyTheyCanSeeItUnchecked(t *testing.T
 		t.Fatalf("upload led to %q, want the upload page", got)
 	}
 	id := teacher.ownDSKPID()
-	_, body = teacher.get("/teachers/upload")
-	expectInOrder(t, body, "Your uploads", "Sejarah", "Year 4", "Malay", "Reading")
+	_, body = teacher.get("/my-folder/ada-example-com")
+	expectInOrder(t, body, "Sejarah", "Year 4", "Malay", "Being read")
 	expectNone(t, body, `href="/teachers?dskp=`+id+`"`)
 	release()
 	s.application.WaitForDSKPReads()
-	_, body = teacher.get("/teachers/upload")
-	expectInOrder(t, body, "Your uploads", "Sejarah", "Unchecked", `href="/teachers?dskp=`+id+`"`)
+	_, body = teacher.get("/my-folder/ada-example-com")
+	expectInOrder(t, body, "Sejarah", "Ready", `href="/teachers?dskp=`+id+`"`)
 	_, body = teacher.get("/teachers?dskp=" + id)
 	expectAll(t, body, "Unchecked", "Tema 1: Kajian Saintifik", "SK 1.1", "SP 1.1.1")
 	expectNone(t, body, "Publish", "Published")
 
 	// Nobody else sees it, however they ask: not another Teacher, not the Admin's library.
-	_, body = bob.get("/teachers/upload")
-	expectNone(t, body, "Sejarah", "Your uploads")
+	_, body = bob.get("/my-folder/bob-example-com")
+	expectNone(t, body, "Sejarah", `id="dskps"`)
 	_, body = bob.get("/teachers?dskp=" + id)
 	expectNone(t, body, "Sejarah", "Unchecked")
 	_, body = s.get("/admin/dskps")
@@ -194,7 +194,7 @@ func TestATeacherDeletesTheirOwnUploadAndNobodyElsesAndItStillCountsForTheMonth(
 	id := teacher.ownDSKPID()
 	del := "/teachers/dskps/" + id + "/delete"
 	s.application.WaitForDSKPReads()
-	_, body = teacher.get("/teachers/upload")
+	_, body = teacher.get("/my-folder/ada-example-com")
 	expectAll(t, body, `action="`+del+`"`)
 
 	// Not another Teacher's, and not the library's.
@@ -204,13 +204,16 @@ func TestATeacherDeletesTheirOwnUploadAndNobodyElsesAndItStillCountsForTheMonth(
 	expectStatus(t, res, body, http.StatusNotFound, "")
 	_, body = teacher.get("/teachers?dskp=" + library)
 	expectAll(t, body, "Matematik")
+	_, body = teacher.get("/my-folder/ada-example-com")
+	expectAll(t, body, "Sejarah")
 	_, body = teacher.get("/teachers/upload")
-	expectAll(t, body, "Sejarah", "4 of 5 uploads left this month")
+	expectAll(t, body, "4 of 5 uploads left this month")
 
 	res, body = teacher.post(del, nil)
 	expectRedirect(t, res, body, "/teachers/upload")
+	_, body = teacher.get("/my-folder/ada-example-com")
+	expectNone(t, body, "Sejarah", `id="dskps"`)
 	_, body = teacher.get("/teachers/upload")
-	expectNone(t, body, "Sejarah", "Your uploads")
 	expectAll(t, body, "4 of 5 uploads left this month") // deleting gives no upload back
 	_, body = teacher.get("/teachers?dskp=" + id)
 	expectNone(t, body, "Sejarah", `<option value="`+id+`"`)
@@ -225,7 +228,7 @@ func TestATeacherDeletesTheirOwnUploadAndNobodyElsesAndItStillCountsForTheMonth(
 	expectRedirect(t, res, body, "/teachers/upload")
 	release()
 	s.application.WaitForDSKPReads()
-	_, body = teacher.get("/teachers/upload")
+	_, body = teacher.get("/my-folder/ada-example-com")
 	expectNone(t, body, "Geografi")
 }
 
