@@ -155,8 +155,8 @@ func (a *App) rphChoices(ctx context.Context, learnerID int64, acc teacherAccess
 }
 
 // rphHome is the RPH prompt page, at the portal's address: the DSKP picker, the chosen DSKP's standards and the lesson's
-// details. The DSKP is the one the dskp parameter names, if the Teacher may open it; else the first of their subjects',
-// else the first published one.
+// details. The DSKP is the one the dskp parameter names, if the Teacher may open it; else the one of their last RPH prompt,
+// if they still may; else the first of their subjects', else the first published one.
 func (a *App) rphHome(w http.ResponseWriter, r *http.Request, acc teacherAccess) {
 	l, err := a.currentLearner(r)
 	if err != nil {
@@ -168,9 +168,20 @@ func (a *App) rphHome(w http.ResponseWriter, r *http.Request, acc teacherAccess)
 		a.serverError(w, r, err)
 		return
 	}
-	all := slices.Concat(p.Mine, p.Others, p.Own)
+	// The time, class, number of murid, School logo choice and DSKP last made, kept on the Teacher profile; the Admin may have no profile.
+	var students int
+	var last sql.NullInt64
+	err = a.db.QueryRowContext(r.Context(), `SELECT last_time, last_class, last_students, last_use_logo, last_dskp_id FROM teacher_profiles WHERE learner_id = $1`, l.ID).Scan(&p.Time, &p.Class, &students, &p.UseLogo, &last)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		a.serverError(w, r, fmt.Errorf("read last lesson details: %w", err))
+		return
+	}
+	all := slices.Concat(p.Mine, p.Others, p.Own) // the DSKPs the Teacher may open
 	if len(all) > 0 {
 		pick := all[0]
+		if i := slices.IndexFunc(all, func(d dskp) bool { return last.Valid && d.ID == last.Int64 }); i >= 0 {
+			pick = all[i]
+		}
 		if id, err := strconv.ParseInt(r.URL.Query().Get("dskp"), 10, 64); err == nil {
 			if i := slices.IndexFunc(all, func(d dskp) bool { return d.ID == id }); i >= 0 {
 				pick = all[i]
@@ -186,13 +197,6 @@ func (a *App) rphHome(w http.ResponseWriter, r *http.Request, acc teacherAccess)
 			return
 		}
 		p.Date, p.Language = a.now().In(malaysia).Format(time.DateOnly), p.DSKP.Language
-		// The time, class, number of murid and School logo choice last made, kept on the Teacher profile; the Admin may have no profile.
-		var students int
-		err := a.db.QueryRowContext(r.Context(), `SELECT last_time, last_class, last_students, last_use_logo FROM teacher_profiles WHERE learner_id = $1`, l.ID).Scan(&p.Time, &p.Class, &students, &p.UseLogo)
-		if err != nil && !errors.Is(err, sql.ErrNoRows) {
-			a.serverError(w, r, fmt.Errorf("read last lesson details: %w", err))
-			return
-		}
 		if students > 0 {
 			p.Students = strconv.Itoa(students)
 		}
@@ -346,9 +350,9 @@ func (a *App) makeRPHPrompt(w http.ResponseWriter, r *http.Request, acc teacherA
 		return
 	}
 	made, err := a.recordPrompt(r.Context(), l.ID, promptRPH, func(tx *sql.Tx) error {
-		// The lesson details and School logo choice, kept with the prompt so one is never counted without the other.
-		if _, err := tx.ExecContext(r.Context(), `UPDATE teacher_profiles SET last_time = $2, last_class = $3, last_students = $4, last_use_logo = $5 WHERE learner_id = $1`,
-			l.ID, p.Time, p.Class, students, p.UseLogo); err != nil {
+		// The lesson details, School logo choice and DSKP, kept with the prompt so one is never counted without the other.
+		if _, err := tx.ExecContext(r.Context(), `UPDATE teacher_profiles SET last_time = $2, last_class = $3, last_students = $4, last_use_logo = $5, last_dskp_id = $6 WHERE learner_id = $1`,
+			l.ID, p.Time, p.Class, students, p.UseLogo, d.ID); err != nil {
 			return fmt.Errorf("keep last lesson details: %w", err)
 		}
 		return nil
