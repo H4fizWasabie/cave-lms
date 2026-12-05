@@ -72,7 +72,7 @@ func TestAProTeacherUploadsAMissingDSKPAndOnlyTheyCanSeeItUnchecked(t *testing.T
 	}
 	id := teacher.ownDSKPID()
 	_, body = teacher.get("/my-folder/ada-example-com")
-	expectInOrder(t, body, "Sejarah", "Year 4", "Malay", "Being read")
+	expectInOrder(t, body, "Sejarah", "Year 4", "Malay", "Reading")
 	expectNone(t, body, `href="/teachers?dskp=`+id+`"`)
 	release()
 	s.application.WaitForDSKPReads()

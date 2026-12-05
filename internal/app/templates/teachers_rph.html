@@ -14,22 +14,23 @@
         <p role="status">{{tn .Lang "teachers.rph.left" .Left}}</p>
       </div>
       {{- with .Error}}<p class="field-err" role="alert">{{.}}</p>{{end}}
+      {{- with .Message}}<p role="status">{{.}}</p>{{end}}
       {{- if .DSKP.ID}}
       <form class="rph-pick" method="get" action="/teachers">
         <div class="field">
           <label for="rph-dskp">{{t .Lang "teachers.rph.dskp"}}</label>
           <select id="rph-dskp" name="dskp" data-autosubmit>
-            {{- with .Mine}}
+            {{- with .Choices.Mine}}
             <optgroup label="{{t $.Lang "teachers.rph.group-mine"}}">
               {{- range .}}{{template "dskp-option" (args $ .)}}{{end}}
             </optgroup>
             {{- end}}
-            {{- with .Others}}
+            {{- with .Choices.Others}}
             <optgroup label="{{t $.Lang "teachers.dskps.others"}}">
               {{- range .}}{{template "dskp-option" (args $ .)}}{{end}}
             </optgroup>
             {{- end}}
-            {{- with .Own}}
+            {{- with .Choices.Own}}
             <optgroup label="{{t $.Lang "teachers.dskps.own"}}">
               {{- range .}}{{template "dskp-option" (args $ .)}}{{end}}
             </optgroup>

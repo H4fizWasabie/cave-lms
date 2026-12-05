@@ -321,7 +321,7 @@ func TestTheDSKPLibraryIsInBothLanguages(t *testing.T) {
 		{s, "/admin/dskps", []string{"Perpustakaan DSKP", "Muat naik DSKP", "Diterbitkan", "Tahun 4"}},
 		{s, p, []string{"Diterbitkan", "Guru boleh melihat DSKP ini."}},
 		{teacher, "/teachers", []string{"Mata pelajaran anda", "Tahun 4", "Buka", "Tidak jumpa DSKP anda? Muat naik"}},
-		{teacher, "/teachers?dskp=" + path.Base(p), []string{"Pilih standard untuk pelajaran ini", "0 standard dipilih", "Butiran pelajaran", "Pilihan lain"}},
+		{teacher, "/teachers?dskp=" + path.Base(p), []string{"Pilih standard", "0 standard dipilih", "Butiran kelas", "Pilihan lain"}},
 		{teacher, "/teachers/upload", []string{"Muat naik DSKP", "memerlukan Teachers Portal Pro"}},
 	} {
 		_, body := c.site.getAsking(c.path, "ms")

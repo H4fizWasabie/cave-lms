@@ -52,7 +52,7 @@ func TestTheFolderListsTheTeachersUploadedDSKPsWithTheirStateAndMakeAnRPHOnReady
 
 	_, body := teacher.get(adaFolder)
 	expectAll(t, body, `id="dskps"`, `href="/teachers/upload"`, "Upload a DSKP")
-	expectInOrder(t, body, `id="dskps"`, "Geografi", "Year 5", "Malay", "Being read", "Sejarah", "Year 4", "Malay", "Ready", "Fizik", "Form 4", "English",
+	expectInOrder(t, body, `id="dskps"`, "Geografi", "Year 5", "Malay", "Reading", "Sejarah", "Year 4", "Malay", "Ready", "Fizik", "Form 4", "English",
 		"The AI could not read this DSKP: the AI service is unavailable.")
 	expectAll(t, body, `href="/teachers?dskp=`+ready+`"`)
 	expectNone(t, body, `href="/teachers?dskp=`+reading+`"`, `href="/teachers?dskp=`+failed+`"`)
@@ -63,7 +63,7 @@ func TestTheFolderListsTheTeachersUploadedDSKPsWithTheirStateAndMakeAnRPHOnReady
 	s.application.WaitForDSKPReads()
 	_, body = teacher.get(adaFolder)
 	expectAll(t, body, `href="/teachers?dskp=`+reading+`"`)
-	expectNone(t, body, "Being read")
+	expectNone(t, body, "Reading</span>")
 }
 
 func TestDeletingADSKPInTheFolderReturnsToTheFolderAndElsewhereKeepsItsOwnReturn(t *testing.T) {
@@ -130,12 +130,12 @@ func TestTheFolderDSKPsSectionIsInMalayAndEnglish(t *testing.T) {
 	s.application.WaitForDSKPReads()
 
 	_, body := teacher.getFolderAsking("en")
-	expectLanguage(t, body, "en", "Make an RPH")
+	expectLanguage(t, body, "en", "Make an RPH prompt")
 	expectAll(t, body, "DSKPs", "Ready", "Year 4", "English", "Delete", "Upload a DSKP")
 	_, body = teacher.getFolderAsking("ms")
-	expectLanguage(t, body, "ms", "Buat RPH")
+	expectLanguage(t, body, "ms", "Buat prompt RPH")
 	expectAll(t, body, "DSKP", "Sedia", "Tahun 4", "Bahasa Inggeris", "Padam", "Muat naik DSKP")
-	expectNone(t, body, "Make an RPH", "Ready")
+	expectNone(t, body, "Make an RPH prompt", "Ready")
 }
 
 func TestTheUploadPageLinksToTheFolderInsteadOfListingUploadsAndSaysItIsReading(t *testing.T) {

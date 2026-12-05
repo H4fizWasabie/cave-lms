@@ -148,7 +148,9 @@ func TestEachStandardKandunganIsFoldedAndOpensOnlyWhereASPIsTickedWithItsPickedC
 	t.Parallel()
 	_, teacher, id := rphTeacher(t)
 	res, form := teacher.get("/teachers?dskp=" + id)
-	expectStatus(t, res, form, http.StatusOK, "Pick the standards for this lesson")
+	expectStatus(t, res, form, http.StatusOK, "Pick the standards")
+	expectAll(t, form, "Class details")
+	expectNone(t, form, "for this lesson", "Lesson details")
 	expectAll(t, form, "Tema 1: Kajian Saintifik", "SP 1.1.1", "SP 1.1.2", "SP 1.2.1", "0 standards picked")
 	if n := strings.Count(form, `<details class="rph-sk">`); n != 2 {
 		t.Errorf("%d SKs are folded, want both", n)

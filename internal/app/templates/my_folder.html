@@ -137,7 +137,7 @@
               <span class="muted">{{t $.Lang (print "teachers.year." .Year)}} · {{t $.Lang (print "dskps.language." .Language)}}</span>
               {{if .Failed}}<span class="up-err">{{t $.Lang "dskps.failed" (t $.Lang (print "dskps.failure." .Failure))}}</span>{{end}}
             </div>
-            {{if .Reading}}<span class="badge badge-closed">{{t $.Lang "my-folder.dskp-reading"}}</span>
+            {{if .Reading}}<span class="badge badge-closed">{{t $.Lang "dskps.state.reading"}}</span>
             {{else if .Failed}}<span class="badge badge-revoked">{{t $.Lang "dskps.state.failed"}}</span>
             {{else}}<span class="badge badge-open">{{t $.Lang "my-folder.dskp-ready"}}</span>{{end}}
             {{if not $.Owner}}
