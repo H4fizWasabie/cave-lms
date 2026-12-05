@@ -1241,6 +1241,22 @@ a.msg-quote:hover { background: color-mix(in srgb, var(--brand-gold) 20%, transp
 .home-door p { color: var(--muted); }
 .home-who { display: block; margin-bottom: var(--space-1); font-size: var(--fs-ui); font-weight: 600; color: var(--brand-gold-deep); }
 
+/* Price strip: the three yearly plans side by side; the Pro Plan is charcoal with a gold flag. */
+.home-plans { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-5); }
+.home-plan { position: relative; display: grid; align-content: start; gap: var(--space-2); padding: var(--space-6); border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); }
+.home-plan h3 { font-size: var(--fs-title); font-weight: 600; }
+.home-plan-price strong { font-family: var(--font-display); font-size: var(--fs-heading); font-variant-numeric: tabular-nums; }
+.home-plan-price small, .home-plan-price s { color: var(--muted); }
+.home-plan-promo { font-weight: 600; color: var(--brand-gold-deep); }
+.home-plan-points { list-style: none; margin: var(--space-2) 0 0; padding: 0; display: grid; gap: var(--space-1); font-size: var(--fs-ui); color: var(--ink-2); }
+.home-plan-points li::before { content: ""; display: inline-block; width: .45rem; height: .45rem; margin-right: var(--space-2); border-radius: 50%; background: var(--brand-gold); }
+.home-plan-best { border-color: var(--brand-ink); background: var(--brand-ink); color: var(--on-dark); }
+.home-plan-best h3, .home-plan-best .home-plan-price strong { color: var(--surface); }
+.home-plan-best .home-plan-price small, .home-plan-best .home-plan-price s, .home-plan-best .home-plan-points { color: var(--on-dark-muted); }
+.home-plan-best .home-plan-promo { color: var(--brand-gold); }
+.home-plan-flag { position: absolute; top: calc(-1 * var(--space-3)); left: var(--space-6); padding: 0 var(--space-3); border-radius: var(--radius-pill); background: var(--brand-gold); color: var(--brand-ink); font-size: var(--fs-meta); font-weight: 700; }
+.home-see-all { display: inline-block; margin-top: var(--space-5); font-weight: 600; color: var(--brand-gold-deep); }
+
 .trust { background: var(--bg); }
 .trust-in { list-style: none; margin-block: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
 .trust-in li { padding: var(--space-5) var(--space-5) var(--space-5) 0; font-size: var(--fs-ui); color: var(--muted); }
@@ -1294,6 +1310,7 @@ a.msg-quote:hover { background: color-mix(in srgb, var(--brand-gold) 20%, transp
   .home-band-in { grid-template-columns: minmax(0, 1fr); gap: var(--space-6); }
   .home-door { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
   .home-door .btn { justify-self: start; }
+  .home-plans { grid-template-columns: minmax(0, 1fr); gap: var(--space-6); }
   .trust-in { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-5); }
   .trust-in li, .trust-in li + li { padding-left: 0; border-left: 0; border-top: 1px solid var(--line); }
   .trust-in li:nth-child(-n+2) { border-top: 0; }

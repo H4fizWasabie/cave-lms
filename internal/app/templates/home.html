@@ -133,6 +133,35 @@
       </div>
     </section>
 
+    <section class="section home-prices">
+      <div class="wrap">
+        <div class="home-head">
+          <h2>{{t .Lang "home.price.title"}}</h2>
+          <p>{{t .Lang "home.price.lede"}}</p>
+        </div>
+        <ul class="home-plans">
+          {{- range .Offers}}
+          <li class="home-plan{{if eq .Product "pro-plan"}} home-plan-best{{end}}">
+            <h3>{{t $.Lang (print "prices." .Product)}}</h3>
+            {{- if eq .Product "pro-plan"}}
+            <span class="home-plan-flag">{{t $.Lang "home.price.best"}}</span>
+            {{- end}}
+            <p class="home-plan-price"><strong>{{.Price}}</strong> <small>{{t $.Lang "home.price.year"}}</small>{{with .Normal}} <s><span class="sr">{{t $.Lang "offers.normal"}} </span>{{.}}</s>{{end}}</p>
+            {{- with .Promo}}
+            <p class="home-plan-promo">{{t $.Lang "offers.promo" .}}</p>
+            {{- end}}
+            <ul class="home-plan-points">
+              {{- range .Highlights}}
+              <li>{{t $.Lang .}}</li>
+              {{- end}}
+            </ul>
+          </li>
+          {{- end}}
+        </ul>
+        <a class="home-see-all" href="/pricing">{{t .Lang "home.price.see-all"}}</a>
+      </div>
+    </section>
+
     <section class="home-close">
       <div class="wrap home-close-in">
         <div>

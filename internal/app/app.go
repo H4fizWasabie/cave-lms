@@ -668,13 +668,19 @@ func (a *App) home(w http.ResponseWriter, r *http.Request) {
 		a.serverError(w, r, err)
 		return
 	}
-	a.render(w, r, http.StatusOK, "home", &homePage{pageBase: pageBase{Learner: learner}, PublicBaseURL: a.publicBaseURL})
+	offers, err := a.offersOf(r.Context(), learnerProducts...) // the same prices, and running Promos, as the Pricing page
+	if err != nil {
+		a.serverError(w, r, err)
+		return
+	}
+	a.render(w, r, http.StatusOK, "home", &homePage{pageBase: pageBase{Learner: learner}, PublicBaseURL: a.publicBaseURL, Offers: offers})
 }
 
 // homePage is the home page's data.
 type homePage struct {
 	pageBase
 	PublicBaseURL string
+	Offers        []offer // CaveText Pro, the Lab Plan and the Pro Plan, for the price strip
 }
 
 // about is The Cave Consult's company background, in the client's words.

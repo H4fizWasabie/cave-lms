@@ -1,6 +1,7 @@
 package app_test
 
 import (
+	"net/http"
 	"regexp"
 	"strings"
 	"testing"
@@ -113,15 +114,15 @@ func TestTheHomePageEndsWithTheClosingBandTheLogosAndCoachAdam(t *testing.T) {
 	t.Parallel()
 	s := newSite(t)
 	for lang, want := range map[string][]string{
-		"en": {"Ways in. Pick the one that fits you.", "Ready to build your first AI dashboard?", "Register for free in a minute.", `href="/register"`, "Try it free",
+		"en": {"Ways in. Pick the one that fits you.", "Simple yearly prices", "Ready to build your first AI dashboard?", "Register for free in a minute.", `href="/register"`, "Try it free",
 			`alt="HRD Corp logo"`, `alt="ePerolehan logo"`, `alt="JPK logo"`, `id="coach"`, "Coach Adam Daniel", "Strategic Intelligence Architect"},
-		"ms": {"Pilih jalan masuk yang sesuai dengan anda.", "Bersedia membina dashboard AI pertama anda?", "Daftar percuma dalam masa seminit.", `href="/register"`, "Cuba percuma",
+		"ms": {"Pilih jalan masuk yang sesuai dengan anda.", "Harga tahunan yang mudah", "Bersedia membina dashboard AI pertama anda?", "Daftar percuma dalam masa seminit.", `href="/register"`, "Cuba percuma",
 			`alt="Logo HRD Corp"`, `alt="Logo ePerolehan"`, `alt="Logo JPK"`, `id="coach"`, "Coach Adam Daniel", "Strategic Intelligence Architect"},
 	} {
 		_, body := s.getAsking("/", lang)
 		expectInOrder(t, mainOf(body), want...)
-		if n := len(homeSections(body)); n != 6 {
-			t.Errorf("%s home page has %d sections, want the hero, band, ways in, closing band, logos and Coach Adam", lang, n)
+		if n := len(homeSections(body)); n != 7 {
+			t.Errorf("%s home page has %d sections, want the hero, band, ways in, prices, closing band, logos and Coach Adam", lang, n)
 		}
 	}
 }
@@ -167,8 +168,8 @@ func TestEachHomeSectionHasAtMostOnePrimaryButton(t *testing.T) {
 		for _, lang := range []string{"en", "ms"} {
 			_, body := r.s.getAsking("/", lang)
 			sections := homeSections(body)
-			if len(sections) < 6 {
-				t.Fatalf("%s sees %d sections in %s, want the hero, band, ways in, closing band, logos and Coach Adam at least", r.name, len(sections), lang)
+			if len(sections) < 7 {
+				t.Fatalf("%s sees %d sections in %s, want the hero, band, ways in, prices, closing band, logos and Coach Adam at least", r.name, len(sections), lang)
 			}
 			for _, sec := range sections {
 				if n := strings.Count(sec, "btn-solid") + strings.Count(sec, "btn-gold"); n > 1 {
@@ -216,5 +217,67 @@ func TestTheHomeHeroPointsShowForEveryone(t *testing.T) {
 				expectInOrder(t, homeSections(body)[0], points...)
 			}
 		})
+	}
+}
+
+// priceStrip is the home page's price strip: the section after the ways in and before the closing band.
+func priceStrip(t *testing.T, body, title string) string {
+	t.Helper()
+	_, strip, ok := strings.Cut(mainOf(body), title)
+	if !ok {
+		t.Fatalf("home page has no %q:\n%s", title, mainOf(body))
+	}
+	strip, _, _ = strings.Cut(strip, "</section>")
+	return strip
+}
+
+// The price strip shows CaveText Pro, the Lab Plan and the Pro Plan for every reader, with the prices the Admin set, the Pro Plan
+// marked best value and including CaveHost, and ends with a link to the full Pricing page.
+func TestThePriceStripShowsTheThreePlansWithTheAdminsPricesForEveryone(t *testing.T) {
+	t.Parallel()
+	for _, r := range readers(t) {
+		t.Run(r.name, func(t *testing.T) {
+			t.Parallel()
+			for lang, want := range map[string][]string{
+				"en": {"CaveText Pro", "RM25", "a year", "Lab Plan", "RM89", "Pro Plan", "Best value", "RM99", "RM119", "Includes CaveHost", `href="/pricing">See full pricing<`},
+				"ms": {"CaveText Pro", "RM25", "setahun", "Pelan Lab", "RM89", "Pelan Pro", "Nilai terbaik", "RM99", "RM119", "Termasuk CaveHost", `href="/pricing">Lihat harga penuh<`},
+			} {
+				_, body := r.s.getAsking("/", lang)
+				title := map[string]string{"en": "Simple yearly prices", "ms": "Harga tahunan yang mudah"}[lang]
+				ways, closing := "Ways in. Pick the one that fits you.", "Ready to build your first AI dashboard?"
+				if lang == "ms" {
+					ways, closing = "Pilih jalan masuk yang sesuai dengan anda.", "Bersedia membina dashboard AI pertama anda?"
+				}
+				expectInOrder(t, mainOf(body), ways, title, closing)
+				strip := priceStrip(t, body, title)
+				expectInOrder(t, strip, want...)
+				if n := strings.Count(strip, "Best value") + strings.Count(strip, "Nilai terbaik"); n != 1 {
+					t.Errorf("%s: the strip marks %d plans best value, want 1", lang, n)
+				}
+			}
+		})
+	}
+}
+
+// The strip reads the prices the way the Pricing page does: a changed price shows at once, and a running Promo's price shows with it.
+func TestThePriceStripFollowsTheAdminsPricesAndAnyRunningPromo(t *testing.T) {
+	t.Parallel()
+	admin := newSite(t)
+	admin.loginAsNewAdmin("Abah", "admin@example.com", "correct horse battery")
+	visitor := admin.second()
+	res, body := admin.savePrices(map[string]string{"cavetext-pro_price": "31", "lab-plan_price": "95", "pro-plan_price": "130", "pro-plan_normal": ""})
+	expectStatus(t, res, body, http.StatusSeeOther, "")
+	_, body = visitor.getAsking("/", "en")
+	strip := priceStrip(t, body, "Simple yearly prices")
+	expectInOrder(t, strip, "CaveText Pro", "RM31", "Lab Plan", "RM95", "Pro Plan", "RM130")
+	expectNone(t, strip, "RM25", "RM89", "RM99", "RM119", "<s>", "promo code")
+
+	admin.addPromo("CAVE99", "pro-plan", "99", "2026-01-01", "2099-12-31")
+	admin.addPromo("LAB79", "lab-plan", "79", "2026-01-01", "2099-12-31")
+	for lang, promo := range map[string]string{"en": "%s with a promo code", "ms": "%s dengan kod promosi"} {
+		_, body = visitor.getAsking("/", lang)
+		title := map[string]string{"en": "Simple yearly prices", "ms": "Harga tahunan yang mudah"}[lang]
+		strip = priceStrip(t, body, title)
+		expectInOrder(t, strip, "RM31", "RM95", strings.Replace(promo, "%s", "RM79", 1), "RM130", strings.Replace(promo, "%s", "RM99", 1))
 	}
 }

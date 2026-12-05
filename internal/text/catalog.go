@@ -2967,6 +2967,13 @@ var catalog = map[string]entry{
 	"home.way.teachers.who": {en: "For teachers, 14 days free", ms: "Untuk guru, percuma 14 hari"},
 	"home.way.teachers.p":   {en: "RPH prompts from any DSKP and One Page Report (OPR) prompts, in BM or English.", ms: "Prompt RPH daripada mana-mana DSKP dan prompt One Page Report (OPR), dalam BM atau Bahasa Inggeris."},
 	"home.way.teachers.go":  {en: "Start the trial", ms: "Mulakan percubaan"},
+	// The price strip: the same prices as the Pricing page.
+	"home.price.title":    {en: "Simple yearly prices", ms: "Harga tahunan yang mudah"},
+	"home.price.lede":     {en: "Start free. Upgrade when you want to put your work online.", ms: "Mulakan percuma. Naik taraf apabila anda mahu meletakkan kerja anda dalam talian."},
+	"home.price.year":     {en: "a year", ms: "setahun"},
+	"home.price.best":     {en: "Best value", ms: "Nilai terbaik"},
+	"home.price.cavehost": {en: "Includes CaveHost", ms: "Termasuk CaveHost"},
+	"home.price.see-all":  {en: "See full pricing", ms: "Lihat harga penuh"},
 	// The closing band.
 	"home.close.title": {en: "Ready to build your first AI dashboard?", ms: "Bersedia membina dashboard AI pertama anda?"},
 	"home.close.p":     {en: "Register for free in a minute.", ms: "Daftar percuma dalam masa seminit."},
