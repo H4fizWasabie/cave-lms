@@ -1,0 +1,211 @@
+<!doctype html>
+<!-- PROTOTYPE, throwaway. Question: what should one merged DSKP + RPH page look like (plus the upload page and DSKPs in My folder)? Uses the real cavelms.css. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teachers Portal prototype: one RPH page</title>
+<link rel="stylesheet" href="../../internal/app/static/cavelms.css">
+<style>
+  /* prototype-only additions */
+  .view{display:none}.view.on{display:block}
+  .pick-dskp{display:flex;gap:var(--space-3);align-items:end;flex-wrap:wrap;padding:var(--space-5);border:1px solid var(--line);border-radius:var(--radius-lg);background:var(--surface)}
+  .pick-dskp .field{flex:1 1 18rem;margin:0}
+  .pick-dskp small{flex-basis:100%;color:var(--muted)}
+  .step{margin-top:var(--space-7)}
+  .step h2{font-size:var(--fs-title);margin-bottom:var(--space-3)}
+  .sk{border:1px solid var(--line);border-radius:var(--radius);margin-bottom:var(--space-2);background:var(--surface)}
+  .sk>summary{cursor:pointer;padding:var(--space-3) var(--space-4);list-style:none;display:flex;gap:var(--space-3);align-items:baseline}
+  .sk>summary::-webkit-details-marker{display:none}
+  .sk>summary::before{content:"+";font-weight:700;width:1rem;color:var(--brand-gold-deep)}
+  .sk[open]>summary::before{content:"\2212"}
+  .sk>summary .n{margin-left:auto;font-size:var(--fs-meta);color:var(--brand-gold-deep);font-weight:600;white-space:nowrap}
+  .sk .sps{padding:0 var(--space-4) var(--space-3) calc(var(--space-4) + 1.75rem);display:grid;gap:var(--space-2)}
+  .sk label{display:flex;gap:var(--space-2);align-items:flex-start}
+  .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-4)}
+  .more{margin-top:var(--space-4);border-top:1px solid var(--line);padding-top:var(--space-3)}
+  .more>summary{cursor:pointer;font-weight:600}
+  .more .inner{display:grid;gap:var(--space-4);margin-top:var(--space-4)}
+  .makebar{position:sticky;bottom:0;background:var(--surface);border-top:1px solid var(--line);margin-top:var(--space-6);padding:var(--space-4) 0;display:flex;gap:var(--space-4);align-items:center;flex-wrap:wrap}
+  .makebar .count{font-weight:600}
+  .makebar small{color:var(--muted);flex-basis:100%}
+  .upload-link{margin-top:var(--space-2);font-size:var(--fs-ui)}
+  .dskp-row{display:flex;gap:var(--space-3);align-items:center;flex-wrap:wrap;padding:var(--space-4) 0;border-bottom:1px solid var(--line)}
+  .dskp-row .what{flex:1 1 16rem}
+  .dskp-row .what b{display:block}
+  .dskp-row .what span{color:var(--muted);font-size:var(--fs-ui)}
+  .tag{font-size:var(--fs-meta);padding:.1rem .5rem;border-radius:var(--radius-pill);background:var(--brand-gold-soft);color:var(--brand-gold-deep);font-weight:600}
+  .tag.ok{background:var(--ok-soft);color:var(--ok)}
+  .folder-sec{margin-top:var(--space-7)}
+  .folder-sec h2{font-size:var(--fs-heading)}
+  @media (max-width:640px){.grid2{grid-template-columns:1fr}}
+  .proto{position:fixed;bottom:1rem;left:50%;transform:translateX(-50%);display:flex;gap:.25rem;background:#000;padding:.35rem;border-radius:999px;z-index:99;box-shadow:0 8px 24px rgba(0,0,0,.25);max-width:calc(100vw - 1rem);overflow-x:auto}
+  .proto button{all:unset;cursor:pointer;color:#fff;font:600 .8125rem var(--font-body);padding:.45rem .9rem;border-radius:999px;white-space:nowrap}
+  .proto button[aria-pressed="true"]{background:var(--brand-gold);color:#000}
+  body{padding-bottom:4rem}
+</style>
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap site-header-in">
+    <a class="brand" href="#"><img src="../../internal/app/static/cavelms-logo.webp" alt="CAVELMS Teachers Portal" class="brand-logo" width="922" height="160"></a>
+    <nav class="site-nav" aria-label="Teachers Portal">
+      <a class="hdr-link" href="#" data-go="rph" aria-current="page">RPH prompt</a>
+      <a class="hdr-link" href="#">OPR prompt</a>
+      <a class="hdr-link" href="#">Teacher profile</a>
+      <a class="hdr-link" href="#">My membership</a>
+      <a class="hdr-link" href="#">CAVELMS</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <!-- VIEW 1: the one RPH page -->
+  <section class="view on" id="v-rph">
+    <div class="wrap wrap-narrow page-pad">
+      <div class="page-head">
+        <h1>RPH prompt</h1>
+        <p role="status">Teacher trial: 9 days left. 2 of 3 RPH prompts left today.</p>
+      </div>
+
+      <form class="pick-dskp" onsubmit="event.preventDefault();switchDskp()">
+        <div class="field">
+          <label for="dskp">DSKP</label>
+          <select id="dskp" name="dskp" onchange="switchDskp()">
+            <optgroup label="Your subjects">
+              <option value="mt4" selected>Matematik · Tahun 4 · Bahasa Melayu</option>
+              <option value="sn4">Sains · Tahun 4 · Bahasa Melayu</option>
+            </optgroup>
+            <optgroup label="Other DSKPs">
+              <option value="bm5">Bahasa Melayu · Tahun 5 · Bahasa Melayu</option>
+              <option value="en4">English · Year 4 · English</option>
+              <option value="pk3">Pendidikan Kesihatan · Tahun 3 · Bahasa Melayu (yours, uploaded)</option>
+            </optgroup>
+          </select>
+        </div>
+        <noscript><button class="btn btn-ghost">Open</button></noscript>
+        <small>Opens on the DSKP you used last. <a class="upload-link" href="#" data-go="upload">Can't find your DSKP? Upload it</a></small>
+      </form>
+
+      <div class="step">
+        <h2>Pick the standards for this lesson</h2>
+        <div id="sks"></div>
+      </div>
+
+      <div class="step">
+        <h2>Lesson details</h2>
+        <div class="grid2">
+          <div class="field"><label for="d">Date</label><input id="d" type="date" value="2026-12-07"></div>
+          <div class="field"><label for="t">Time</label><input id="t" type="text" value="8.00 - 9.00 pagi"></div>
+          <div class="field"><label for="c">Class</label><input id="c" type="text" value="4 Bestari"></div>
+          <div class="field"><label for="s">Number of murid</label><input id="s" type="number" value="32"></div>
+        </div>
+        <details class="more">
+          <summary>More options</summary>
+          <div class="inner">
+            <div class="field"><label for="n">Notes for this lesson</label><textarea id="n" rows="3" placeholder="e.g. murid lemah dalam pecahan, guna bahan maujud"></textarea></div>
+            <div class="field"><label for="l">Prompt language</label><select id="l"><option>Bahasa Melayu</option><option>English</option></select></div>
+            <div class="field"><label><input type="checkbox" checked> Use my School logo</label></div>
+          </div>
+        </details>
+      </div>
+
+      <div class="makebar">
+        <button class="btn btn-solid btn-lg" type="button">Make the RPH prompt</button>
+        <span class="count" id="count">2 standards picked</span>
+        <small>Each prompt made counts toward today's 3, the same lesson again included.</small>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 2: upload page -->
+  <section class="view" id="v-upload">
+    <div class="wrap wrap-narrow page-pad">
+      <p class="crumbs"><a href="#" data-go="rph">RPH prompt</a></p>
+      <div class="page-head">
+        <h1>Upload a DSKP</h1>
+        <p>Upload the PDF from KPM. CAVELMS reads its standards, then it appears in your DSKP list. With Teachers Portal Pro, 2 uploads left this month.</p>
+      </div>
+      <form class="form">
+        <div class="field-grid field-grid-2">
+          <div class="field"><label>Subject</label><input type="text" value="Pendidikan Kesihatan"></div>
+          <div class="field"><label>Year</label><select><option>Tahun 3</option></select></div>
+          <div class="field"><label>Language</label><select><option>Bahasa Melayu</option></select></div>
+          <div class="field"><label>PDF file</label><input type="file" accept="application/pdf"></div>
+        </div>
+        <div class="form-actions"><button class="btn btn-solid" type="button">Read the DSKP</button></div>
+      </form>
+      <p style="margin-top:var(--space-6)">Your uploaded DSKPs are kept in <a href="#" data-go="folder">My folder</a>.</p>
+    </div>
+  </section>
+
+  <!-- VIEW 3: My folder, DSKPs section -->
+  <section class="view" id="v-folder">
+    <div class="wrap page-pad">
+      <div class="page-head"><h1>My folder</h1><p>Only you and the Admin see this page.</p></div>
+      <p class="muted">(Submissions, Workbooks, Dashboards and CaveHost sections stay as they are, above.)</p>
+      <div class="folder-sec">
+        <h2>DSKPs</h2>
+        <p class="muted">The DSKPs you uploaded for the Teachers Portal. <a href="#" data-go="upload">Upload a DSKP</a></p>
+        <div class="dskp-row">
+          <div class="what"><b>Pendidikan Kesihatan</b><span>Tahun 3 · Bahasa Melayu</span></div>
+          <span class="tag ok">Ready</span>
+          <a class="btn btn-ghost btn-sm" href="#" data-go="rph">Make an RPH</a>
+          <button class="btn btn-quiet btn-sm" type="button">Delete</button>
+        </div>
+        <div class="dskp-row">
+          <div class="what"><b>Reka Bentuk dan Teknologi</b><span>Tahun 5 · Bahasa Melayu</span></div>
+          <span class="tag">Being read</span>
+          <button class="btn btn-quiet btn-sm" type="button">Delete</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<nav class="proto" aria-label="Prototype views">
+  <button data-go="rph" aria-pressed="true">RPH page</button>
+  <button data-go="upload" aria-pressed="false">Upload a DSKP</button>
+  <button data-go="folder" aria-pressed="false">My folder</button>
+</nav>
+
+<script>
+const DSKP = {
+  mt4: [
+    {code:"1.1", text:"Nombor bulat hingga 100 000", sps:[["1.1.1","Menyebut, membaca dan menulis nombor hingga 100 000.",0],["1.1.2","Menentukan nilai tempat dan nilai digit.",0]]},
+    {code:"2.1", text:"Pecahan", sps:[["2.1.1","Menamakan dan menulis pecahan wajar dan nombor bercampur.",1],["2.1.2","Membanding dan menyusun pecahan setara.",1]]},
+    {code:"3.1", text:"Wang hingga RM100 000", sps:[["3.1.1","Menambah dan menolak wang.",0]]},
+    {code:"4.1", text:"Masa dan waktu", sps:[["4.1.1","Membaca dan menulis waktu dalam sistem 24 jam.",0],["4.1.2","Menukar unit masa.",0]]},
+    {code:"5.1", text:"Ukuran panjang", sps:[["5.1.1","Mengukur dan merekod panjang dalam mm, cm, m dan km.",0]]}
+  ],
+  sn4: [
+    {code:"1.1", text:"Kemahiran proses sains", sps:[["1.1.1","Memerhati menggunakan deria.",0],["1.1.2","Mengelas berdasarkan ciri.",0]]},
+    {code:"2.1", text:"Manusia: proses hidup", sps:[["2.1.1","Menyatakan proses hidup manusia.",0]]}
+  ]
+};
+function renderSks(key){
+  const list = DSKP[key] || DSKP.sn4;
+  document.getElementById('sks').innerHTML = list.map(sk => {
+    const picked = sk.sps.filter(s=>s[2]).length;
+    return `<details class="sk"${picked?' open':''}><summary><strong>SK ${sk.code}</strong> ${sk.text}<span class="n">${picked?picked+' picked':''}</span></summary>
+      <div class="sps">${sk.sps.map(s=>`<label><input type="checkbox"${s[2]?' checked':''}> <span><strong>SP ${s[0]}</strong> ${s[1]}</span></label>`).join('')}</div></details>`;
+  }).join('');
+  count();
+}
+function count(){
+  document.querySelectorAll('.sk').forEach(sk=>{const n=sk.querySelectorAll('input:checked').length;sk.querySelector('.n').textContent=n?n+' picked':''});
+  const n=document.querySelectorAll('#sks input:checked').length;
+  document.getElementById('count').textContent = n===1?'1 standard picked':n+' standards picked';
+}
+function switchDskp(){renderSks(document.getElementById('dskp').value)}
+document.addEventListener('change',e=>{if(e.target.closest('#sks'))count()});
+document.querySelectorAll('[data-go]').forEach(el=>el.addEventListener('click',e=>{
+  e.preventDefault();const v=el.dataset.go;
+  document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
+  document.querySelectorAll('.proto button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.go===v));
+  window.scrollTo(0,0);
+}));
+renderSks('mt4');
+</script>
+</body>
+</html>
