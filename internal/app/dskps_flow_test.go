@@ -190,8 +190,8 @@ func TestTheTeachersPortalLetsInOnlyWhoseTrialRunsAndTellsTheRestWhereToGo(t *te
 	res, body = teacher.get("/teachers?dskp=" + id)
 	expectStatus(t, res, body, http.StatusOK, "Your free trial has ended.")
 	expectNone(t, body, "Sains")
-	res, body = teacher.get("/teachers/upload")
-	expectRedirect(t, res, body, "/teachers")
+	res, body = teacher.get("/teachers/upload") // the upload page's old address leads to the section
+	expectRedirect(t, res, body, "/teachers#dskps")
 
 	// The Admin passes without a profile.
 	res, body = s.get("/teachers?dskp=" + id)
@@ -299,13 +299,17 @@ func TestThePDFIsHandedToTheAIAndNothingOfTheFileIsStored(t *testing.T) {
 	}
 }
 
-func TestThePrivacyNoticeSaysDSKPsGoToAnAIServiceAndAreNotKept(t *testing.T) {
+func TestThePrivacyNoticeSaysDSKPsGoToAnAIServiceAndATeachersPDFIsKeptUntilDeletedButTheAdminsIsNot(t *testing.T) {
 	t.Parallel()
 	s := newSite(t)
 	_, body := s.getAsking("/privacy", "en")
-	expectAll(t, body, "DSKP PDFs the Admin or a Teacher uploads go to an AI service through OpenRouter", "are not kept", "no Teacher&#39;s name, email or other details are sent")
+	expectAll(t, body, "DSKP PDFs the Admin or a Teacher uploads go to an AI service through OpenRouter", "no Teacher&#39;s name, email or other details are sent",
+		"A Teacher&#39;s uploaded DSKP PDF is kept in their Folder until they delete it; the Admin&#39;s are not kept.")
+	expectNone(t, body, "and are not kept")
 	_, body = s.getAsking("/privacy", "ms")
-	expectAll(t, body, "PDF DSKP yang dimuat naik oleh Pentadbir atau Guru dihantar kepada perkhidmatan AI melalui OpenRouter", "tidak disimpan")
+	expectAll(t, body, "PDF DSKP yang dimuat naik oleh Pentadbir atau Guru dihantar kepada perkhidmatan AI melalui OpenRouter",
+		"PDF DSKP yang dimuat naik oleh Guru disimpan dalam Folder mereka sehingga mereka memadamnya; PDF Pentadbir tidak disimpan.")
+	expectNone(t, body, "dan tidak disimpan")
 }
 
 func TestTheDSKPLibraryIsInBothLanguages(t *testing.T) {
@@ -322,7 +326,7 @@ func TestTheDSKPLibraryIsInBothLanguages(t *testing.T) {
 		{s, p, []string{"Diterbitkan", "Guru boleh melihat DSKP ini."}},
 		{teacher, "/teachers", []string{"Mata pelajaran anda", "Tahun 4", "Buka", "Tidak jumpa DSKP anda? Muat naik"}},
 		{teacher, "/teachers?dskp=" + path.Base(p), []string{"Pilih standard", "0 standard dipilih", "Butiran kelas", "Pilihan lain"}},
-		{teacher, "/teachers/upload", []string{"Muat naik DSKP", "memerlukan Teachers Portal Pro"}},
+		{teacher, "/teachers", []string{"DSKP anda", "memerlukan Teachers Portal Pro"}},
 	} {
 		_, body := c.site.getAsking(c.path, "ms")
 		expectLanguage(t, body, "ms", c.wants[0])

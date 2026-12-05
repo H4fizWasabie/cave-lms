@@ -3,8 +3,10 @@ package app
 import (
 	"cmp"
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
+	"mime"
 	"net/http"
 	"slices"
 	"time"
@@ -41,55 +43,38 @@ func needsPro(lang string, acc teacherAccess) string {
 	return text.T(lang, "teachers.dskps.pro-starts", text.Date(lang, acc.ProStarts.In(malaysia)))
 }
 
-// teacherUploadPage is the Teachers Portal's page to upload a DSKP. The Teacher's uploads are listed in their Folder.
-type teacherUploadPage struct {
-	pageBase
-	Section                 string
-	Access                  teacherAccess
-	Off                     bool
+// dskpsSection is the Your DSKPs section of the RPH prompt page: the Teacher's own DSKPs and the form to upload another.
+type dskpsSection struct {
+	Own                     []dskp
+	Off                     bool // DSKP reading is off: its model is not set
 	CanUpload               bool
 	NeedsPro                string // what a Teacher who cannot upload is told, in the page's language
 	Years                   []string
 	Subject, Year, Language string    // the upload form as posted
 	Reading                 bool      // one of the Teacher's uploads is still being read
 	Left, Max               int       // uploads left this month, of Max
+	Error                   string    // why this upload was refused
 	LimitHit                bool      // this upload was refused for the limit
 	Resets                  time.Time // when the month ends
 }
 
 // ResetsOn is the day the Teacher can upload again, when they have no uploads left.
-func (p *teacherUploadPage) ResetsOn(lang string) string { return text.Date(lang, p.Resets) }
+func (s dskpsSection) ResetsOn(lang string) string { return text.Date(lang, s.Resets) }
 
-func (a *App) teacherUploadForm(w http.ResponseWriter, r *http.Request, acc teacherAccess) {
-	a.renderTeacherUpload(w, r, http.StatusOK, acc, &teacherUploadPage{})
-}
-
-func (a *App) renderTeacherUpload(w http.ResponseWriter, r *http.Request, status int, acc teacherAccess, p *teacherUploadPage) {
-	l, err := a.currentLearner(r)
-	if err != nil {
-		a.serverError(w, r, err)
-		return
+// fillDSKPsSection fills in what the Your DSKPs section shows of the Teacher and their uploads, and leaves the form as
+// posted and the refusal an upload came back with.
+func (a *App) fillDSKPsSection(ctx context.Context, p *rphPage, learnerID int64, lang string) (err error) {
+	s := &p.Upload
+	if s.Own, err = a.ownDSKPs(ctx, learnerID); err != nil {
+		return err
 	}
-	lang, err := a.language(r)
-	if err != nil {
-		a.serverError(w, r, err)
-		return
+	s.Reading = slices.ContainsFunc(s.Own, dskp.Reading)
+	if s.Left, s.Resets, err = teacherDSKPUploadsLeft(ctx, a.db, learnerID); err != nil {
+		return fmt.Errorf("count DSKP uploads: %w", err)
 	}
-	p.NeedsPro = needsPro(lang, acc)
-	own, err := a.ownDSKPs(r.Context(), l.ID)
-	if err != nil {
-		a.serverError(w, r, err)
-		return
-	}
-	p.Reading = slices.ContainsFunc(own, dskp.Reading)
-	if p.Left, p.Resets, err = teacherDSKPUploadsLeft(r.Context(), a.db, l.ID); err != nil {
-		a.serverError(w, r, fmt.Errorf("count DSKP uploads: %w", err))
-		return
-	}
-	p.Max = maxTeacherDSKPUploads
-	p.Section, p.Access, p.Off, p.Years = "rph", acc, !a.writer.ReadsDSKP(), teacherYears
-	p.CanUpload = acc.Pro() || acc.Admin()
-	a.render(w, r, status, "teachers_upload", p)
+	s.Max, s.Off, s.Years = maxTeacherDSKPUploads, !a.writer.ReadsDSKP(), teacherYears
+	s.CanUpload, s.NeedsPro = p.Access.Pro() || p.Access.Admin(), needsPro(lang, p.Access)
+	return nil
 }
 
 // ownDSKPs lists the DSKPs the account uploaded for themselves, newest first.
@@ -110,7 +95,8 @@ func (a *App) ownDSKPs(ctx context.Context, owner int64) ([]dskp, error) {
 	return list, rows.Err()
 }
 
-// teacherUploadDSKP takes a DSKP a Teacher with Teachers Portal Pro uploads for themselves.
+// teacherUploadDSKP takes a DSKP a Teacher with Teachers Portal Pro uploads for themselves, and keeps its PDF in their
+// Folder: the Admin's own are not kept. A refused upload comes back as the RPH prompt page, its Your DSKPs section saying why.
 func (a *App) teacherUploadDSKP(w http.ResponseWriter, r *http.Request, acc teacherAccess) {
 	lang, err := a.language(r)
 	if err != nil {
@@ -122,18 +108,23 @@ func (a *App) teacherUploadDSKP(w http.ResponseWriter, r *http.Request, acc teac
 		a.serverError(w, r, err)
 		return
 	}
-	p := &teacherUploadPage{}
-	fail := func(status int, key string) {
-		p.Error = text.T(lang, key)
-		a.renderTeacherUpload(w, r, status, acc, p)
+	var form dskpsSection // what the section shows again: the form as posted, and why it was refused
+	refuse := func(status int) {
+		p, err := a.rphHomePage(r, acc)
+		if err != nil {
+			a.serverError(w, r, err)
+			return
+		}
+		p.Upload = form
+		a.renderRPH(w, r, status, p)
 	}
 	switch {
 	case !acc.Pro() && !acc.Admin():
-		p.Error = needsPro(lang, acc)
-		a.renderTeacherUpload(w, r, http.StatusForbidden, acc, p)
+		form.Error = needsPro(lang, acc)
+		refuse(http.StatusForbidden)
 		return
 	case !a.writer.ReadsDSKP():
-		fail(http.StatusServiceUnavailable, "teachers.dskps.off")
+		refuse(http.StatusServiceUnavailable) // the section says reading is off
 		return
 	}
 	u, status, key, err := readDSKPUpload(w, r)
@@ -141,15 +132,28 @@ func (a *App) teacherUploadDSKP(w http.ResponseWriter, r *http.Request, acc teac
 		a.serverError(w, r, err)
 		return
 	}
-	p.Subject, p.Year, p.Language = u.Subject, u.Year, u.Language
+	form.Subject, form.Year, form.Language = u.Subject, u.Year, u.Language
 	if key != "" {
-		fail(status, key)
+		form.Error = text.T(lang, key)
+		refuse(status)
 		return
 	}
-	id, err := a.saveOwnDSKP(r.Context(), l.ID, u)
+	var stored string // the key of the kept PDF; none for the Admin's
+	if !acc.Admin() {
+		if stored, err = a.keepDSKPPDF(r.Context(), u.PDF); err != nil {
+			a.serverError(w, r, err)
+			return
+		}
+	}
+	id, err := a.saveOwnDSKP(r.Context(), l.ID, u, stored)
+	if err != nil && stored != "" {
+		if err := a.datasets.Delete(context.WithoutCancel(r.Context()), stored); err != nil {
+			a.logError(r, fmt.Errorf("delete refused DSKP PDF %s: %w", stored, err))
+		}
+	}
 	if errors.Is(err, errUploadLimit) {
-		p.LimitHit = true // the page says so, and names the day
-		a.renderTeacherUpload(w, r, http.StatusTooManyRequests, acc, p)
+		form.LimitHit = true // the page says so, and names the day
+		refuse(http.StatusTooManyRequests)
 		return
 	}
 	if err != nil {
@@ -157,12 +161,27 @@ func (a *App) teacherUploadDSKP(w http.ResponseWriter, r *http.Request, acc teac
 		return
 	}
 	a.startReadingDSKP(id, u)
-	http.Redirect(w, r, portalPath+"/upload", http.StatusSeeOther)
+	http.Redirect(w, r, portalPath+"#dskps", http.StatusSeeOther)
 }
 
-// saveOwnDSKP records an upload started by the account and saves its DSKP, unless the account has started its 5 this month.
-// The account's row is locked meanwhile, so two uploads at once cannot both be the fifth.
-func (a *App) saveOwnDSKP(ctx context.Context, owner int64, u dskpUpload) (id int64, err error) {
+// keepDSKPPDF puts a Teacher's uploaded DSKP PDF in the store and returns its key. It is not counted toward the Storage
+// allowance.
+func (a *App) keepDSKPPDF(ctx context.Context, pdf []byte) (string, error) {
+	token, err := newToken()
+	if err != nil {
+		return "", err
+	}
+	key := "dskp-" + token[:22]
+	if err := a.datasets.Put(ctx, key, pdf); err != nil {
+		return "", fmt.Errorf("put DSKP PDF %s: %w", key, err)
+	}
+	return key, nil
+}
+
+// saveOwnDSKP records an upload started by the account and saves its DSKP, with the kept PDF's storage key unless it is "",
+// unless the account has started its 5 this month. The account's row is locked meanwhile, so two uploads at once cannot both
+// be the fifth.
+func (a *App) saveOwnDSKP(ctx context.Context, owner int64, u dskpUpload, storageKey string) (id int64, err error) {
 	tx, err := a.db.BeginTx(ctx, nil)
 	if err != nil {
 		return 0, err
@@ -181,17 +200,54 @@ func (a *App) saveOwnDSKP(ctx context.Context, owner int64, u dskpUpload) (id in
 	if _, err := tx.ExecContext(ctx, `INSERT INTO teacher_dskp_uploads (learner_id) VALUES ($1)`, owner); err != nil {
 		return 0, fmt.Errorf("record DSKP upload: %w", err)
 	}
-	if err := tx.QueryRowContext(ctx, `INSERT INTO dskps (subject, year, language, owner_id) VALUES ($1, $2, $3, $4) RETURNING id`,
-		u.Subject, u.Year, u.Language, owner).Scan(&id); err != nil {
+	if err := tx.QueryRowContext(ctx, `INSERT INTO dskps (subject, year, language, owner_id, storage_key) VALUES ($1, $2, $3, $4, NULLIF($5, '')) RETURNING id`,
+		u.Subject, u.Year, u.Language, owner, storageKey).Scan(&id); err != nil {
 		return 0, fmt.Errorf("save own DSKP: %w", err)
 	}
 	return id, tx.Commit()
 }
 
-// deleteOwnDSKP deletes a DSKP the Teacher uploaded, in whatever state it is, and returns to the local address in "next"
-// (My folder, where its Delete button is), else to the upload page. It gives no upload back: the month's count is of
-// uploads started. A read still running for it finds it gone and changes nothing. It needs no running trial or Pro, so a
-// Teacher whose access ended can still tidy up from their Folder.
+// downloadDSKPPDF sends the kept PDF of a Teacher's DSKP to its owner, whether or not their access has ended, or to the Admin.
+// Anyone else, and a DSKP with no kept PDF, gets Not found, so another Teacher's DSKPs are not revealed.
+func (a *App) downloadDSKPPDF(w http.ResponseWriter, r *http.Request) {
+	l, err := a.currentLearner(r)
+	if err != nil {
+		a.serverError(w, r, err)
+		return
+	}
+	id, ok := dskpID(r)
+	if !ok {
+		a.notFound(w, r)
+		return
+	}
+	var owner sql.NullInt64
+	var subject, year, key string
+	err = a.db.QueryRowContext(r.Context(), `SELECT owner_id, subject, year, storage_key FROM dskps WHERE id = $1 AND storage_key IS NOT NULL`, id).
+		Scan(&owner, &subject, &year, &key)
+	if errors.Is(err, sql.ErrNoRows) || (err == nil && owner.Int64 != l.ID && !l.IsAdmin) {
+		a.notFound(w, r)
+		return
+	}
+	if err != nil {
+		a.serverError(w, r, err)
+		return
+	}
+	data, err := a.datasets.Get(r.Context(), key)
+	if err != nil {
+		a.serverError(w, r, fmt.Errorf("get DSKP PDF %s: %w", key, err))
+		return
+	}
+	w.Header().Set("Content-Type", "application/pdf")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	w.Header().Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": "DSKP " + subject + " " + year + ".pdf"}))
+	w.Header().Set("Cache-Control", "private, no-store")
+	_, _ = w.Write(data)
+}
+
+// deleteOwnDSKP deletes a DSKP the Teacher uploaded, in whatever state it is, with its kept PDF, and returns to the local
+// address in "next" (My folder, where its Delete button is), else to the Your DSKPs section. It gives no upload back: the
+// month's count is of uploads started. A read still running for it finds it gone and changes nothing. It needs no running
+// trial or Pro, so a Teacher whose access ended can still tidy up from their Folder.
 func (a *App) deleteOwnDSKP(w http.ResponseWriter, r *http.Request) {
 	id, ok := dskpID(r)
 	l, err := a.currentLearner(r)
@@ -212,7 +268,8 @@ func (a *App) deleteOwnDSKP(w http.ResponseWriter, r *http.Request) {
 		a.notFound(w, r)
 		return
 	}
-	http.Redirect(w, r, cmp.Or(localPath(r.PostFormValue("next")), portalPath+"/upload"), http.StatusSeeOther)
+	a.dropDeletedFiles(r.Context(), r) // its kept PDF, queued as its record went
+	http.Redirect(w, r, cmp.Or(localPath(r.PostFormValue("next")), portalPath+"#dskps"), http.StatusSeeOther)
 }
 
 // teacherUploadRow is a subject and year Teachers uploaded a DSKP of for themselves, and how many Teachers did.

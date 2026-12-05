@@ -102,6 +102,7 @@ func TestTheOldDSKPListDSKPPageAndRPHFormAddressesLeadToTheRPHPromptPageWithThat
 		{"/teachers/dskps/" + id + "/rph", "/teachers?dskp=" + id},
 		{"/teachers/dskps/abc", "/teachers"},
 		{"/teachers/dskps/abc/rph", "/teachers"},
+		{"/teachers/upload", "/teachers#dskps"}, // the upload page is the Your DSKPs section now
 	} {
 		for _, who := range []*site{teacher, visitor} { // a Visitor is then shown the public page, as at the portal's address
 			res, body := who.get(c.from)
@@ -111,9 +112,9 @@ func TestTheOldDSKPListDSKPPageAndRPHFormAddressesLeadToTheRPHPromptPageWithThat
 			}
 		}
 	}
-	// The picker has the link to the upload page under it.
+	// The picker has the link to the Your DSKPs section under it.
 	_, body := teacher.get("/teachers?dskp=" + id)
-	expectAll(t, body, `href="/teachers/upload"`, "Upload it</a>")
+	expectAll(t, body, `href="#dskps"`, "Upload it</a>", `id="dskps"`)
 }
 
 func TestTheRPHPromptPageListsATeachersOwnReadUploadsLastAndOpensThemByLink(t *testing.T) {
@@ -130,7 +131,7 @@ func TestTheRPHPromptPageListsATeachersOwnReadUploadsLastAndOpensThemByLink(t *t
 	own := ada.ownDSKPID()
 	_, body := ada.get("/teachers?dskp=" + own) // still being read: no standards to pick, so Sains opens
 	expectAll(t, body, `<option value="`+library+`" selected>`)
-	expectNone(t, body, "Sejarah", "Your uploads")
+	expectNone(t, body, `<option value="`+own+`"`, "Your uploads") // listed in the Your DSKPs section, not in the picker
 	release()
 	admin.application.WaitForDSKPReads()
 
@@ -402,10 +403,8 @@ func TestATeacherMakesAtMostThreeRPHPromptsADayAndTheFourthIsToldWhenMoreCome(t 
 	_, body = teacher.get("/teachers?dskp=" + id)
 	expectAll(t, body, "0 of 3 RPH prompts left today", `name="class" value="4 Bestari"`)
 	expectNone(t, body, "Rancangan Pelajaran Harian", "kad gambar", "readonly")
-	for _, p := range []string{"/teachers/profile", "/teachers/upload"} {
-		_, body = teacher.get(p)
-		expectNone(t, body, "Rancangan Pelajaran Harian", "4 Bestari")
-	}
+	_, body = teacher.get("/teachers/profile")
+	expectNone(t, body, "Rancangan Pelajaran Harian", "4 Bestari")
 	if n := teacher.countRPHPrompts(); n != 3 {
 		t.Errorf("%d prompts are counted after looking, want 3", n)
 	}

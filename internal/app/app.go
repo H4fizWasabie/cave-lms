@@ -572,9 +572,13 @@ func New(ctx context.Context, cfg config.Config, mailer mailer.Mailer, writer ai
 	mux.HandleFunc("POST /admin/dskps/{id}/sks/{sk}/rename", a.admin(a.editDSKP(renameSK)))
 	mux.HandleFunc("POST /admin/dskps/{id}/sps/{sp}/move", a.admin(a.editDSKP(moveSP)))
 	mux.HandleFunc("POST /admin/dskps/{id}/sps/{sp}", a.admin(a.editDSKP(changeSP)))
-	mux.HandleFunc("GET "+portalPath+"/upload", a.teacherPage(a.teacherUploadForm))
+	// The upload page was folded into the RPH prompt page's Your DSKPs section; its address leads there.
+	mux.HandleFunc("GET "+portalPath+"/upload", func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, portalPath+"#dskps", http.StatusSeeOther)
+	})
 	mux.HandleFunc("POST "+portalPath+"/upload", a.teacherPage(a.teacherUploadDSKP))
 	mux.HandleFunc("POST "+portalPath+"/dskps/{id}/delete", a.requireLearner(a.deleteOwnDSKP))
+	mux.HandleFunc("GET "+portalPath+"/dskps/{id}/pdf", a.requireLearner(a.downloadDSKPPDF))
 	// The DSKP list, a DSKP's page and its RPH form were merged into the RPH prompt page: their old addresses lead there.
 	mux.HandleFunc("GET "+portalPath+"/dskps", rphRedirect)
 	mux.HandleFunc("GET "+portalPath+"/dskps/{id}", rphRedirect)

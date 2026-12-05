@@ -38,7 +38,7 @@
           </select>
         </div>
         <noscript><button class="btn btn-ghost">{{t .Lang "teachers.rph.open"}}</button></noscript>
-        <small><a href="/teachers/upload">{{t .Lang "teachers.rph.upload-link"}}</a></small>
+        <small><a href="#dskps">{{t .Lang "teachers.rph.upload-link"}}</a></small>
       </form>
       <form class="form" method="post" action="/teachers/dskps/{{.DSKP.ID}}/rph" data-sk-picked="{{t .Lang "teachers.rph.sk-picked"}}">
         <div class="rph-step">
@@ -110,7 +110,70 @@
       <script src="{{static "rph.js"}}" defer></script>
       {{- else}}
       <p>{{t .Lang "teachers.dskps.none"}}</p>
-      <p><a href="/teachers/upload">{{t .Lang "teachers.rph.upload-link"}}</a></p>
+      <p><a href="#dskps">{{t .Lang "teachers.rph.upload-link"}}</a></p>
       {{- end}}
+      <section id="dskps" class="rph-step">
+        <h2>{{t .Lang "teachers.dskps.title"}}</h2>
+        {{- with .Upload}}
+        {{- if .Off}}
+        <p role="status">{{t $.Lang "teachers.dskps.off"}}</p>
+        {{- end}}
+        {{- with .Error}}<p class="up-err" role="alert"><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-warning-circle"/></svg>{{.}}</p>{{end}}
+        {{- if and (not .CanUpload) (not .Error)}}
+        <p role="status">{{.NeedsPro}}</p>
+        {{- end}}
+        {{- if .LimitHit}}
+        <p class="up-err" role="alert">{{t $.Lang "teachers.dskps.limit" .Max (.ResetsOn $.Lang)}}</p>
+        {{- end}}
+        {{- if .Reading}}
+        <p role="status">{{t $.Lang "teachers.dskps.reading"}}</p>
+        {{- end}}
+        {{- if and .CanUpload (not .Off)}}
+        <p>{{t $.Lang "teachers.dskps.upload-lede"}} {{if $.Access.Admin}}{{t $.Lang "teachers.dskps.not-kept"}}{{else}}{{t $.Lang "teachers.dskps.kept"}}{{end}}</p>
+        <p role="status">{{t $.Lang "teachers.dskps.left" .Left .Max}}{{if not .Left}} {{t $.Lang "teachers.dskps.resets" (.ResetsOn $.Lang)}}{{end}}</p>
+        {{- if .Left}}
+        <form class="form" method="post" action="/teachers/upload" enctype="multipart/form-data">
+          <div class="field-grid field-grid-2">
+            <div class="field"><label for="dskp-subject">{{t $.Lang "dskps.subject"}}</label><input id="dskp-subject" type="text" name="subject" value="{{.Subject}}" maxlength="100" required></div>
+            <div class="field"><label for="dskp-year">{{t $.Lang "dskps.year"}}</label>
+              <select id="dskp-year" name="year" required>
+                {{- range $.Upload.Years}}
+                <option value="{{.}}"{{if eq . $.Upload.Year}} selected{{end}}>{{t $.Lang (print "teachers.year." .)}}</option>
+                {{- end}}
+              </select>
+            </div>
+            <div class="field"><label for="dskp-language">{{t $.Lang "dskps.language"}}</label>
+              <select id="dskp-language" name="language" required>
+                <option value="ms"{{if eq .Language "ms"}} selected{{end}}>{{t $.Lang "dskps.language.ms"}}</option>
+                <option value="en"{{if eq .Language "en"}} selected{{end}}>{{t $.Lang "dskps.language.en"}}</option>
+              </select>
+            </div>
+            <div class="field"><label for="dskp-file">{{t $.Lang "dskps.file"}}</label><input id="dskp-file" type="file" name="file" accept="application/pdf" required></div>
+          </div>
+          <div class="form-actions"><button class="btn btn-solid">{{t $.Lang "dskps.read"}}</button></div>
+        </form>
+        {{- end}}
+        {{- end}}
+        {{- with .Own}}
+        <ul class="folder-dskps">
+          {{- range .}}
+          <li class="folder-dskp">
+            <div class="folder-dskp-what">
+              <strong>{{.Subject}}</strong>
+              <span class="muted">{{t $.Lang (print "teachers.year." .Year)}} · {{t $.Lang (print "dskps.language." .Language)}}</span>
+              {{- if .Failed}}<span class="up-err">{{t $.Lang "dskps.failed" (t $.Lang (print "dskps.failure." .Failure))}}</span>{{end}}
+            </div>
+            {{- if .Reading}}<span class="badge badge-closed">{{t $.Lang "dskps.state.reading"}}</span>
+            {{- else if .Failed}}<span class="badge badge-revoked">{{t $.Lang "dskps.state.failed"}}</span>
+            {{- else}}<span class="badge badge-open">{{t $.Lang "my-folder.dskp-ready"}}</span>{{end}}
+            <form method="post" action="/teachers/dskps/{{.ID}}/delete">
+              <button class="btn btn-quiet btn-sm" aria-label="{{t $.Lang "my-folder.delete-named" .Subject}}">{{t $.Lang "my-folder.delete"}}</button>
+            </form>
+          </li>
+          {{- end}}
+        </ul>
+        {{- end}}
+        {{- end}}
+      </section>
     </div>
 {{end}}
