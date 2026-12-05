@@ -1812,6 +1812,7 @@ button.folder-live { background: none; border: 0; padding: 0; color: inherit; fo
 .rph-sk > p { padding: 0 var(--space-4); margin: 0 0 var(--space-2) var(--space-5); }
 .rph-sps { padding: 0 var(--space-4) var(--space-3) var(--space-7); display: grid; gap: var(--space-2); }
 .rph-sps label { display: flex; gap: var(--space-2); align-items: flex-start; }
+.rph-sps label strong { flex: none; white-space: nowrap; }
 .rph-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
 .rph-more { margin-top: var(--space-4); border-top: 1px solid var(--line); padding-top: var(--space-3); }
 .rph-more > summary { cursor: pointer; font-weight: 600; }
