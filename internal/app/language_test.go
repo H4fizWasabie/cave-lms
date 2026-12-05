@@ -37,11 +37,11 @@ func TestAVisitorGetsTheBrowsersLanguageElseMalay(t *testing.T) {
 	t.Parallel()
 	s := newSite(t)
 	_, body := s.getAsking("/", "en-GB,en;q=0.9")
-	expectLanguage(t, body, "en", "Welcome to CAVELMS")
+	expectLanguage(t, body, "en", "Build AI dashboards and put them online")
 	_, body = s.getAsking("/", "ms-MY")
-	expectLanguage(t, body, "ms", "Selamat Datang ke CAVELMS")
+	expectLanguage(t, body, "ms", "Bina dashboard AI dan letakkannya dalam talian")
 	_, body = s.getAsking("/", "fr-FR,de;q=0.8")
-	expectLanguage(t, body, "ms", "Selamat Datang ke CAVELMS")
+	expectLanguage(t, body, "ms", "Bina dashboard AI dan letakkannya dalam talian")
 
 	recorder := httptest.NewRecorder()
 	s.application.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/", nil))
@@ -57,11 +57,11 @@ func TestTheSwitchReturnsToTheSamePageInTheNewLanguageAndIsRemembered(t *testing
 		t.Fatalf("switch went to %q, want back to /gallery?format=ebook", got)
 	}
 	_, body = s.getAsking("/", "ms")
-	expectLanguage(t, body, "en", "Welcome to CAVELMS")
+	expectLanguage(t, body, "en", "Build AI dashboards and put them online")
 
 	s.switchLanguage("ms", "/")
 	_, body = s.getAsking("/", "en")
-	expectLanguage(t, body, "ms", "Selamat Datang ke CAVELMS")
+	expectLanguage(t, body, "ms", "Bina dashboard AI dan letakkannya dalam talian")
 }
 
 func TestTheSwitchRefusesAnOffSiteReturnPathAndAnUnknownLanguage(t *testing.T) {
@@ -104,7 +104,7 @@ func TestALearnersSavedLanguageWinsOverTheCookieAndIsAppliedAtLogin(t *testing.T
 
 	other.post("/logout", nil)
 	_, body = other.getAsking("/", "ms")
-	expectLanguage(t, body, "en", "Welcome to CAVELMS")
+	expectLanguage(t, body, "en", "Build AI dashboards and put them online")
 }
 
 func TestEveryTemplateTextIsInTheCatalog(t *testing.T) {

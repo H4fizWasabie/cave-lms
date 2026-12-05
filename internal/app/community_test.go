@@ -155,13 +155,13 @@ func TestTheCommunityStreamCarriesMessagesWithoutEmailOrIC(t *testing.T) {
 	}
 }
 
-func TestTheHeaderLinksToTheCommunityChat(t *testing.T) {
+func TestTheFooterLinksToTheCommunityChat(t *testing.T) {
 	t.Parallel()
 	s := newSite(t)
 	_, body := s.getAsking("/", "en")
-	expectInOrder(t, header(t, body), ">Certification<", `href="/community">Community<`)
+	expectInOrder(t, footerOf(body), ">About<", `href="/community">Community<`)
 	_, body = s.getAsking("/", "ms")
-	expectInOrder(t, header(t, body), ">Pensijilan<", `href="/community">Komuniti<`)
+	expectInOrder(t, footerOf(body), ">Tentang<", `href="/community">Komuniti<`)
 }
 
 func TestThePrivacyNoticeTellsWhoSeesCommunityChatMessages(t *testing.T) {

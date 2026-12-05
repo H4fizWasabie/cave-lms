@@ -103,13 +103,17 @@ func TestMyExamsWithNoExamsSaysSoAndLinksToTheCourses(t *testing.T) {
 	expectInOrder(t, content(body), "Belum ada Kursus anda yang mempunyai Peperiksaan.", `href="/courses">Lihat senarai Kursus</a>`)
 }
 
-func TestMyExamsIsInTheClassroomMenuAndSendsAVisitorToLogIn(t *testing.T) {
+func TestMyExamsIsInTheAvatarMenuAndSendsAVisitorToLogIn(t *testing.T) {
 	t.Parallel()
 	s := newSite(t)
 	_, body := s.getAsking("/", "en")
-	expectInOrder(t, header(t, body), ">Classroom<", `href="/my-courses"`, `<a href="/my-exams">My exams</a>`, ">Pricing<")
+	expectNone(t, header(t, body), `href="/my-exams"`)
+	s.loginAsNewLearner("Ada", "ada@example.com", "correct horse battery")
+	_, body = s.getAsking("/", "en")
+	expectInOrder(t, header(t, body), `<div class="hdr-panel">`, `href="/my-courses"`, `<a href="/my-exams">My exams</a>`)
 	_, body = s.getAsking("/", "ms")
-	expectInOrder(t, header(t, body), ">Kelas<", `<a href="/my-exams">Peperiksaan saya</a>`, ">Harga<")
+	expectInOrder(t, header(t, body), `<div class="hdr-panel">`, `<a href="/my-exams">Peperiksaan saya</a>`)
+	s.logOut()
 
 	res, body := s.get("/my-exams")
 	expectStatus(t, res, body, http.StatusSeeOther, "")

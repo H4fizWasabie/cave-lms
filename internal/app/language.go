@@ -15,28 +15,42 @@ const (
 )
 
 // chrome is what render fills in for layout.html on every page: the page's language, its own address,
-// and the header's Courses menu.
+// and which of the header's links are open to the reader.
 type chrome struct {
 	Lang     string
-	Here     string   // path and query of this page for the language switch to come back to, or "" for home
-	CaveText bool     // the page is on the CaveText website's host: its own header and footer, in place of CAVELMS's
-	Prefix   string   // on the CaveText website, "/ms" for a Malay page, in front of the page's links
-	Twin     string   // on the CaveText website, this page's address in the other language
-	CAVELMS  string   // on the CaveText website, CAVELMS's address, for links to its pages; "" elsewhere
-	Portal   bool     // the page is in the Teachers Portal: its own header and footer, in place of CAVELMS's
-	Shell    bool     // the page is in the admin shell: an Admin's admin page, with the sidebar in place of the header and footer
-	Latest   []course // the 3 newest open Courses
-	Lab      bool     // the Lab is open to the logged-in Learner, so the header and footer link to it (ADR 0018)
-	CaveHost bool     // CaveHost is open to the logged-in Learner, so the header and footer link to it
+	Here     string // path and query of this page for the language switch to come back to, or "" for home
+	CaveText bool   // the page is on the CaveText website's host: its own header and footer, in place of CAVELMS's
+	Prefix   string // on the CaveText website, "/ms" for a Malay page, in front of the page's links
+	Twin     string // on the CaveText website, this page's address in the other language
+	CAVELMS  string // on the CaveText website, CAVELMS's address, for links to its pages; "" elsewhere
+	Portal   bool   // the page is in the Teachers Portal: its own header and footer, in place of CAVELMS's
+	Shell    bool   // the page is in the admin shell: an Admin's admin page, with the sidebar in place of the header and footer
+	Lab      bool   // the Lab is open to the logged-in Learner, so the header, footer and home page link to it, and to Pricing for anyone else (ADR 0018)
+	CaveHost bool   // CaveHost is open to the logged-in Learner, so the header, footer and home page link to it, and to Pricing for anyone else
 }
 
 func (c *chrome) chromeField() *chrome { return c }
 
-// newChrome is the header data for a page in lang. When the Courses menu cannot be loaded it is left
-// empty and the error returned, so the error page can still show the rest of the header.
-func (a *App) newChrome(r *http.Request, lang string) (chrome, error) {
+// LabHref and CaveHostHref are where the header, footer and home page send a reader who picks the Lab or CaveHost: its page
+// when it is open to them, and Pricing, where it is sold, otherwise.
+func (c chrome) LabHref() string {
+	if c.Lab {
+		return "/lab"
+	}
+	return "/pricing"
+}
+
+func (c chrome) CaveHostHref() string {
+	if c.CaveHost {
+		return "/cavehost"
+	}
+	return "/pricing"
+}
+
+// newChrome is the header data for a page in lang.
+func (a *App) newChrome(r *http.Request, lang string) chrome {
 	c := chrome{Lang: lang, Here: here(r)}
-	if a.onCaveTextHost(r) { // no Courses menu there
+	if a.onCaveTextHost(r) {
 		c.CaveText, c.Prefix, c.CAVELMS = true, a.sitePrefix(r), a.publicBaseURL
 		uri := r.URL.Path
 		if r.Method == http.MethodGet {
@@ -46,14 +60,8 @@ func (a *App) newChrome(r *http.Request, lang string) (chrome, error) {
 		if lang == "ms" {
 			c.Twin = "/" + strings.TrimPrefix(strings.TrimPrefix(uri, "/ms"), "/")
 		}
-		return c, nil
 	}
-	latest, err := a.queryCourses(r, `SELECT `+courseColumns+` FROM courses WHERE is_open AND published ORDER BY created_at DESC, id DESC LIMIT 3`)
-	if err != nil {
-		return c, err
-	}
-	c.Latest = latest
-	return c, nil
+	return c
 }
 
 // here is where the language switch on a page comes back to. A page shown in answer to a form post

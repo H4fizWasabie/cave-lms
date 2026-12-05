@@ -66,9 +66,11 @@ type Config struct {
 	OpenRouterDSKPModel string
 	// OpenRouterWebSearch, from OPENROUTER_WEB_SEARCH (true or false, true when unset), turns on OpenRouter's web search.
 	OpenRouterWebSearch bool
-	// Production, from CAVE_ENV (production when unset, or staging or development), hides what is not ready for the
-	// public, such as the home page's placeholders for numbers the client has not supplied yet.
-	Production bool
+	// HomeDemoURL, from HOME_DEMO_URL, is the example dashboard the home page's "See a live demo" buttons open. Optional:
+	// empty, or anything but an https:// link, the buttons are left out. HomeDemoVideo, from HOME_DEMO_VIDEO, is the
+	// YouTube id of the demo video; empty, or not an id, the home page's video section is left out. Both are kept as set; the app checks them.
+	HomeDemoURL   string
+	HomeDemoVideo string
 	// MaxUploadBytes caps one upload. Not read from the environment: about 2 GB.
 	MaxUploadBytes int64
 }
@@ -88,6 +90,8 @@ func Load() (Config, error) {
 		BCLWebhookKey:   strings.TrimSpace(os.Getenv("BCL_WEBHOOK_KEY")),
 		BCLAPIToken:     strings.TrimSpace(os.Getenv("BCL_API_TOKEN")),
 		BCLAPIURL:       strings.TrimRight(strings.TrimSpace(os.Getenv("BCL_API_URL")), "/"),
+		HomeDemoURL:     strings.TrimSpace(os.Getenv("HOME_DEMO_URL")),
+		HomeDemoVideo:   strings.TrimSpace(os.Getenv("HOME_DEMO_VIDEO")),
 		MaxUploadBytes:  2 << 30,
 
 		GoogleSheetsBaseURL: strings.TrimRight(strings.TrimSpace(os.Getenv("GOOGLE_SHEETS_BASE_URL")), "/"),
@@ -181,13 +185,6 @@ func Load() (Config, error) {
 	// BCL signs no webhook, so a live order is believed only once BCL's API confirms it; Test Mode (staging) may run without.
 	if cfg.BCLWebhookKey != "" && !cfg.BCLTestPayments && cfg.BCLAPIToken == "" {
 		return Config{}, fmt.Errorf("BCL_API_TOKEN is required with BCL_WEBHOOK_KEY unless BCL_PAYMENTS=test: BCL signs no webhook, so without it a forged order would count")
-	}
-	switch strings.ToLower(strings.TrimSpace(os.Getenv("CAVE_ENV"))) {
-	case "", "production":
-		cfg.Production = true
-	case "staging", "development":
-	default:
-		return Config{}, fmt.Errorf("CAVE_ENV must be production, staging or development")
 	}
 	if cfg.BCLAPIURL == "" {
 		cfg.BCLAPIURL = "https://bcl.my/api"

@@ -35,6 +35,6 @@ func TestTheFooterLeadsToTheAboutPageAndTheHomePageDropsItsPlaceholder(t *testin
 	t.Parallel()
 	s := newSite(t)
 	_, body := s.getAsking("/", "en")
-	expectAll(t, body, `<a href="/about">About TCC</a>`)
+	expectAll(t, body, `<a href="/about">About CAVELMS</a>`)
 	expectNone(t, body, `href="/#background"`, `id="background"`, "Dinor")
 }

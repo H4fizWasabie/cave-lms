@@ -59,7 +59,6 @@ It ships only the staging binary, unit and Caddy site, and leaves production and
 - **Email** goes only to the addresses in `EMAIL_ALLOWLIST` (comma-separated; `@example.com` allows a whole domain). Any other message is not sent: it goes to the System log (and journald) in full, link included, so the Owner can read it at `staging.cavelms.com/admin/log`. Production leaves `EMAIL_ALLOWLIST` unset and emails everyone.
 - **BCL**: `BCL_PAYMENTS=test` counts Test Mode orders as paid and ignores live ones. Each is confirmed with BCL's API when `BCL_API_TOKEN` is set, as on production (which requires it; staging alone may run without, and then takes orders as the webhook sends them), though BCL gives nothing for a Test Mode order but its amount, payer and status, so the form is checked only by amount and price, and the CAVELMS account email on the form must be the payer's email (`docs/runbook.md`, First install of staging, step 2). Testers pay with the email of their staging account, or an Admin gives the product by hand. Production leaves it unset (`live`), so it keeps ignoring Test Mode. The TEST forms send their webhooks to staging.
 - **Deployments** are on `pages.staging.cavelms.com`, a second Caddy block in the staging site file. It has no login, unlike `staging.cavelms.com`: a sandboxed page cannot send one with its data requests. Staging holds test data only.
-- **Placeholders**: the staging unit sets `CAVE_ENV=staging`, so the home page shows its marked placeholders for numbers the client has not supplied yet. Production leaves `CAVE_ENV` unset (production) and never shows them. Run locally with `CAVE_ENV=development` to see them.
 - **Data** starts empty. Set up Courses, Exams and prices by hand in staging's Admin.
 - **CaveText website** is on `cavetext.staging.cavelms.com`, a third Caddy block in the staging site file, behind the staging login: production's static pages (`/var/www/cavetext`) with staging's login, register, reset, connect and pricing pages over them. `CAVETEXT_BASE_URL` is unset, so the app takes that host from `PUBLIC_BASE_URL`. Staging's `CAVETEXT_EXTENSION_IDS` lists only the unpacked development build, `omcdclpagggfcjlhpkohpcgdmfbelohd`; point its `cavelms` setting at `https://staging.cavelms.com` to sign in to staging. A Test Mode payment still gives Pro, and the System log says so.
 
@@ -152,6 +151,17 @@ There is no built-in model: with the key or model unset the app starts, the Exam
 - `omcdclpagggfcjlhpkohpcgdmfbelohd`: the unpacked development build.
 - `akkjngndkjadciijkjblnojfgbbhhmnl`: the zip shared before store approval, built by CaveText's `package.sh` with a fixed key.
 - `ckbckpnpljpmcoeajhokjpombijphbkd`: the Chrome Web Store item.
+
+## Home page demo
+
+Two optional settings add the live demo and the demo video to the home page (spec #632). Add them to `/etc/cave-lms/env` with an editor, then `systemctl restart cave-lms` (or deploy); no code change is needed:
+
+```sh
+HOME_DEMO_URL=https://...     # optional: the example dashboard "See a live demo" opens
+HOME_DEMO_VIDEO=...           # optional: the demo video's YouTube id, the 11 characters after v= in its address
+```
+
+Unset, each is left out: with no `HOME_DEMO_URL` the hero and the closing band have no "See a live demo" button, and with no `HOME_DEMO_VIDEO` there is no "Watch a dashboard being built" section. A value that is wrong is ignored the same way, with no error at start: `HOME_DEMO_URL` must be an `https://` link with a host, and `HOME_DEMO_VIDEO` exactly 11 letters, digits, dashes or underscores (an id, not an address). The video shows as a still with a play button and loads YouTube's player (`youtube-nocookie.com`) only when pressed; without scripts the button is a link to the video on YouTube. While a video is set the home page, and only it, adds `frame-src https://www.youtube-nocookie.com` to its Content-Security-Policy.
 
 ## Email
 

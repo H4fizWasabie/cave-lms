@@ -7,7 +7,7 @@ colors:
   deep-gold: "#86610f"
   ink-2: "#393c41"
   muted: "#5d6066"
-  paper: "#f5f5f2"
+  paper: "#ffffff"
   surface: "#fdfdfb"
   line: "#e3e3dd"
   line-strong: "#c9c9c1"
@@ -110,7 +110,9 @@ Read this before any UI edit. The stylesheet is one file, `internal/app/static/c
 
 **Creative North Star: "The Accredited Journal"**
 
-CAVELMS sells accredited training to civil servants and HRD Corp-claimable companies. The direction chosen from the prototype (`prototype/premium-refresh`) is **variant B's structure set in variant A's typography and spacing**. From B, the site is credentials first: dark charcoal bands, people building a dashboard beside the headline, a trust strip, the four-step PCC pathway, Course cards with pictures, and a two-column Course page with a sticky card. From A, it is calm and editorial: large, light Source Serif display headlines, generous white space, ruled lists instead of boxes where a list reads better, and a printed-journal rhythm.
+CAVELMS sells accredited training to civil servants and HRD Corp-claimable companies. The direction chosen from the prototype (`prototype/premium-refresh`) is **variant B's structure set in variant A's typography and spacing**. From B, the site is credentials first: dark charcoal bands, a trust strip, Course cards with pictures, and a two-column Course page with a sticky card. From A, it is calm and editorial: large, light Source Serif display headlines, generous white space, ruled lists instead of boxes where a list reads better, and a printed-journal rhythm.
+
+The home page leads with one idea, building an AI dashboard and putting it online: a hero with the product's own drawn screens beside the headline, a dark 01 Build, 02 Deploy, 03 Share band, a demo video when one is set, the ways in, a price strip, a closing band, the accreditation logos and a short Coach Adam block.
 
 The identity is fixed: the CAVELMS logo, charcoal with logo gold, the two self-hosted font families. There is no dark mode. Gold is an accent, never a fill for whole sections; charcoal carries the weight.
 
@@ -135,7 +137,7 @@ A warm-neutral paper palette with one metal: logo gold, used sparingly against c
 ### Neutral
 - **Ink 2** (`--ink-2`): secondary copy, descriptions, hover on charcoal.
 - **Muted** (`--muted`): meta, hints, captions, crumbs (5.7:1 on paper).
-- **Paper** (`--bg`): the page background.
+- **Paper** (`--bg`): the page background, white.
 - **Surface** (`--surface`): cards, panels, fields, the header, menus.
 - **Line** (`--line`): hairlines, dividers, card borders.
 - **Line Strong** (`--line-strong`): field borders, ruled-list rules; body text on charcoal.
@@ -179,8 +181,7 @@ Headings balance (`text-wrap: balance`), paragraphs avoid orphans (`text-wrap: p
 
 **The Variable Family Rule.** Rules name fonts only through `--font-display`, `--font-body` and `--font-mono`.
 
-**The No Kicker Rule.** No eyebrow or kicker line above a heading. Let the heading speak. The one exception is the client's tagline, "CAVELMS · Learn AI • Build Skills • Create Impact", over the home hero's heading (`.home-tagline`): it is their copy and stays.
-
+**The No Kicker Rule.** No eyebrow or kicker line above a heading. Let the heading speak.
 ## Layout
 
 - **Container:** `.wrap` (max 82rem plus gutters, centred; side padding `--gutter`, 24-64px fluid). `.wrap-narrow` for reading pages (43rem).
@@ -252,13 +253,13 @@ Squared, confident, one weight. `.btn` plus one variant:
 `.lab-tabs` / `.lab-tab` with `aria-current="page"`: a gold bar under the current tab. Shared by the Lab and the Course tabs (`course-tabs` template).
 
 ### Header
-The eight sections stay as the client specified, in this order: Home, Courses, Lab, Classroom, Pricing, Program, Certification, Community. A section with one link is that link (`a.hdr-link`): Lab, Program, Community, and Certification for a Visitor. Each other is a `<details class="hdr-drop" name="hdr">` with a `summary.hdr-link`, so opening one closes the others; `header.js` closes the open one on Escape and returns focus to its button.
-- **Wide (1280px and up):** surface bar, logo 44px tall, menus in `--fs-ui` ink-2. A gold 2px rule grows under a link on hover and stays under an open menu's button. The menu (`.hdr-panel`) is a surface card with `--shadow-pop`; its links are full-width rows tinted on hover; a Courses menu's last link (All courses) sits under a rule.
-- **Phone and tablet (below 1280px):** BM | EN and a Menu button; the Menu is a sheet across the screen under the header, each site menu a full-width row with a caret (`.hdr-caret`) that turns when its group opens, then the account links.
-- The account (`.hdr-account`) is Log in + Register (`.btn-solid.btn-sm`) for a Visitor, or the Learner's name opening their menu.
+Six plain links in this order: Lab, CaveHost, CaveText, Courses, Teachers Portal, Pricing (`a.hdr-link`; Lab and CaveHost only while switched on for the reader). No dropdowns: the only `<details class="hdr-drop">` are a Learner's avatar menu and the phone Menu. `header.js` closes the open one on Escape and returns focus to its button.
+- **Wide (1280px and up):** logo 44px tall, the links in `--fs-ui` ink-2 with a gold 2px rule that grows on hover, then BM | EN, Log in and one primary button (`.btn-solid.btn-sm`): Try it free, to Register, for a Visitor; My courses for a Learner. The menu (`.hdr-panel`) is a surface card with `--shadow-pop`; its links are full-width rows tinted on hover.
+- **Phone and tablet (below 1280px):** BM | EN and a Menu button; the Menu is a sheet across the screen under the header, holding the same six links as full-width rows, then the account links.
+- A Learner's avatar menu holds My courses, My exams, My folder, My profile, My certificates, My membership, the Teachers Portal, the Admin area (Admin only) and Log out.
 
 ### Footer
-A charcoal band: brand column, then Learn / Account / Contact columns with gold uppercase meta headings, on-dark links, muted address, a hairline above the copyright. A logged-in Learner's Account column ends with Log out, a form button styled as one of the links.
+A charcoal band: the logo with the address and contact, then Learn (All courses, Lab, CaveHost, CaveText, Gallery), About (About CAVELMS, Coach Adam, Past programmes, Community) and Certificates (Check a certificate, then My certificates and Log out for a Learner, or Log in and Register for a Visitor) columns with gold uppercase meta headings and on-dark links, then a hairline above the copyright, Privacy Notice and Refund Policy. Log out is a form button styled as one of the links.
 
 ### Confirmation page ("Are you sure?")
 Destructive actions (delete, leave, remove, revoke) go to a page of their own; no JavaScript, no modal. Every one goes through the shared confirmation page; Delete course is the example:

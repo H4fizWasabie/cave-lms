@@ -71,6 +71,17 @@ var offerBenefits = map[string][]string{
 var promoBenefits = []string{"offers.pro-plan.cavetext", "offers.cavetext-pro.unlimited", "offers.combo.characters", "offers.pro-plan.lab",
 	"offers.pro-plan.ebooks", "offers.pro-plan.deploy", "offers.combo.storage", "offers.pro-plan.cavehost", "offers.pro-plan.both"}
 
+// offerHighlights are the few catalog keys of what each product includes that the home page's price strip lists.
+var offerHighlights = map[string][]string{
+	caveTextProProduct: {"offers.cavetext-pro.unlimited", "offers.cavetext-pro.ready"},
+	labPlanProduct:     {"offers.lab-plan.build", "offers.lab-plan.deploy"},
+	proPlanProduct:     {"offers.pro-plan.cavetext", "offers.pro-plan.lab", "home.price.cavehost"},
+}
+
+// Best is the offer the home page's price strip marks best value: the Pro Plan, which bundles the rest.
+func (o offer) Best() bool { return o.Product == proPlanProduct }
+
+func (o offer) Highlights() []string    { return offerHighlights[o.Product] }
 func (o offer) Benefits() []string      { return offerBenefits[o.Product] }
 func (o offer) PromoBenefits() []string { return promoBenefits }
 

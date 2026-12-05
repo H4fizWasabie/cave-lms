@@ -26,15 +26,13 @@ func TestHomePage(t *testing.T) {
 	if !strings.Contains(body, "https://cave.example.invalid") {
 		t.Fatalf("home page did not render configured content: %s", body)
 	}
-	for _, want := range []string{"Selamat Datang ke CAVELMS", "LEARN → APPLY → BUILD → SUSTAIN", "Coach Adam", "Dikuasakan oleh The Cave Consult (TCC)", "Program terdahulu", "Certified Professional in Generative AI (CPGAI)"} {
+	for _, want := range []string{"Bina dashboard AI dan letakkannya dalam talian", "Coach Adam", "Dikuasakan oleh The Cave Consult (TCC)", "Program terdahulu"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("home page is missing %q", want)
 		}
 	}
-	for text, href := range map[string]string{"Terokai eBook": `/gallery\?format=ebook`, "Sertai Kelas Dalam Talian": "/courses", "Belajar Membina Dashboard AI": "/courses"} {
-		if !regexp.MustCompile(`href="` + href + `"[^>]*>` + text + `</a>`).MatchString(body) {
-			t.Errorf("home page has no %q link to %s", text, href)
-		}
+	if !regexp.MustCompile(`href="/register"[^>]*>Cuba percuma</a>`).MatchString(body) {
+		t.Errorf("home page has no Cuba percuma link to /register")
 	}
 }
 
@@ -149,7 +147,7 @@ func TestEveryPageCarriesTheContentSecurityPolicy(t *testing.T) {
 	}
 }
 
-func TestTheHomePageShowsCoachAdamDanielsCardWithHisCredentialsAsText(t *testing.T) {
+func TestTheHomePageShowsCoachAdamDanielsShortCardWithHisTitleAndOneLineAsText(t *testing.T) {
 	t.Parallel()
 	application, _, _, _ := newTestApplication(t)
 	recorder := httptest.NewRecorder()
@@ -157,8 +155,8 @@ func TestTheHomePageShowsCoachAdamDanielsCardWithHisCredentialsAsText(t *testing
 	body := recorder.Body.String()
 
 	expectAll(t, body, `src="/static/coach-adam-daniel.webp`, "Coach Adam Daniel", "Strategic Intelligence Architect", "Founder &amp; Chief Consultant, The Cave Consult",
-		"Executive Master in Business Management with Honours (EMBM)", "Certified Generative AI (Associates With Distinction)", "HRDC Accredited Trainer",
-		"Department of Skills Development (JPK) Certified Trainer", "Sustainability &amp; ESG Reporting Professional (SERP)")
+		"HRDC Accredited Trainer and Department of Skills Development (JPK) Certified Trainer")
+	expectNone(t, body, "Executive Master in Business Management", "Certified Generative AI", "Sustainability &amp; ESG Reporting Professional")
 	if strings.Contains(body, "Adam bin Yusuf") {
 		t.Errorf("home page still names the old coach caption")
 	}

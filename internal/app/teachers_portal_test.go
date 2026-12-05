@@ -251,21 +251,25 @@ func TestATeacherWithNothingElseLandsOnThePortalAfterLoginAndEveryoneElseAsToday
 	}
 }
 
-func TestOnlyLoggedInAccountsSeeOneTeachersPortalLinkInTheHeader(t *testing.T) {
+func TestTheTeachersPortalLinkIsInTheHeadersLinksForEveryoneAndInALearnersAvatarMenu(t *testing.T) {
 	t.Parallel()
 	s := newSite(t)
 	_, body := s.get("/")
-	expectNone(t, header(t, body), `href="/teachers"`)
+	head := header(t, body)
+	if n := strings.Count(head, `href="/teachers">Teachers Portal<`); n != 2 { // the wide links and the Menu
+		t.Errorf("a Visitor's header has %d Teachers Portal links, want 2", n)
+	}
 
 	s.loginAsNewLearner("Ada", "ada@example.com", teachersPassword)
 	for _, path := range []string{"/", "/courses", "/my-courses"} {
 		_, body = s.get(path)
 		head := header(t, body)
-		expectAll(t, head, `href="/teachers">Teachers Portal<`)
-		// It sits with the account's links, not among the site's menus.
 		nav := regexp.MustCompile(`(?s)<nav class="site-nav hdr-wide".*?</nav>`).FindString(head)
-		if nav == "" || strings.Contains(nav, `href="/teachers"`) {
-			t.Errorf("%s has the Teachers Portal link in the site menus or no menus: %s", path, nav)
+		if !strings.Contains(nav, `href="/teachers">Teachers Portal<`) {
+			t.Errorf("%s has no Teachers Portal link among the header's links: %s", path, nav)
+		}
+		if n := strings.Count(head, `href="/teachers">Teachers Portal<`); n != 4 { // the links and the avatar menu, then the same two in the Menu
+			t.Errorf("%s: header has %d Teachers Portal links, want 4", path, n)
 		}
 	}
 }
