@@ -26,15 +26,13 @@ func TestHomePage(t *testing.T) {
 	if !strings.Contains(body, "https://cave.example.invalid") {
 		t.Fatalf("home page did not render configured content: %s", body)
 	}
-	for _, want := range []string{"Selamat Datang ke CAVELMS", "LEARN → APPLY → BUILD → SUSTAIN", "Coach Adam", "Dikuasakan oleh The Cave Consult (TCC)", "Program terdahulu", "Certified Professional in Generative AI (CPGAI)"} {
+	for _, want := range []string{"Bina dashboard AI dan letakkannya dalam talian", "Coach Adam", "Dikuasakan oleh The Cave Consult (TCC)", "Program terdahulu"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("home page is missing %q", want)
 		}
 	}
-	for text, href := range map[string]string{"Terokai eBook": `/gallery\?format=ebook`, "Sertai Kelas Dalam Talian": "/courses", "Belajar Membina Dashboard AI": "/courses"} {
-		if !regexp.MustCompile(`href="` + href + `"[^>]*>` + text + `</a>`).MatchString(body) {
-			t.Errorf("home page has no %q link to %s", text, href)
-		}
+	if !regexp.MustCompile(`href="/register"[^>]*>Cuba percuma</a>`).MatchString(body) {
+		t.Errorf("home page has no Cuba percuma link to /register")
 	}
 }
 

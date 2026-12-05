@@ -69,7 +69,6 @@ type App struct {
 	bclAPIURL            string        // BCL's API, without a trailing slash
 	googleSheetsURL      string        // where CaveHost fetches Spreadsheets from, without a trailing slash (googleSheetsURL const unless configured)
 	spreadsheets         *http.Client  // fetches them, following redirects only to Google
-	production           bool          // the live site: hides the home page's placeholders (CAVE_ENV)
 	done                 chan struct{} // closed by Close, to stop the daily System log prune, the Result release and the CaveHost Sync
 	// releasing is held by a run of releaseResults, so two runs never release at once.
 	// ponytail: an in-process lock, right for one process only; take a Postgres advisory lock instead if the app
@@ -220,7 +219,7 @@ func New(ctx context.Context, cfg config.Config, mailer mailer.Mailer, writer ai
 		return nil, err
 	}
 
-	a := &App{db: db, mailer: mailer, writer: writer, pages: pages, publicBaseURL: strings.TrimRight(cfg.PublicBaseURL, "/"), pagesBaseURL: strings.TrimRight(cfg.PagesBaseURL, "/"), store: store, datasets: datasets, maxUpload: cfg.MaxUploadBytes, ownerEmail: cfg.OwnerEmail, caveTextExtensionIDs: cfg.CaveTextExtensionIDs, bclWebhookKey: cfg.BCLWebhookKey, bclTestPayments: cfg.BCLTestPayments, bclAPIToken: cfg.BCLAPIToken, bclAPIURL: cfg.BCLAPIURL, production: cfg.Production, done: make(chan struct{}), emailKick: make(chan struct{}, 1), now: time.Now,
+	a := &App{db: db, mailer: mailer, writer: writer, pages: pages, publicBaseURL: strings.TrimRight(cfg.PublicBaseURL, "/"), pagesBaseURL: strings.TrimRight(cfg.PagesBaseURL, "/"), store: store, datasets: datasets, maxUpload: cfg.MaxUploadBytes, ownerEmail: cfg.OwnerEmail, caveTextExtensionIDs: cfg.CaveTextExtensionIDs, bclWebhookKey: cfg.BCLWebhookKey, bclTestPayments: cfg.BCLTestPayments, bclAPIToken: cfg.BCLAPIToken, bclAPIURL: cfg.BCLAPIURL, done: make(chan struct{}), emailKick: make(chan struct{}, 1), now: time.Now,
 		cleaning: make(chan struct{}, maxCleanUps), cleanUpWaitLog: cleanUpWaitLog}
 	pagesURL, err := url.Parse(a.pagesBaseURL)
 	if err != nil || pagesURL.Host == "" {
@@ -669,20 +668,13 @@ func (a *App) home(w http.ResponseWriter, r *http.Request) {
 		a.serverError(w, r, err)
 		return
 	}
-	promo, err := a.promotionalItemsFor(r.Context(), learner)
-	if err != nil {
-		a.serverError(w, r, err)
-		return
-	}
-	a.render(w, r, http.StatusOK, "home", &homePage{pageBase: pageBase{Learner: learner}, PublicBaseURL: a.publicBaseURL, Items: promo, Placeholders: !a.production})
+	a.render(w, r, http.StatusOK, "home", &homePage{pageBase: pageBase{Learner: learner}, PublicBaseURL: a.publicBaseURL})
 }
 
 // homePage is the home page's data.
 type homePage struct {
 	pageBase
 	PublicBaseURL string
-	Items         []galleryItem // promotional Gallery items the viewer may see
-	Placeholders  bool          // show marked placeholders for numbers the client has not supplied (never in production)
 }
 
 // about is The Cave Consult's company background, in the client's words.

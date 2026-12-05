@@ -4,61 +4,161 @@
     <section class="home-hero" id="welcome">
       <div class="wrap home-hero-in">
         <div class="home-hero-copy">
-          <p class="home-tagline">CAVELMS · Learn AI • Build Skills • Create Impact</p>
           <h1 class="display">{{t .Lang "home.title"}}</h1>
-          <p class="home-hero-lede">{{t .Lang "home.lede"}}</p>
+          <p class="home-sub">{{t .Lang "home.lede"}}</p>
+          <div class="home-bar"></div>
+          <ul class="home-points">
+            {{- if .Lab}}
+            <li><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-gauge"/></svg><span>{{t .Lang "home.point.lab"}}</span></li>
+            {{- end}}
+            {{- if .CaveHost}}
+            <li><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-globe-simple"/></svg><span>{{t .Lang "home.point.cavehost"}}</span></li>
+            {{- end}}
+            <li><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-text-t"/></svg><span>{{t .Lang "home.point.cavetext"}}</span></li>
+          </ul>
           <div class="cta-row">
-            <a class="btn btn-gold btn-lg" href="/courses">{{t .Lang "home.cta.classes"}}</a>
-            <a class="btn btn-ghost btn-lg" href="/gallery?format=ebook">{{t .Lang "home.cta.ebooks"}}</a>
+            <a class="btn btn-solid btn-lg" href="/register">{{t .Lang "header.try-free"}}</a>
           </div>
-          <a class="home-hero-more" href="/courses">{{t .Lang "home.cta.dashboard"}}</a>
+          <p class="home-trust-line">{{t .Lang "home.trust-line"}}</p>
         </div>
-        <figure class="home-hero-photo">
-          <img src="{{static "home-dashboard.webp"}}" alt="{{t .Lang "home.dashboard-alt"}}" width="1280" height="720" fetchpriority="high">
-        </figure>
+        <div class="screens" aria-hidden="true">
+          <div class="scr-app">
+            <div class="scr-side">
+              <img src="{{static "cavelms-logo-light.webp"}}" alt="" width="922" height="160">
+              <span class="on">{{t .Lang "home.screen.mine"}}</span><span>{{t .Lang "home.screen.datasets"}}</span><span>{{t .Lang "nav.cavehost"}}</span><span>{{t .Lang "nav.cavetext"}}</span>
+            </div>
+            <div class="scr-main">
+              <p class="scr-title">{{t .Lang "home.screen.title"}} <small>{{t .Lang "home.screen.live"}}</small></p>
+              <div class="scr-stats">
+                <div><b>RM420k</b><span>{{t .Lang "home.screen.spend"}}</span></div>
+                <div><b>348</b><span>{{t .Lang "home.screen.orders"}}</span></div>
+                <div><b>27</b><span>{{t .Lang "home.screen.vendors"}}</span></div>
+                <div><b>92%</b><span>{{t .Lang "home.screen.on-time"}}</span></div>
+              </div>
+              <div class="scr-duo">
+                <div class="scr-panel">
+                  <p class="scr-h">{{t .Lang "home.screen.by-dept"}}</p>
+                  <div class="scr-prog">{{t .Lang "home.screen.facilities"}}<i style="--w:92%"></i></div>
+                  <div class="scr-prog">IT<i style="--w:64%"></i></div>
+                  <div class="scr-prog">{{t .Lang "home.screen.training"}}<i style="--w:38%"></i></div>
+                  <div class="scr-prog">{{t .Lang "home.screen.admin"}}<i style="--w:20%"></i></div>
+                </div>
+                <div class="scr-panel scr-budget">
+                  <p class="scr-h">{{t .Lang "home.screen.budget"}}</p>
+                  <div class="scr-donut"><b>78%</b></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="scr-sheet">
+            <p class="scr-h">{{t .Lang "home.screen.sheet"}}</p>
+            <div class="scr-row scr-head"><span></span><span>{{t .Lang "home.screen.item"}}</span><span>{{t .Lang "home.screen.dept"}}</span><span>{{t .Lang "home.screen.amount"}}</span><span>{{t .Lang "home.screen.status"}}</span></div>
+            <div class="scr-row"><span class="hm-dot"></span><span class="hm-ln"></span><span class="hm-ln"></span><span class="hm-ln hm-gold" style="--w:88%"></span><span class="hm-pill hm-ok">{{t .Lang "home.screen.paid"}}</span></div>
+            <div class="scr-row"><span class="hm-dot"></span><span class="hm-ln"></span><span class="hm-ln"></span><span class="hm-ln hm-gold" style="--w:52%"></span><span class="hm-pill">{{t .Lang "home.screen.pending"}}</span></div>
+            <div class="scr-row"><span class="hm-dot"></span><span class="hm-ln"></span><span class="hm-ln"></span><span class="hm-ln hm-gold" style="--w:76%"></span><span class="hm-pill hm-ok">{{t .Lang "home.screen.paid"}}</span></div>
+          </div>
+          <div class="scr-page">
+            <p class="scr-h">{{t .Lang "home.screen.published"}}</p>
+            <p class="scr-link"><span class="hm-ln"></span>{{t .Lang "home.screen.own-link"}}</p>
+            <span class="hm-pill hm-ok">{{t .Lang "home.screen.updated"}}</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    {{- if or .Lab .CaveHost}}
+    <section class="home-band">
+      <ol class="wrap home-band-in">
+        <li class="home-step">
+          <div>
+            <p class="home-num">01</p>
+            <h2>{{t .Lang "home.band.1.title"}}</h2>
+            <p>{{t .Lang "home.band.1.p"}}</p>
+          </div>
+          <div class="home-win" aria-hidden="true">
+            <div class="home-win-top"><i></i><i></i><i></i></div>
+            <div class="home-win-body"><b>data.xlsx</b><span class="hm-ln"></span><span class="hm-ln hm-70"></span><span class="hm-ln hm-gold"></span><span class="hm-ln hm-85"></span></div>
+          </div>
+        </li>
+        <li class="home-step">
+          <div>
+            <p class="home-num">02</p>
+            <h2>{{t .Lang "home.band.2.title"}}</h2>
+            <p>{{t .Lang "home.band.2.p"}}</p>
+          </div>
+          <div class="home-win" aria-hidden="true">
+            <div class="home-win-top"><i></i><i></i><i></i></div>
+            <div class="home-win-body">
+              <svg viewBox="0 0 120 56"><rect class="bar-soft" x="8" y="34" width="14" height="18"/><rect class="bar-soft" x="30" y="24" width="14" height="28"/><rect class="bar-soft" x="52" y="30" width="14" height="22"/><rect class="bar-gold" x="74" y="14" width="14" height="38"/><path d="M6 40 30 28l24 6 22-18 34-12"/></svg>
+            </div>
+          </div>
+        </li>
+        <li class="home-step">
+          <div>
+            <p class="home-num">03</p>
+            <h2>{{t .Lang "home.band.3.title"}}</h2>
+            <p>{{t .Lang "home.band.3.p"}}</p>
+          </div>
+          <div class="home-win" aria-hidden="true">
+            <div class="home-win-top"><i></i><i></i><i></i></div>
+            <div class="home-win-body"><b>{{t .Lang "home.band.link"}}</b><span class="hm-ln hm-85"></span><span class="hm-pill">{{t .Lang "home.screen.live"}}</span><span class="hm-ln hm-70"></span></div>
+          </div>
+        </li>
+      </ol>
+    </section>
+    {{- end}}
+
+    <section class="section">
+      <div class="wrap">
+        <div class="home-head">
+          <h2>{{t .Lang "home.ways.title"}}</h2>
+          <p>{{t .Lang "home.ways.lede"}}</p>
+        </div>
+        <ul class="home-doors">
+          {{- if .Lab}}
+          <li class="home-door">
+            <h3>{{t .Lang "home.way.lab"}}</h3>
+            <p><span class="home-who">{{t .Lang "home.way.lab.who"}}</span>{{t .Lang "home.way.lab.p"}}</p>
+            <a class="btn btn-ghost" href="/lab">{{t .Lang "home.way.lab.go"}}</a>
+          </li>
+          {{- end}}
+          {{- if .CaveHost}}
+          <li class="home-door">
+            <h3>{{t .Lang "nav.cavehost"}}</h3>
+            <p><span class="home-who">{{t .Lang "home.way.cavehost.who"}}</span>{{t .Lang "home.way.cavehost.p"}}</p>
+            <a class="btn btn-ghost" href="/cavehost">{{t .Lang "home.way.cavehost.go"}}</a>
+          </li>
+          {{- end}}
+          <li class="home-door">
+            <h3>{{t .Lang "nav.cavetext"}}</h3>
+            <p><span class="home-who">{{t .Lang "home.way.cavetext.who"}}</span>{{t .Lang "home.way.cavetext.p"}}</p>
+            <a class="btn btn-ghost" href="/cavetext">{{t .Lang "home.way.cavetext.go"}}</a>
+          </li>
+          <li class="home-door">
+            <h3>{{t .Lang "nav.teachers"}}</h3>
+            <p><span class="home-who">{{t .Lang "home.way.teachers.who"}}</span>{{t .Lang "home.way.teachers.p"}}</p>
+            <a class="btn btn-ghost" href="/teachers">{{t .Lang "home.way.teachers.go"}}</a>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="home-close">
+      <div class="wrap home-close-in">
+        <div>
+          <h2>{{t .Lang "home.close.title"}}</h2>
+          <p>{{t .Lang "home.close.p"}}</p>
+        </div>
+        <div class="cta-row">
+          <a class="btn btn-gold btn-lg" href="/register">{{t .Lang "header.try-free"}}</a>
+        </div>
       </div>
     </section>
 
     <section class="trust" aria-label="{{t .Lang "home.trust"}}">
       <ul class="wrap trust-in">
         {{- template "trust-items" .}}
-        {{- if .Placeholders}}
-        <li class="trust-ph"><span class="trust-ph-tag">{{t .Lang "home.trust.placeholder"}}</span><strong>[N]</strong>{{t .Lang "home.trust.learners"}}</li>
-        <li class="trust-ph"><span class="trust-ph-tag">{{t .Lang "home.trust.placeholder"}}</span><strong>[N]</strong>{{t .Lang "home.trust.clients"}}</li>
-        {{- end}}
       </ul>
-    </section>
-
-    <section class="section section-alt" id="about">
-      <div class="wrap home-essay">
-        <div>
-          <h2>{{t .Lang "nav.about"}}</h2>
-          <blockquote class="home-pull">{{t .Lang "home.pull"}}</blockquote>
-        </div>
-        <div class="prose">
-          <p>{{t .Lang "home.intro.1"}}</p>
-          <p>{{t .Lang "home.intro.2"}} {{t .Lang "home.intro.3"}}</p>
-          <p>{{t .Lang "home.intro.4"}}</p>
-        </div>
-      </div>
-    </section>
-
-    <section class="section">
-      <div class="wrap">
-        <div class="home-head">
-          <h2>{{t .Lang "home.path.title"}}</h2>
-          <p>{{t .Lang "home.path.lede"}}</p>
-        </div>
-        <div class="pcc-path">
-          <img src="{{static "pcc-badge.webp"}}" alt="" width="343" height="468" loading="lazy">
-          <ol>
-            <li><strong>Basic</strong><span>{{tn .Lang "home.path.days" 1}}</span></li>
-            <li><strong>Foundation</strong><span>{{tn .Lang "home.path.days" 2}}</span></li>
-            <li><strong>Practitioner</strong><span>{{tn .Lang "home.path.days" 3}}</span></li>
-            <li><strong>Professional</strong><span>{{t .Lang "home.path.days-pro"}}</span></li>
-          </ol>
-        </div>
-      </div>
     </section>
 
     <section class="section" id="coach">
@@ -82,110 +182,6 @@
             <li><img src="{{static "jpk-logo.webp"}}" alt="{{t .Lang "logo-alt" "JPK"}}" width="54" height="96" loading="lazy"></li>
             <li><img src="{{static "exemplar-global-logo.webp"}}" alt="{{t .Lang "logo-alt" "Exemplar Global"}}" width="107" height="96" loading="lazy"></li>
           </ul>
-        </div>
-      </div>
-    </section>
-
-    <section class="section section-alt">
-      <div class="wrap">
-        <div class="home-head">
-          <h2>{{t .Lang "home.learn.title"}}</h2>
-        </div>
-        <ul class="home-learn">
-          <li>
-            <h3>{{t .Lang "home.learn.1.title"}}</h3>
-            <div><p>{{t .Lang "home.learn.1.p1"}}</p><p>{{t .Lang "home.learn.1.p2"}}</p></div>
-          </li>
-          <li>
-            <h3>{{t .Lang "home.learn.2.title"}}</h3>
-            <div><p>{{t .Lang "home.learn.2.p1"}}</p><p>{{t .Lang "home.learn.2.p2"}}</p></div>
-          </li>
-          <li>
-            <h3>{{t .Lang "home.learn.3.title"}}</h3>
-            <div><p>{{t .Lang "home.learn.3.p1"}}</p><p>{{t .Lang "home.learn.3.p2"}}</p></div>
-          </li>
-          <li>
-            <h3>{{t .Lang "home.learn.4.title"}}</h3>
-            <div>
-              <p>{{t .Lang "home.learn.4.p1"}}</p><p>{{t .Lang "home.learn.4.p2"}}</p>
-              <div class="home-learn-pair">
-                <div>
-                  <h4>{{t .Lang "home.static.title"}}</h4>
-                  <p>{{t .Lang "home.static.p1"}}</p><p>{{t .Lang "home.static.p2"}}</p><p>{{t .Lang "home.static.p3"}}</p>
-                </div>
-                <div>
-                  <h4>{{t .Lang "home.dynamic.title"}}</h4>
-                  <p>{{t .Lang "home.dynamic.p1"}}</p><p>{{t .Lang "home.dynamic.p2"}}</p><p>{{t .Lang "home.dynamic.p3"}}</p><p>{{t .Lang "home.dynamic.p4"}}</p>
-                </div>
-              </div>
-            </div>
-          </li>
-          <li>
-            <h3>{{t .Lang "home.learn.5.title"}}</h3>
-            <div><p>{{t .Lang "home.learn.5.p1"}}</p><p>{{t .Lang "home.learn.5.p2"}}</p></div>
-          </li>
-        </ul>
-      </div>
-    </section>
-
-    <section class="section">
-      <div class="wrap home-essay">
-        <h2>{{t .Lang "home.apply.title"}}</h2>
-        <div class="prose">
-          <p>{{t .Lang "home.apply.p1"}}</p>
-          <p>{{t .Lang "home.apply.p2"}}</p>
-          <p class="home-path" lang="en">LEARN → APPLY → BUILD → SUSTAIN</p>
-          <p class="home-path-note">{{t .Lang "home.apply.note"}}</p>
-        </div>
-      </div>
-    </section>
-
-    <section class="section section-alt">
-      <div class="wrap">
-        <div class="home-head">
-          <h2>{{t .Lang "home.programmes.title"}}</h2>
-          <p>{{t .Lang "home.programmes.lede"}}</p>
-        </div>
-        <ul class="past-programmes" lang="en">
-          <li>Accreditation Slot for HRD Corp Trainer</li>
-          <li>Content Marketing With AI Secret Weapon</li>
-          <li>Website in Minutes With AI + Ecommerce</li>
-          <li>Leveraging Generative AI for Business</li>
-          <li>Boosting Workplace Productivity With Gen-AI</li>
-          <li lang="ms">Generatif AI Untuk Bakal Pesara ATM (VORTEX)</li>
-          <li>Customized Gen-AI Modules for In House Programme</li>
-          <li>Personal Coaching Session</li>
-          <li>Certified Professional in Generative AI (CPGAI)</li>
-        </ul>
-      </div>
-    </section>
-
-    {{- if .Items}}
-    <section class="section section-alt">
-      <div class="wrap">
-        <div class="home-head home-head-row">
-          <div>
-            <h2>{{t .Lang "home.gallery.title"}}</h2>
-            <p>{{t .Lang "home.gallery.lede"}}</p>
-          </div>
-          <a class="link-more" href="/gallery">{{t .Lang "home.gallery.open"}}</a>
-        </div>
-        <ul class="g-grid g-grid-fit">
-          {{range .Items}}{{template "gallery-tile" (tile . $.Lang)}}{{end}}
-        </ul>
-      </div>
-    </section>
-    {{- end}}
-
-    <section class="home-close">
-      <div class="wrap home-close-in">
-        <div>
-          <h2>{{t .Lang "home.start.title"}}</h2>
-          <p>{{t .Lang "home.start.p"}}</p>
-        </div>
-        <div class="cta-row">
-          <a class="btn btn-gold btn-lg" href="/courses">{{t .Lang "home.cta.classes"}}</a>
-          <a class="btn btn-ghost btn-lg" href="/gallery?format=ebook">{{t .Lang "home.cta.ebooks"}}</a>
         </div>
       </div>
     </section>

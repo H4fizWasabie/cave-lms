@@ -66,8 +66,8 @@ type Config struct {
 	OpenRouterDSKPModel string
 	// OpenRouterWebSearch, from OPENROUTER_WEB_SEARCH (true or false, true when unset), turns on OpenRouter's web search.
 	OpenRouterWebSearch bool
-	// Production, from CAVE_ENV (production when unset, or staging or development), hides what is not ready for the
-	// public, such as the home page's placeholders for numbers the client has not supplied yet.
+	// Production, from CAVE_ENV (production when unset, or staging or development), is for hiding what is not ready for
+	// the public. Nothing reads it now: the home page's placeholders for missing numbers were its only use.
 	Production bool
 	// MaxUploadBytes caps one upload. Not read from the environment: about 2 GB.
 	MaxUploadBytes int64

@@ -191,11 +191,6 @@ func (a *App) galleryItemsFor(ctx context.Context, viewer *learner) ([]galleryIt
 	return a.visibleGalleryItems(ctx, viewer, `TRUE`)
 }
 
-// promotionalItemsFor lists the promotional Gallery items the viewer may see, newest first.
-func (a *App) promotionalItemsFor(ctx context.Context, viewer *learner) ([]galleryItem, error) {
-	return a.visibleGalleryItems(ctx, viewer, `promotional`)
-}
-
 // visibleGalleryItems lists the Gallery items matching the SQL condition where that the viewer may see, newest first.
 func (a *App) visibleGalleryItems(ctx context.Context, viewer *learner, where string) ([]galleryItem, error) {
 	rows, err := a.db.QueryContext(ctx, `SELECT `+galleryColumns+` FROM gallery_items WHERE `+where+` ORDER BY created_at DESC, id DESC`)

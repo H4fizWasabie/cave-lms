@@ -368,22 +368,6 @@ func TestGalleryFiltersByCategory(t *testing.T) {
 	}
 }
 
-func TestPromotionalItemsShowOnTheHomePage(t *testing.T) {
-	t.Parallel()
-	s := newSite(t)
-	s.loginAsNewAdmin("Abah", "admin@example.com", "correct horse battery")
-	res, body := s.upload(map[string]string{"title": "Taster lesson", "category": "Maths", "promotional": "on", "visibility": "everyone"}, pngFile)
-	expectStatus(t, res, body, http.StatusSeeOther, "")
-	s.uploadAs("Plain picture", "everyone", pngFile)
-	s.logOut()
-
-	res, body = s.get("/")
-	expectStatus(t, res, body, http.StatusOK, "Taster lesson")
-	if strings.Contains(body, "Plain picture") {
-		t.Fatal("home page lists a non-promotional item")
-	}
-}
-
 func TestPromotionalItemDefaultsToEveryone(t *testing.T) {
 	t.Parallel()
 	s := newSite(t)
@@ -393,7 +377,7 @@ func TestPromotionalItemDefaultsToEveryone(t *testing.T) {
 	expectStatus(t, res, body, http.StatusSeeOther, "")
 	s.logOut()
 
-	res, body = s.get("/")
+	res, body = s.get("/gallery")
 	expectStatus(t, res, body, http.StatusOK, "Open promo")
 }
 
@@ -404,19 +388,14 @@ func TestHiddenItemsNeverLeakIntoListings(t *testing.T) {
 	s.upload(map[string]string{"title": "Members promo", "category": "Secret", "promotional": "on", "visibility": "learners"}, pngFile)
 	s.logOut()
 
-	res, body := s.get("/")
-	expectStatus(t, res, body, http.StatusOK, "")
-	if strings.Contains(body, "Members promo") {
-		t.Fatal("Visitor sees a logged-in-only promotional item on the home page")
-	}
-	res, body = s.get("/gallery")
+	res, body := s.get("/gallery")
 	expectStatus(t, res, body, http.StatusOK, "")
 	if strings.Contains(body, "Members promo") || strings.Contains(body, "Secret") {
 		t.Fatal("Visitor sees a hidden item or its category in the Gallery")
 	}
 
 	s.loginAsNewLearner("Ada", "ada@example.com", "correct horse battery")
-	res, body = s.get("/")
+	res, body = s.get("/gallery")
 	expectStatus(t, res, body, http.StatusOK, "Members promo")
 }
 
@@ -484,12 +463,12 @@ func TestAdminEditsAGalleryItem(t *testing.T) {
 	}
 
 	s.logOut()
-	res, body = s.get("/")
+	res, body = s.get("/gallery")
 	if strings.Contains(body, "New title") {
 		t.Fatal("Visitor sees the item after it became logged-in only")
 	}
 	s.loginAsNewLearner("Ada", "ada@example.com", "correct horse battery")
-	res, body = s.get("/")
+	res, body = s.get("/gallery")
 	expectStatus(t, res, body, http.StatusOK, "New title")
 }
 
@@ -662,10 +641,8 @@ func TestGalleryTilesShowThumbnails(t *testing.T) {
 	expectStatus(t, res, body, http.StatusSeeOther, "")
 	thumb := `src="` + res.Header.Get("Location") + `/thumb"`
 
-	for _, path := range []string{"/gallery", "/"} {
-		res, body = s.get(path)
-		expectStatus(t, res, body, http.StatusOK, thumb)
-	}
+	res, body = s.get("/gallery")
+	expectStatus(t, res, body, http.StatusOK, thumb)
 }
 
 // The Gallery tile and the item page name the picture alike, so the browser grows one into the other.
