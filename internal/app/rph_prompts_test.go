@@ -68,7 +68,7 @@ func TestTheRPHPromptPageOpensOnTheTeachersFirstSubjectDSKPAndTheLinkParameterCh
 	expectNone(t, body, `action="/teachers/dskps/`+science+`/rph"`, "Pendidikan Seni", "Teachers cannot see")
 	// The picker names each DSKP by subject, year and language: hers first, then the rest.
 	expectInOrder(t, body, "Your subjects", "Matematik · Year 5 · Malay", "Sains · Year 4 · Malay", "Other DSKPs", "Sains · Year 6 · Malay", "Sejarah · Form 1 · Malay")
-	expectNone(t, body, "Your uploads")
+	expectNone(t, body, `<optgroup label="Your DSKPs">`)
 
 	// One chosen by the link parameter opens with its standards, whether hers or not.
 	for _, id := range []string{science, history, wrongYear} {
@@ -131,18 +131,18 @@ func TestTheRPHPromptPageListsATeachersOwnReadUploadsLastAndOpensThemByLink(t *t
 	own := ada.ownDSKPID()
 	_, body := ada.get("/teachers?dskp=" + own) // still being read: no standards to pick, so Sains opens
 	expectAll(t, body, `<option value="`+library+`" selected>`)
-	expectNone(t, body, `<option value="`+own+`"`, "Your uploads") // listed in the Your DSKPs section, not in the picker
+	expectNone(t, body, `<option value="`+own+`"`, `<optgroup label="Your DSKPs">`) // listed in the Your DSKPs section, not in the picker
 	release()
 	admin.application.WaitForDSKPReads()
 
 	_, body = ada.get("/teachers")
-	expectInOrder(t, body, "Your subjects", "Sains · Year 4 · Malay", "Your uploads", "Sejarah · Year 4 · Malay · Unchecked")
+	expectInOrder(t, body, "Your subjects", "Sains · Year 4 · Malay", `<optgroup label="Your DSKPs">`, "Sejarah · Year 4 · Malay · Unchecked")
 	_, body = ada.get("/teachers?dskp=" + own)
 	expectAll(t, body, `<option value="`+own+`" selected>`, `action="/teachers/dskps/`+own+`/rph"`, "SP 1.1.1")
 
 	// Nobody else's: another Teacher's page does not list it, and opening it falls back.
 	_, body = bob.get("/teachers?dskp=" + own)
-	expectNone(t, body, "Your uploads", `<option value="`+own+`"`)
+	expectNone(t, body, `<optgroup label="Your DSKPs">`, `<option value="`+own+`"`)
 }
 
 func TestEachStandardKandunganIsFoldedAndOpensOnlyWhereASPIsTickedWithItsPickedCount(t *testing.T) {

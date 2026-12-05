@@ -400,3 +400,17 @@ func (a *App) publishDSKP(w http.ResponseWriter, r *http.Request) {
 	}
 	http.Redirect(w, r, "/admin/dskps/"+strconv.FormatInt(id, 10), http.StatusSeeOther)
 }
+
+// dskpList is what the dskp-list partial shows: a Teacher's DSKPs, with Make an RPH prompt and Delete where the page has them.
+// Delete returns to next, if given.
+type dskpList struct {
+	Lang         string
+	DSKPs        []dskp
+	Make, Delete bool
+	Next         string
+}
+
+// newDSKPList is the template function dskpList.
+func newDSKPList(lang string, dskps []dskp, withMake, del bool, next string) dskpList {
+	return dskpList{Lang: lang, DSKPs: dskps, Make: withMake, Delete: del, Next: next}
+}

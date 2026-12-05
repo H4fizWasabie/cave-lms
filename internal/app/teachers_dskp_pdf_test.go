@@ -145,6 +145,10 @@ func TestTheFolderLinksToAKeptPDFOnlyForDSKPsThatHaveOne(t *testing.T) {
 		expectInOrder(t, body, `id="dskps"`, "Geografi", "Sejarah", `href="/teachers/dskps/`+kept+`/pdf"`, "Download")
 		expectNone(t, body, `/teachers/dskps/`+old+`/pdf`)
 	}
+	// The Your DSKPs section of the RPH prompt page lists them the same way.
+	_, body := teacher.get("/teachers")
+	expectInOrder(t, body, `id="dskps"`, "Geografi", "Sejarah", `href="/teachers/dskps/`+kept+`/pdf"`, "Download")
+	expectNone(t, body, `/teachers/dskps/`+old+`/pdf`)
 	res, body := teacher.get("/teachers/dskps/" + old + "/pdf")
 	expectStatus(t, res, body, http.StatusNotFound, "")
 

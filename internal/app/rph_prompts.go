@@ -71,7 +71,7 @@ type rphPage struct {
 	SnippetName                                  string       // what the prompt is called as a Snippet, to save it
 	Choices                                      dskpChoices  // the DSKP picker
 	ProUntil                                     string       // when Teachers Portal Pro ends, in the page's language, while it runs
-	Upload                                       dskpsSection // the Your DSKPs section
+	DSKPs                                        dskpsSection // the Your DSKPs section
 }
 
 // openableDSKP is the DSKP a Teacher may make an RPH prompt from, with its SKs and SPs and their ids; ok is false when
@@ -263,10 +263,13 @@ func (a *App) renderRPH(w http.ResponseWriter, r *http.Request, status int, p *r
 		if p.Access.Pro() {
 			p.ProUntil = text.Date(lang, p.Access.ProUntil.In(malaysia))
 		}
-		if err := a.fillDSKPsSection(r.Context(), p, l.ID, lang); err != nil {
+		section, err := a.dskpsSectionFor(r.Context(), p.Access, l.ID, lang)
+		if err != nil {
 			a.serverError(w, r, err)
 			return
 		}
+		section.dskpForm = p.DSKPs.dskpForm // an upload's form as posted and why it was refused
+		p.DSKPs = section
 	}
 	a.render(w, r, status, name, p)
 }

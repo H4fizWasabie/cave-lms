@@ -31,7 +31,7 @@
             </optgroup>
             {{- end}}
             {{- with .Choices.Own}}
-            <optgroup label="{{t $.Lang "teachers.dskps.own"}}">
+            <optgroup label="{{t $.Lang "teachers.dskps.title"}}">
               {{- range .}}{{template "dskp-option" (args $ .)}}{{end}}
             </optgroup>
             {{- end}}
@@ -114,7 +114,7 @@
       {{- end}}
       <section id="dskps" class="rph-step">
         <h2>{{t .Lang "teachers.dskps.title"}}</h2>
-        {{- with .Upload}}
+        {{- with .DSKPs}}
         {{- if .Off}}
         <p role="status">{{t $.Lang "teachers.dskps.off"}}</p>
         {{- end}}
@@ -137,8 +137,8 @@
             <div class="field"><label for="dskp-subject">{{t $.Lang "dskps.subject"}}</label><input id="dskp-subject" type="text" name="subject" value="{{.Subject}}" maxlength="100" required></div>
             <div class="field"><label for="dskp-year">{{t $.Lang "dskps.year"}}</label>
               <select id="dskp-year" name="year" required>
-                {{- range $.Upload.Years}}
-                <option value="{{.}}"{{if eq . $.Upload.Year}} selected{{end}}>{{t $.Lang (print "teachers.year." .)}}</option>
+                {{- range $.DSKPs.Years}}
+                <option value="{{.}}"{{if eq . $.DSKPs.Year}} selected{{end}}>{{t $.Lang (print "teachers.year." .)}}</option>
                 {{- end}}
               </select>
             </div>
@@ -154,25 +154,7 @@
         </form>
         {{- end}}
         {{- end}}
-        {{- with .Own}}
-        <ul class="folder-dskps">
-          {{- range .}}
-          <li class="folder-dskp">
-            <div class="folder-dskp-what">
-              <strong>{{.Subject}}</strong>
-              <span class="muted">{{t $.Lang (print "teachers.year." .Year)}} · {{t $.Lang (print "dskps.language." .Language)}}</span>
-              {{- if .Failed}}<span class="up-err">{{t $.Lang "dskps.failed" (t $.Lang (print "dskps.failure." .Failure))}}</span>{{end}}
-            </div>
-            {{- if .Reading}}<span class="badge badge-closed">{{t $.Lang "dskps.state.reading"}}</span>
-            {{- else if .Failed}}<span class="badge badge-revoked">{{t $.Lang "dskps.state.failed"}}</span>
-            {{- else}}<span class="badge badge-open">{{t $.Lang "my-folder.dskp-ready"}}</span>{{end}}
-            <form method="post" action="/teachers/dskps/{{.ID}}/delete">
-              <button class="btn btn-quiet btn-sm" aria-label="{{t $.Lang "my-folder.delete-named" .Subject}}">{{t $.Lang "my-folder.delete"}}</button>
-            </form>
-          </li>
-          {{- end}}
-        </ul>
-        {{- end}}
+        {{- with .Own}}{{template "dskp-list" (dskpList $.Lang . false true "")}}{{end}}
         {{- end}}
       </section>
     </div>

@@ -160,7 +160,6 @@ var catalog = map[string]entry{
 	"teachers.dskps.left":            {en: "%d of %d uploads left this month.", ms: "%d daripada %d muat naik tinggal bulan ini."},
 	"teachers.dskps.resets":          {en: "You can upload again from %s.", ms: "Anda boleh memuat naik semula mulai %s."},
 	"teachers.dskps.limit":           {en: "You have used your %d DSKP uploads for this month. You can upload again from %s.", ms: "Anda telah menggunakan %d muat naik DSKP bulan ini. Anda boleh memuat naik semula mulai %s."},
-	"teachers.dskps.own":             {en: "Your uploads", ms: "Muat naik anda"},
 	"teachers.dskps.reading":         {en: "Reading your DSKP; it will appear in the list when it is ready.", ms: "Sedang membaca DSKP anda; ia akan muncul dalam senarai apabila sedia."},
 	"teachers.dskps.unchecked":       {en: "Unchecked", ms: "Belum disemak"},
 	"teachers.rph.dskp":              {en: "DSKP", ms: "DSKP"},

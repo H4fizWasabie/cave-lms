@@ -45,36 +45,40 @@ func needsPro(lang string, acc teacherAccess) string {
 
 // dskpsSection is the Your DSKPs section of the RPH prompt page: the Teacher's own DSKPs and the form to upload another.
 type dskpsSection struct {
-	Own                     []dskp
-	Off                     bool // DSKP reading is off: its model is not set
-	CanUpload               bool
-	NeedsPro                string // what a Teacher who cannot upload is told, in the page's language
-	Years                   []string
-	Subject, Year, Language string    // the upload form as posted
-	Reading                 bool      // one of the Teacher's uploads is still being read
-	Left, Max               int       // uploads left this month, of Max
-	Error                   string    // why this upload was refused
-	LimitHit                bool      // this upload was refused for the limit
-	Resets                  time.Time // when the month ends
+	dskpForm
+	Own       []dskp
+	Off       bool // DSKP reading is off: its model is not set
+	CanUpload bool
+	NeedsPro  string // what a Teacher who cannot upload is told, in the page's language
+	Years     []string
+	Reading   bool      // one of the Teacher's uploads is still being read
+	Left, Max int       // uploads left this month, of Max
+	Resets    time.Time // when the month ends
+}
+
+// dskpForm is an upload as the section shows it again after a refusal: the form as posted, and why it was refused.
+type dskpForm struct {
+	Subject, Year, Language string
+	Error                   string // why this upload was refused
+	LimitHit                bool   // this upload was refused for the limit
 }
 
 // ResetsOn is the day the Teacher can upload again, when they have no uploads left.
 func (s dskpsSection) ResetsOn(lang string) string { return text.Date(lang, s.Resets) }
 
-// fillDSKPsSection fills in what the Your DSKPs section shows of the Teacher and their uploads, and leaves the form as
-// posted and the refusal an upload came back with.
-func (a *App) fillDSKPsSection(ctx context.Context, p *rphPage, learnerID int64, lang string) (err error) {
-	s := &p.Upload
+// dskpsSectionFor is the Your DSKPs section for a Teacher: their uploads, and whether they may upload another. The form as
+// posted and the refusal an upload came back with are left for the caller to set.
+func (a *App) dskpsSectionFor(ctx context.Context, acc teacherAccess, learnerID int64, lang string) (s dskpsSection, err error) {
 	if s.Own, err = a.ownDSKPs(ctx, learnerID); err != nil {
-		return err
+		return s, err
 	}
 	s.Reading = slices.ContainsFunc(s.Own, dskp.Reading)
 	if s.Left, s.Resets, err = teacherDSKPUploadsLeft(ctx, a.db, learnerID); err != nil {
-		return fmt.Errorf("count DSKP uploads: %w", err)
+		return s, fmt.Errorf("count DSKP uploads: %w", err)
 	}
 	s.Max, s.Off, s.Years = maxTeacherDSKPUploads, !a.writer.ReadsDSKP(), teacherYears
-	s.CanUpload, s.NeedsPro = p.Access.Pro() || p.Access.Admin(), needsPro(lang, p.Access)
-	return nil
+	s.CanUpload, s.NeedsPro = acc.Pro() || acc.Admin(), needsPro(lang, acc)
+	return s, nil
 }
 
 // ownDSKPs lists the DSKPs the account uploaded for themselves, newest first.
@@ -108,14 +112,14 @@ func (a *App) teacherUploadDSKP(w http.ResponseWriter, r *http.Request, acc teac
 		a.serverError(w, r, err)
 		return
 	}
-	var form dskpsSection // what the section shows again: the form as posted, and why it was refused
+	var form dskpForm // what the section shows again: the form as posted, and why it was refused
 	refuse := func(status int) {
 		p, err := a.rphHomePage(r, acc)
 		if err != nil {
 			a.serverError(w, r, err)
 			return
 		}
-		p.Upload = form
+		p.DSKPs.dskpForm = form
 		a.renderRPH(w, r, status, p)
 	}
 	switch {
@@ -138,19 +142,7 @@ func (a *App) teacherUploadDSKP(w http.ResponseWriter, r *http.Request, acc teac
 		refuse(status)
 		return
 	}
-	var stored string // the key of the kept PDF; none for the Admin's
-	if !acc.Admin() {
-		if stored, err = a.keepDSKPPDF(r.Context(), u.PDF); err != nil {
-			a.serverError(w, r, err)
-			return
-		}
-	}
-	id, err := a.saveOwnDSKP(r.Context(), l.ID, u, stored)
-	if err != nil && stored != "" {
-		if err := a.datasets.Delete(context.WithoutCancel(r.Context()), stored); err != nil {
-			a.logError(r, fmt.Errorf("delete refused DSKP PDF %s: %w", stored, err))
-		}
-	}
+	id, err := a.takeOwnDSKP(r.Context(), r, l.ID, acc.Admin(), u)
 	if errors.Is(err, errUploadLimit) {
 		form.LimitHit = true // the page says so, and names the day
 		refuse(http.StatusTooManyRequests)
@@ -162,6 +154,35 @@ func (a *App) teacherUploadDSKP(w http.ResponseWriter, r *http.Request, acc teac
 	}
 	a.startReadingDSKP(id, u)
 	http.Redirect(w, r, portalPath+"#dskps", http.StatusSeeOther)
+}
+
+// takeOwnDSKP saves the DSKP an account uploaded for themselves and, unless it is the Admin's, keeps its PDF. An account with
+// no uploads left is refused before the PDF goes to the store, so it costs no write; saveOwnDSKP asks again under the lock,
+// which is the real limit. A PDF whose DSKP could not be saved is queued for deletion, so a failed delete leaves no orphan.
+func (a *App) takeOwnDSKP(ctx context.Context, r *http.Request, owner int64, admin bool, u dskpUpload) (id int64, err error) {
+	left, _, err := teacherDSKPUploadsLeft(ctx, a.db, owner)
+	if err != nil {
+		return 0, fmt.Errorf("count DSKP uploads: %w", err)
+	}
+	if left == 0 {
+		return 0, errUploadLimit
+	}
+	var stored string // the key of the kept PDF; none for the Admin's
+	if !admin {
+		if stored, err = a.keepDSKPPDF(ctx, u.PDF); err != nil {
+			return 0, err
+		}
+	}
+	if id, err = a.saveOwnDSKP(ctx, owner, u, stored); err != nil && stored != "" {
+		ctx = context.WithoutCancel(ctx)
+		if _, qerr := a.db.ExecContext(ctx, `INSERT INTO stored_file_deletions (storage_key) VALUES ($1) ON CONFLICT DO NOTHING`, stored); qerr != nil {
+			a.logError(r, fmt.Errorf("queue refused DSKP PDF %s for deletion: %w", stored, qerr))
+			a.dropDataset(ctx, r, stored) // the queue is out of reach: delete it here
+		} else {
+			a.dropDeletedFiles(ctx, r)
+		}
+	}
+	return id, err
 }
 
 // keepDSKPPDF puts a Teacher's uploaded DSKP PDF in the store and returns its key. It is not counted toward the Storage
