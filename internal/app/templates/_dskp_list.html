@@ -1,0 +1,26 @@
+{{/* dskp-list is a Teacher's own DSKPs, one row each: state, why it failed, Download while its PDF is kept, and Delete. Make an
+   RPH prompt shows on a ready one where the page has no picker to do that. Build it with dskpList. */}}
+{{define "dskp-list"}}
+        <ul class="folder-dskps">
+          {{- range .DSKPs}}
+          <li class="folder-dskp">
+            <div class="folder-dskp-what">
+              <strong>{{.Subject}}</strong>
+              <span class="muted">{{t $.Lang (print "teachers.year." .Year)}} · {{t $.Lang (print "dskps.language." .Language)}}</span>
+              {{- if .Failed}}<span class="up-err">{{t $.Lang "dskps.failed" (t $.Lang (print "dskps.failure." .Failure))}}</span>{{end}}
+            </div>
+            {{- if .Reading}}<span class="badge badge-closed">{{t $.Lang "dskps.state.reading"}}</span>
+            {{- else if .Failed}}<span class="badge badge-revoked">{{t $.Lang "dskps.state.failed"}}</span>
+            {{- else}}<span class="badge badge-open">{{t $.Lang "my-folder.dskp-ready"}}</span>{{end}}
+            {{- if .Kept}}<a class="btn btn-ghost btn-sm" href="/teachers/dskps/{{.ID}}/pdf" aria-label="{{t $.Lang "my-folder.download-named" .Subject}}">{{t $.Lang "my-folder.dskp-download"}}</a>{{end}}
+            {{- if and $.Make (not .Reading) (not .Failed)}}<a class="btn btn-ghost btn-sm" href="/teachers?dskp={{.ID}}" aria-label="{{t $.Lang "my-folder.make-named" .Subject}}">{{t $.Lang "my-folder.dskp-make"}}</a>{{end}}
+            {{- if $.Delete}}
+            <form method="post" action="/teachers/dskps/{{.ID}}/delete">
+              {{- if $.Next}}<input type="hidden" name="next" value="{{$.Next}}">{{end}}
+              <button class="btn btn-quiet btn-sm" aria-label="{{t $.Lang "my-folder.delete-named" .Subject}}">{{t $.Lang "my-folder.delete"}}</button>
+            </form>
+            {{- end}}
+          </li>
+          {{- end}}
+        </ul>
+{{end}}

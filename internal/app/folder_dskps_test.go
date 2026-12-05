@@ -16,7 +16,7 @@ func TestAFolderWithNoUploadedDSKPHasNoDSKPsSection(t *testing.T) {
 	s := newDSKPAdmin(t)
 	teacher := newProDSKPTeacher(s)
 	_, body := teacher.get(adaFolder)
-	expectNone(t, body, `id="dskps"`, "/teachers/upload")
+	expectNone(t, body, `id="dskps"`, `href="/teachers#dskps"`)
 
 	bea := s.second()
 	bea.loginAsNewLearner("Bea", "bea@example.com", "correct horse battery")
@@ -51,7 +51,7 @@ func TestTheFolderListsTheTeachersUploadedDSKPsWithTheirStateAndMakeAnRPHOnReady
 	reading := teacher.ownDSKPID()
 
 	_, body := teacher.get(adaFolder)
-	expectAll(t, body, `id="dskps"`, `href="/teachers/upload"`, "Upload a DSKP")
+	expectAll(t, body, `id="dskps"`, `href="/teachers#dskps"`, "Upload a DSKP")
 	expectInOrder(t, body, `id="dskps"`, "Geografi", "Year 5", "Malay", "Reading", "Sejarah", "Year 4", "Malay", "Ready", "Fizik", "Form 4", "English",
 		"The AI could not read this DSKP: the AI service is unavailable.")
 	expectAll(t, body, `href="/teachers?dskp=`+ready+`"`)
@@ -87,7 +87,7 @@ func TestDeletingADSKPInTheFolderReturnsToTheFolderAndElsewhereKeepsItsOwnReturn
 	expectNone(t, body, "Sejarah")
 
 	res, body = teacher.post("/teachers/dskps/"+second+"/delete", url.Values{"next": {"https://evil.example/"}})
-	expectRedirect(t, res, body, "/teachers/upload")
+	expectRedirect(t, res, body, "/teachers#dskps")
 	_, body = teacher.get(adaFolder)
 	expectNone(t, body, `id="dskps"`)
 }
@@ -119,7 +119,7 @@ func TestTheAdminSeesALearnersUploadedDSKPsInTheirFolderButCannotMakeOrDelete(t 
 	res, body := s.get(adaFolder)
 	expectStatus(t, res, body, http.StatusOK, `id="dskps"`)
 	expectInOrder(t, body, `id="dskps"`, "Sejarah", "Year 4", "Malay", "Ready")
-	expectNone(t, body, `href="/teachers?dskp=`+id+`"`, "/delete", `href="/teachers/upload"`)
+	expectNone(t, body, `href="/teachers?dskp=`+id+`"`, "/delete", `href="/teachers#dskps"`)
 }
 
 func TestTheFolderDSKPsSectionIsInMalayAndEnglish(t *testing.T) {
@@ -136,27 +136,4 @@ func TestTheFolderDSKPsSectionIsInMalayAndEnglish(t *testing.T) {
 	expectLanguage(t, body, "ms", "Buat prompt RPH")
 	expectAll(t, body, "DSKP", "Sedia", "Tahun 4", "Bahasa Inggeris", "Padam", "Muat naik DSKP")
 	expectNone(t, body, "Make an RPH prompt", "Ready")
-}
-
-func TestTheUploadPageLinksToTheFolderInsteadOfListingUploadsAndSaysItIsReading(t *testing.T) {
-	t.Parallel()
-	s := newDSKPAdmin(t)
-	teacher := newProDSKPTeacher(s)
-	_, body := teacher.get("/teachers/upload")
-	expectAll(t, body, `href="`+adaFolder+`"`)
-	expectNone(t, body, "Reading your DSKP")
-
-	release := s.ai.HoldDSKPs()
-	teacher.uploadOwnDSKP("Sejarah", "Y4", "ms", pdfFile)
-	_, body = teacher.get("/teachers/upload")
-	expectAll(t, body, "Reading your DSKP; it will appear in My folder.", `href="`+adaFolder+`"`)
-	expectNone(t, body, "Your uploads", "Sejarah", "/delete")
-	release()
-	s.application.WaitForDSKPReads()
-	_, body = teacher.get("/teachers/upload")
-	expectNone(t, body, "Reading your DSKP", "Your uploads", "Sejarah")
-
-	_, body = teacher.getAsking("/teachers/upload", "ms")
-	expectLanguage(t, body, "ms", `href="`+adaFolder+`"`)
-	expectAll(t, body, "Folder saya")
 }

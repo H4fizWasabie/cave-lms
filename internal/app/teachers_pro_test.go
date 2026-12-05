@@ -452,7 +452,7 @@ func TestATeacherWhoPaidDuringTheTrialIsToldWhenProStartsWhenUploadingBeforeThen
 	trialEnds := time.Now().AddDate(0, 0, 14).In(malaysiaTime).Format("2 January 2006")
 	s.giveTeacherPro("ada@example.com", "month")
 
-	_, body := teacher.getAsking("/teachers/upload", "en")
+	_, body := teacher.getAsking("/teachers", "en")
 	expectAll(t, body, "Uploading a DSKP needs Teachers Portal Pro, which starts on "+trialEnds)
 	expectNone(t, body, `name="file"`)
 	res, body := teacher.uploadOwnDSKP("Sains", "Y4", "ms", pdfFile)
@@ -461,6 +461,6 @@ func TestATeacherWhoPaidDuringTheTrialIsToldWhenProStartsWhenUploadingBeforeThen
 	if got := s.ai.DSKPRequests(); len(got) != 0 {
 		t.Fatalf("an upload before Pro started was read: %d requests", len(got))
 	}
-	_, body = teacher.getAsking("/teachers/upload", "ms")
+	_, body = teacher.getAsking("/teachers", "ms")
 	expectAll(t, body, "memerlukan Teachers Portal Pro, yang bermula pada")
 }

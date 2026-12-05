@@ -18,8 +18,8 @@ import (
 )
 
 // The DSKP library (ADR 0029): the Admin uploads a DSKP's PDF, the AI reads its standards in the background, the Admin
-// publishes it, and Teachers browse the published ones. The PDF lives in memory only until the read ends: nothing of
-// the file is stored.
+// publishes it, and Teachers browse the published ones. The Admin's PDF lives in memory only until the read ends: nothing of
+// the file is stored. A Teacher's own upload is also kept in their Folder, as a backup, until they delete it.
 const (
 	maxDSKPBytes   = 30 << 20 // about 30 MB
 	maxDSKPSubject = 100
@@ -38,7 +38,8 @@ type dskp struct {
 	ID                      int64
 	Subject, Year, Language string
 	State, Failure          string
-	SKs, SPs                int // how many standards were read
+	SKs, SPs                int  // how many standards were read
+	Kept                    bool // its uploaded PDF is kept, for its owner to download
 }
 
 func (d dskp) Reading() bool   { return d.State == dskpReading }
@@ -71,11 +72,12 @@ type dskpGroup struct {
 
 const dskpColumns = `d.id, d.subject, d.year, d.language, d.state, d.failure,
 	(SELECT count(*) FROM dskp_sks WHERE dskp_id = d.id),
-	(SELECT count(*) FROM dskp_sps p JOIN dskp_sks k ON k.id = p.sk_id WHERE k.dskp_id = d.id)`
+	(SELECT count(*) FROM dskp_sps p JOIN dskp_sks k ON k.id = p.sk_id WHERE k.dskp_id = d.id),
+	d.storage_key IS NOT NULL`
 
 func scanDSKP(row interface{ Scan(...any) error }) (dskp, error) {
 	var d dskp
-	err := row.Scan(&d.ID, &d.Subject, &d.Year, &d.Language, &d.State, &d.Failure, &d.SKs, &d.SPs)
+	err := row.Scan(&d.ID, &d.Subject, &d.Year, &d.Language, &d.State, &d.Failure, &d.SKs, &d.SPs, &d.Kept)
 	return d, err
 }
 
@@ -223,7 +225,7 @@ func readDSKPUpload(w http.ResponseWriter, r *http.Request) (u dskpUpload, statu
 	return u, 0, "", nil
 }
 
-// uploadDSKP takes a DSKP's PDF, subject, year and language, and starts the read in the background. The PDF is held in
+// uploadDSKP takes the Admin's DSKP PDF, subject, year and language, and starts the read in the background. The PDF is held in
 // memory only: nothing of it reaches the disk or the database.
 func (a *App) uploadDSKP(w http.ResponseWriter, r *http.Request) {
 	lang, err := a.language(r)
@@ -282,13 +284,13 @@ func (a *App) startReadingDSKP(id int64, u dskpUpload) {
 }
 
 // readDSKP reads the standards from the PDF and saves them, which makes the DSKP a draft, or records why it failed. It
-// is the one holder of the PDF once the upload answers, and lets go of it as the read ends. A read a restart or Close
+// is the one holder of the PDF once the upload answers, and lets go of its copy as the read ends. A read a restart or Close
 // cut short is a failure too; saving after the DSKP was failed already, by a restart's sweep, changes nothing.
 func (a *App) readDSKP(id int64, req aiwriter.DSKPRequest) {
 	defer a.reading.Done()
 	a.survive("DSKP reading", func() {
 		sks, err := aiwriter.ReadDSKP(a.readCtx, a.writer, req)
-		req.PDF = nil // the PDF is not kept
+		req.PDF = nil // a Teacher's PDF is kept by their upload, in the store; this copy is not
 		if err == nil {
 			err = a.saveDSKPStandards(id, sks)
 		}
@@ -397,4 +399,18 @@ func (a *App) publishDSKP(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	http.Redirect(w, r, "/admin/dskps/"+strconv.FormatInt(id, 10), http.StatusSeeOther)
+}
+
+// dskpList is what the dskp-list partial shows: a Teacher's DSKPs, with Make an RPH prompt and Delete where the page has them.
+// Delete returns to next, if given.
+type dskpList struct {
+	Lang         string
+	DSKPs        []dskp
+	Make, Delete bool
+	Next         string
+}
+
+// newDSKPList is the template function dskpList.
+func newDSKPList(lang string, dskps []dskp, withMake, del bool, next string) dskpList {
+	return dskpList{Lang: lang, DSKPs: dskps, Make: withMake, Delete: del, Next: next}
 }

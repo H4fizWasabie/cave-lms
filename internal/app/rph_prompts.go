@@ -68,9 +68,10 @@ type rphPage struct {
 	UseLogo                                      bool   // the Teacher uses their School logo
 	Prompt, Other                                string // the prompt made, and the same in the other language
 	PromptLanguage, OtherLanguage                string
-	SnippetName                                  string      // what the prompt is called as a Snippet, to save it
-	Choices                                      dskpChoices // the DSKP picker
-	ProUntil                                     string      // when Teachers Portal Pro ends, in the page's language, while it runs
+	SnippetName                                  string       // what the prompt is called as a Snippet, to save it
+	Choices                                      dskpChoices  // the DSKP picker
+	ProUntil                                     string       // when Teachers Portal Pro ends, in the page's language, while it runs
+	DSKPs                                        dskpsSection // the Your DSKPs section
 }
 
 // openableDSKP is the DSKP a Teacher may make an RPH prompt from, with its SKs and SPs and their ids; ok is false when
@@ -166,27 +167,34 @@ func (a *App) rphChoices(ctx context.Context, learnerID int64, acc teacherAccess
 }
 
 // rphHome is the RPH prompt page, at the portal's address: the DSKP picker, the chosen DSKP's standards and the lesson's
-// details. The DSKP is the one the dskp parameter names, if the Teacher may open it; else the one of their last RPH prompt,
-// if they still may; else the first of their subjects', else the first published one. A dskp parameter they may not open
-// gets a notice that their usual one is open instead.
+// details, and under them the Your DSKPs section. The DSKP is the one the dskp parameter names, if the Teacher may open it;
+// else the one of their last RPH prompt, if they still may; else the first of their subjects', else the first published one.
+// A dskp parameter they may not open gets a notice that their usual one is open instead.
 func (a *App) rphHome(w http.ResponseWriter, r *http.Request, acc teacherAccess) {
-	l, err := a.currentLearner(r)
+	p, err := a.rphHomePage(r, acc)
 	if err != nil {
 		a.serverError(w, r, err)
 		return
 	}
+	a.renderRPH(w, r, http.StatusOK, p)
+}
+
+// rphHomePage is the page rphHome shows, which a refused DSKP upload shows again with its refusal.
+func (a *App) rphHomePage(r *http.Request, acc teacherAccess) (*rphPage, error) {
+	l, err := a.currentLearner(r)
+	if err != nil {
+		return nil, err
+	}
 	p := &rphPage{Access: acc}
 	if p.Choices, err = a.rphChoices(r.Context(), l.ID, acc); err != nil {
-		a.serverError(w, r, err)
-		return
+		return nil, err
 	}
 	// The time, class, number of murid, School logo choice and DSKP last made, kept on the Teacher profile; the Admin may have no profile.
 	var students int
 	var last sql.NullInt64
 	err = a.db.QueryRowContext(r.Context(), `SELECT last_time, last_class, last_students, last_use_logo, last_dskp_id FROM teacher_profiles WHERE learner_id = $1`, l.ID).Scan(&p.Time, &p.Class, &students, &p.UseLogo, &last)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
-		a.serverError(w, r, fmt.Errorf("read last lesson details: %w", err))
-		return
+		return nil, fmt.Errorf("read last lesson details: %w", err)
 	}
 	asked, _ := strconv.ParseInt(r.URL.Query().Get("dskp"), 10, 64) // 0, which no DSKP has, when it is not a number
 	ids := []int64{asked, last.Int64}
@@ -199,8 +207,7 @@ func (a *App) rphHome(w http.ResponseWriter, r *http.Request, acc teacherAccess)
 		}
 		var ok bool
 		if p.DSKP, p.SKs, ok, err = a.openableDSKP(r.Context(), l.ID, id); err != nil {
-			a.serverError(w, r, err)
-			return
+			return nil, err
 		} else if ok {
 			break
 		}
@@ -214,13 +221,12 @@ func (a *App) rphHome(w http.ResponseWriter, r *http.Request, acc teacherAccess)
 		if r.URL.Query().Get("dskp") != "" && p.DSKP.ID != asked {
 			lang, err := a.language(r)
 			if err != nil {
-				a.serverError(w, r, err)
-				return
+				return nil, err
 			}
 			p.Message = text.T(lang, "teachers.rph.dskp-gone")
 		}
 	}
-	a.renderRPH(w, r, http.StatusOK, p)
+	return p, nil
 }
 
 // rphRedirect sends an old address of a DSKP, or its RPH form, to the RPH prompt page with that DSKP picked.
@@ -233,7 +239,7 @@ func rphRedirect(w http.ResponseWriter, r *http.Request) {
 }
 
 // renderRPH fills in what every RPH page shows: the portal's section, the Teacher's access and the prompts left today, and
-// for the page that takes the lesson, the DSKP picker.
+// for the page that takes the lesson, the DSKP picker and the Your DSKPs section.
 func (a *App) renderRPH(w http.ResponseWriter, r *http.Request, status int, p *rphPage) {
 	l, err := a.currentLearner(r)
 	if err != nil {
@@ -257,6 +263,13 @@ func (a *App) renderRPH(w http.ResponseWriter, r *http.Request, status int, p *r
 		if p.Access.Pro() {
 			p.ProUntil = text.Date(lang, p.Access.ProUntil.In(malaysia))
 		}
+		section, err := a.dskpsSectionFor(r.Context(), p.Access, l.ID, lang)
+		if err != nil {
+			a.serverError(w, r, err)
+			return
+		}
+		section.dskpForm = p.DSKPs.dskpForm // an upload's form as posted and why it was refused
+		p.DSKPs = section
 	}
 	a.render(w, r, status, name, p)
 }
