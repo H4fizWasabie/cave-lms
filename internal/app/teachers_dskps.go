@@ -1,10 +1,12 @@
 package app
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"time"
 
 	"github.com/H4fizWasabie/cave-lms/internal/text"
@@ -39,7 +41,7 @@ func needsPro(lang string, acc teacherAccess) string {
 	return text.T(lang, "teachers.dskps.pro-starts", text.Date(lang, acc.ProStarts.In(malaysia)))
 }
 
-// teacherUploadPage is the Teachers Portal's page to upload a DSKP, with the Teacher's own uploads and their state.
+// teacherUploadPage is the Teachers Portal's page to upload a DSKP. The Teacher's uploads are listed in their Folder.
 type teacherUploadPage struct {
 	pageBase
 	Section                 string
@@ -48,8 +50,8 @@ type teacherUploadPage struct {
 	CanUpload               bool
 	NeedsPro                string // what a Teacher who cannot upload is told, in the page's language
 	Years                   []string
-	Subject, Year, Language string // the upload form as posted
-	Own                     []dskp
+	Subject, Year, Language string    // the upload form as posted
+	Reading                 bool      // one of the Teacher's uploads is still being read
 	Left, Max               int       // uploads left this month, of Max
 	LimitHit                bool      // this upload was refused for the limit
 	Resets                  time.Time // when the month ends
@@ -74,10 +76,12 @@ func (a *App) renderTeacherUpload(w http.ResponseWriter, r *http.Request, status
 		return
 	}
 	p.NeedsPro = needsPro(lang, acc)
-	if p.Own, err = a.ownDSKPs(r.Context(), l.ID); err != nil {
+	own, err := a.ownDSKPs(r.Context(), l.ID)
+	if err != nil {
 		a.serverError(w, r, err)
 		return
 	}
+	p.Reading = slices.ContainsFunc(own, dskp.Reading)
 	if p.Left, p.Resets, err = teacherDSKPUploadsLeft(r.Context(), a.db, l.ID); err != nil {
 		a.serverError(w, r, fmt.Errorf("count DSKP uploads: %w", err))
 		return
@@ -184,9 +188,11 @@ func (a *App) saveOwnDSKP(ctx context.Context, owner int64, u dskpUpload) (id in
 	return id, tx.Commit()
 }
 
-// deleteOwnDSKP deletes a DSKP the Teacher uploaded, in whatever state it is. It gives no upload back: the month's count
-// is of uploads started. A read still running for it finds it gone and changes nothing.
-func (a *App) deleteOwnDSKP(w http.ResponseWriter, r *http.Request, acc teacherAccess) {
+// deleteOwnDSKP deletes a DSKP the Teacher uploaded, in whatever state it is, and returns to the local address in "next"
+// (My folder, where its Delete button is), else to the upload page. It gives no upload back: the month's count is of
+// uploads started. A read still running for it finds it gone and changes nothing. It needs no running trial or Pro, so a
+// Teacher whose access ended can still tidy up from their Folder.
+func (a *App) deleteOwnDSKP(w http.ResponseWriter, r *http.Request) {
 	id, ok := dskpID(r)
 	l, err := a.currentLearner(r)
 	if err != nil {
@@ -206,7 +212,7 @@ func (a *App) deleteOwnDSKP(w http.ResponseWriter, r *http.Request, acc teacherA
 		a.notFound(w, r)
 		return
 	}
-	http.Redirect(w, r, portalPath+"/upload", http.StatusSeeOther)
+	http.Redirect(w, r, cmp.Or(localPath(r.PostFormValue("next")), portalPath+"/upload"), http.StatusSeeOther)
 }
 
 // teacherUploadRow is a subject and year Teachers uploaded a DSKP of for themselves, and how many Teachers did.

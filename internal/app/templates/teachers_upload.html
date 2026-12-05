@@ -41,15 +41,9 @@
       </form>
       {{- end}}
       {{- end}}
-      {{- if .Own}}
-      <h2>{{t .Lang "teachers.dskps.own"}}</h2>
-      <ul class="dskp-list">
-        {{- range .Own}}
-        <li>{{.Subject}} · {{t $.Lang (print "teachers.year." .Year)}} · {{t $.Lang (print "dskps.language." .Language)}} · {{if .Draft}}{{t $.Lang "teachers.dskps.unchecked"}}{{else if .Failed}}{{t $.Lang "dskps.failed" (t $.Lang (print "dskps.failure." .Failure))}}{{else}}{{t $.Lang (print "dskps.state." .State)}}{{end}}
-          {{- if .Draft}} <a href="/teachers?dskp={{.ID}}">{{t $.Lang "teachers.rph.make-from"}}</a>{{end}}
-          <form method="post" action="/teachers/dskps/{{.ID}}/delete"><button class="btn btn-quiet btn-sm">{{t $.Lang "teachers.dskps.delete"}}</button></form></li>
-        {{- end}}
-      </ul>
+      {{- if .Reading}}
+      <p role="status">{{t .Lang "teachers.dskps.reading"}}</p>
       {{- end}}
+      <p>{{t .Lang "teachers.dskps.in-folder"}} <a href="/my-folder/{{.Learner.Username}}">{{t .Lang "nav.my-folder"}}</a>.</p>
     </div>
 {{end}}

@@ -228,13 +228,13 @@ func TestATeacherMakesRPHPromptsFromTheirOwnUploadedDSKPAndNoOnesElse(t *testing
 	own := ada.ownDSKPID()
 	res, body = ada.post("/teachers/dskps/"+own+"/rph", url.Values{"sp": {"1"}}) // still being read: no standards to tick
 	expectStatus(t, res, body, http.StatusNotFound, "")
-	_, body = ada.get("/teachers/upload")
+	_, body = ada.get("/my-folder/ada-example-com")
 	expectAll(t, body, "Sejarah")
 	expectNone(t, body, "/teachers?dskp="+own)
 	release()
 	admin.application.WaitForDSKPReads()
 
-	_, body = ada.get("/teachers/upload")
+	_, body = ada.get("/my-folder/ada-example-com")
 	expectAll(t, body, `href="/teachers?dskp=`+own+`"`)
 	res, form := ada.get("/teachers?dskp=" + own)
 	expectStatus(t, res, form, http.StatusOK, "Sejarah")
