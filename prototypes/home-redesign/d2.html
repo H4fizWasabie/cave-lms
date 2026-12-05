@@ -1,0 +1,356 @@
+<!doctype html>
+<!-- PROTOTYPE, throwaway. Variant D2: D revised after the client discussion sheet: Lab and CaveHost lead, AI dashboard development, demo, video, CaveText, pricing, after a reference Abah liked: headline + three points left, product screens collage right, dark numbered band. Black and gold, brand fonts. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CAVELMS, variant D2: Dashboard first</title>
+<style>
+@font-face{font-family:"Public Sans";src:url(../../internal/app/static/fonts/public-sans-latin-400.woff2) format("woff2");font-weight:400}
+@font-face{font-family:"Public Sans";src:url(../../internal/app/static/fonts/public-sans-latin-600.woff2) format("woff2");font-weight:600}
+@font-face{font-family:"Public Sans";src:url(../../internal/app/static/fonts/public-sans-latin-700.woff2) format("woff2");font-weight:700}
+@font-face{font-family:"Source Serif 4";src:url(../../internal/app/static/fonts/source-serif-4-latin-600.woff2) format("woff2");font-weight:600}
+:root{
+  --white:#ffffff; --page:#fbfbf9; --ink:#1f2124; --ink-2:#2b2d31; --gold:#d2a649; --gold-text:#86610f; --gold-wash:#f8efd9; --gold-line:#ecd9a8;
+  --line:#e6e6e2; --muted:#5d6066; --ok:#1d6a43;
+  --sans:"Public Sans",system-ui,sans-serif; --serif:"Source Serif 4",Georgia,serif; --gutter:clamp(1.25rem,4.5vw,4rem);
+}
+*{box-sizing:border-box;margin:0}
+body{font:400 1rem/1.6 var(--sans);color:var(--ink);background:var(--page);-webkit-font-smoothing:antialiased}
+a{color:inherit}
+img{display:block;max-width:100%}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.wrap{max-width:1320px;margin:0 auto;padding-inline:var(--gutter)}
+
+/* header: two links and one button, like the reference */
+header .wrap{display:flex;align-items:center;gap:2rem;height:96px;border-bottom:1px solid var(--line)}
+header .logo img{height:40px;width:auto}
+header nav{display:flex;gap:2.25rem;margin-inline:auto;font-size:1rem;color:var(--ink-2)}
+header nav a{text-decoration:none}
+header nav a:hover{color:var(--gold-text)}
+.btn{display:inline-flex;align-items:center;gap:.6rem;white-space:nowrap;font:600 1rem/1 var(--sans);padding:1rem 1.5rem;border-radius:6px;text-decoration:none;background:var(--ink);color:var(--white)}
+.btn:hover{background:#000}
+.btn svg{width:18px;height:18px}
+.login{font-weight:600;text-decoration:none;white-space:nowrap}
+
+/* hero */
+.hero{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:clamp(2rem,4vw,4rem);align-items:center;padding-block:clamp(3rem,6vw,5rem) clamp(4rem,7vw,6rem)}
+h1{font:700 clamp(2.75rem,1.4rem + 4.2vw,5rem)/1.02 var(--sans);letter-spacing:-.035em}
+.sub{font:600 clamp(1.375rem,1rem + 1.1vw,2rem)/1.2 var(--sans);color:var(--gold-text);margin-top:.75rem;letter-spacing:-.01em}
+.bar{width:64px;height:4px;background:var(--gold);margin:1.75rem 0 2rem;border-radius:2px}
+.points{list-style:none;padding:0;display:grid;gap:1.4rem;max-width:34rem}
+.points li{display:grid;grid-template-columns:32px 1fr;gap:1rem;font-size:1.1875rem;line-height:1.5;color:var(--ink-2)}
+.points svg{width:30px;height:30px;stroke:var(--ink);fill:none;stroke-width:1.75}
+.points svg .g{stroke:var(--gold)}
+.hero .cta{display:flex;gap:1.5rem;align-items:center;margin-top:2.5rem;flex-wrap:wrap}
+
+/* collage: CSS-drawn screens of CAVELMS itself */
+.collage{position:relative;padding:2rem 0 9rem 2rem}
+.collage::before{content:"";position:absolute;inset:0 0 2.5rem 0;background:linear-gradient(135deg,var(--gold-wash),#fff 70%);clip-path:polygon(18% 0,100% 0,100% 100%,0 100%,0 22%);border-radius:8px}
+.app{position:relative;display:grid;grid-template-columns:128px 1fr;background:var(--white);border-radius:10px;box-shadow:0 30px 60px -30px rgba(31,33,36,.35);overflow:hidden;font-size:.75rem}
+.side{background:var(--ink);color:#d9d9d4;padding:1.1rem .9rem;display:grid;align-content:start;gap:1rem}
+.side img{width:100px;margin-bottom:.6rem}
+.side span{display:flex;gap:.5rem;align-items:center}
+.side span::before{content:"";width:10px;height:10px;border:1.5px solid #8b8d92;border-radius:3px}
+.side span.on{color:var(--gold)}
+.side span.on::before{border-color:var(--gold);background:var(--gold)}
+.main{padding:1rem 1.1rem 1.25rem;background:#f6f6f3}
+.main .h4{font-weight:700;font-size:.875rem;display:flex;justify-content:space-between;align-items:center;margin-bottom:.8rem}
+.main .h4 small{font-weight:700;font-weight:400;background:#fff;border:1px solid var(--line);padding:.2rem .5rem;border-radius:4px;font-size:.6875rem}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:.5rem}
+.stat{background:#fff;border-radius:6px;padding:.6rem .7rem;display:flex;gap:.5rem;align-items:center}
+.stat i{width:18px;height:18px;border:2px solid var(--gold);border-radius:5px;flex:none}
+.stat b{display:block;font-size:.9375rem}
+.stat em{font-style:normal;color:var(--muted);font-size:.6875rem}
+.duo{display:grid;grid-template-columns:1.5fr 1fr;gap:.5rem;margin-top:.5rem}
+.panel{background:#fff;border-radius:6px;padding:.8rem .9rem}
+.panel .h5{font-weight:700;font-size:.75rem;margin-bottom:.7rem}
+.prog{margin-bottom:.7rem;font-size:.6875rem}
+.prog div{height:6px;background:#eeeeea;border-radius:3px;margin-top:.3rem;position:relative}
+.prog div::after{content:"";position:absolute;inset:0 auto 0 0;width:var(--w);background:linear-gradient(90deg,var(--ink),var(--gold));border-radius:3px}
+.donut{width:96px;height:96px;border-radius:50%;margin:.25rem auto 0;background:conic-gradient(var(--gold) 0 78%,#efe7d2 0);display:grid;place-items:center}
+.donut b{width:70px;height:70px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:1.25rem}
+
+.list{position:absolute;left:0;bottom:0;width:58%;background:#fff;border-radius:10px;box-shadow:0 24px 48px -24px rgba(31,33,36,.4);padding:1rem 1.1rem;font-size:.6875rem}
+.list .h5{font-weight:700;font-size:.8125rem;margin-bottom:.6rem}
+.row{display:grid;grid-template-columns:12px 1.2fr 1fr 1fr 70px;gap:.6rem;align-items:center;padding:.4rem 0}
+.row.head{color:var(--muted);border-bottom:1px solid var(--line)}
+.dot{width:10px;height:10px;border-radius:50%;background:#e6e6e2}
+.ln{height:5px;background:#eeeeea;border-radius:3px}
+.ln.g{background:linear-gradient(90deg,var(--gold) var(--w),#eeeeea 0)}
+.pill{font-size:.625rem;padding:.15rem .4rem;border-radius:99px;text-align:center}
+.pill.ok{background:#e3f0e8;color:var(--ok)}
+.pill.go{background:var(--gold-wash);color:var(--gold-text)}
+
+.cert{position:absolute;right:-1rem;bottom:1.5rem;width:36%;aspect-ratio:1.25;background:#fff;border-radius:8px;box-shadow:0 24px 48px -24px rgba(31,33,36,.45);padding:1rem;text-align:center;overflow:hidden}
+.cert::before,.cert::after{content:"";position:absolute;width:0;height:0;border-style:solid}
+.cert::before{left:0;bottom:0;border-width:28px 0 0 28px;border-color:transparent transparent transparent var(--ink)}
+.cert::after{right:0;bottom:0;border-width:0 0 70px 70px;border-color:transparent transparent var(--gold) transparent}
+.cert img.l{width:62%;margin:0 auto .4rem}
+.cert b{font:600 .9375rem var(--serif);display:block;margin-bottom:.5rem}
+.cert hr{border:0;height:3px;background:#efefeb;margin:.3rem auto;width:70%}
+.cert img.seal{position:absolute;right:12px;bottom:10px;width:34px;z-index:1}
+.cert i{position:absolute;left:18%;bottom:20%;font:italic 600 1.25rem var(--serif);color:#9a9ca1}
+
+/* dark band, numbered because it is a sequence */
+.band{background:var(--ink);color:var(--white);padding-block:clamp(3.5rem,6vw,5rem)}
+.band .wrap{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(1.5rem,3vw,3rem)}
+.step{display:grid;grid-template-columns:1fr 150px;gap:1rem;align-items:start}
+.num{display:flex;align-items:center;gap:1rem;font:700 2.75rem/1 var(--sans)}
+.num::after{content:"";width:56px;height:3px;background:var(--gold)}
+.step .sh{font:700 1.75rem/1.1 var(--sans);text-transform:uppercase;letter-spacing:.01em;margin:.9rem 0 .6rem}
+.step p{color:#c9c9c1;font-size:.9375rem}
+.win{background:#fff;border-radius:8px;overflow:hidden;color:var(--ink);font-size:.625rem;box-shadow:0 20px 40px -20px #000}
+.win .top{background:var(--gold);height:20px;display:flex;gap:4px;align-items:center;padding-left:8px}
+.win .top i{width:5px;height:5px;border-radius:50%;background:var(--ink)}
+.win .body{padding:.7rem;display:grid;gap:.45rem}
+.win .ln{height:5px}
+.win b{font-size:.6875rem}
+.win svg{width:100%;height:56px}
+
+/* three ways in, kept simple */
+.ways{padding-block:clamp(4rem,7vw,6rem)}
+.ways h2{font:700 clamp(1.875rem,1.3rem + 1.8vw,2.75rem)/1.1 var(--sans);letter-spacing:-.025em}
+.ways>p{color:var(--muted);margin-top:.6rem;font-size:1.125rem}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:1.25rem;margin-top:2.5rem}
+.card{background:#fff;border:1px solid var(--line);border-top:4px solid var(--gold);border-radius:8px;padding:1.75rem;text-decoration:none;display:grid;gap:.6rem;align-content:start}
+.card:hover{border-color:var(--ink);border-top-color:var(--gold)}
+.card h3{font-size:1.375rem}
+.card p{color:var(--muted)}
+.card span{font-weight:600;color:var(--gold-text);margin-top:.5rem}
+.trust{display:flex;flex-wrap:wrap;gap:1.5rem 3rem;align-items:center;justify-content:center;padding-block:2.5rem;border-top:1px solid var(--line)}
+.trust img{height:40px;width:auto}
+footer{background:var(--ink);color:#c9c9c1;font-size:.875rem;padding:2rem 0 5rem}
+footer .wrap{display:flex;gap:1.5rem;flex-wrap:wrap}
+footer span{margin-right:auto}
+
+@media (max-width:1000px){
+  header nav{display:none}
+  header .login{margin-left:auto}
+  .hero{grid-template-columns:minmax(0,1fr)}
+  .band .wrap,.cards{grid-template-columns:1fr}
+  .step{grid-template-columns:1fr 130px}
+}
+@media (max-width:560px){
+  header .login{display:none}
+  header .btn{margin-left:auto;padding:.8rem 1rem;font-size:.9375rem}
+  header .logo img{height:32px}
+  .collage{padding:1rem 0 4rem}
+  .app{grid-template-columns:1fr}.side{display:none}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .duo{grid-template-columns:1fr}.duo .panel+.panel{display:none}
+  .list{display:none}
+  .cert{width:52%;right:0;bottom:0}
+}
+
+.proto{position:fixed;max-width:calc(100vw - 1rem);overflow-x:auto;bottom:1rem;left:50%;transform:translateX(-50%);display:flex;gap:.25rem;background:#000;color:#fff;padding:.35rem;border-radius:999px;font:600 .8125rem var(--sans);z-index:99;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.proto a{white-space:nowrap;color:#fff;text-decoration:none;padding:.45rem .9rem;border-radius:999px}
+.proto a[aria-current]{background:var(--gold);color:#000}
+@media (max-width:560px){.proto a{padding:.45rem .6rem}}
+
+/* D2 additions */
+.hero .cta .ghost{display:inline-flex;align-items:center;gap:.5rem;white-space:nowrap;font-weight:600;padding:1rem 1.4rem;border:1.5px solid var(--ink);border-radius:6px;text-decoration:none}
+.hero .cta .ghost:hover{background:var(--gold-wash)}
+.hero .cta .ghost i{width:8px;height:8px;border-radius:50%;background:#2fa36b;box-shadow:0 0 0 4px #d8f0e3}
+.trustline{font-size:.9375rem;color:var(--muted);margin-top:1.25rem}
+.video{padding-block:clamp(4rem,7vw,6rem) 0;display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(2rem,5vw,4rem);align-items:center}
+.video h2,.price h2{font:700 clamp(1.875rem,1.3rem + 1.8vw,2.75rem)/1.1 var(--sans);letter-spacing:-.025em}
+.video p{color:var(--muted);margin-top:1rem;font-size:1.125rem;max-width:38ch}
+.player{all:unset;box-sizing:border-box;cursor:pointer;position:relative;display:block;width:100%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:var(--ink)}
+.player img{width:100%;height:100%;object-fit:cover;opacity:.7}
+.player span{position:absolute;inset:0;margin:auto;width:84px;height:84px;border-radius:50%;background:var(--gold);display:grid;place-items:center;box-shadow:0 10px 30px -8px rgba(0,0,0,.6)}
+.player span::after{content:"";border-left:24px solid var(--ink);border-top:15px solid transparent;border-bottom:15px solid transparent;margin-left:6px}
+.player small{position:absolute;left:1rem;bottom:1rem;color:#fff;font-weight:600;background:rgba(0,0,0,.55);padding:.3rem .6rem;border-radius:4px}
+.player:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.card .ico{width:40px;height:40px;border-radius:8px;background:var(--gold-wash);display:grid;place-items:center}
+.card .ico svg{width:22px;height:22px;stroke:var(--ink);fill:none;stroke-width:1.8}
+.teach{margin-top:1.25rem;display:flex;gap:1rem 2rem;align-items:center;flex-wrap:wrap;border:1px dashed var(--gold-line);background:var(--gold-wash);border-radius:8px;padding:1rem 1.5rem}
+.teach b{font-size:1.0625rem}
+.teach span{color:var(--ink-2);margin-right:auto}
+.teach a{font-weight:600;color:var(--gold-text)}
+.price{padding-block:0 clamp(4rem,7vw,6rem)}
+.price>p{color:var(--muted);margin-top:.6rem;font-size:1.125rem}
+.plans{display:grid;grid-template-columns:repeat(3,1fr);gap:1.25rem;margin-top:2.5rem}
+.plan{border:1px solid var(--line);border-radius:10px;padding:1.75rem;background:#fff;display:grid;gap:.5rem;align-content:start}
+.plan.best{background:var(--ink);color:#fff;border-color:var(--ink);position:relative}
+.plan.best::before{content:"Best value";position:absolute;top:-12px;left:1.75rem;background:var(--gold);color:var(--ink);font-size:.8125rem;font-weight:700;padding:.2rem .6rem;border-radius:99px}
+.plan h3{font-size:1.25rem}
+.plan .amt{font:700 2.5rem/1 var(--sans);letter-spacing:-.03em;margin:.4rem 0}
+.plan .amt small{font-size:1rem;font-weight:400;color:var(--muted)}
+.plan.best .amt small,.plan.best li{color:#d9d9d4}
+.plan ul{list-style:none;padding:0;display:grid;gap:.35rem;font-size:.9375rem;color:var(--ink-2)}
+.plan li::before{content:"";display:inline-block;width:.45rem;height:.45rem;border-radius:50%;background:var(--gold);margin-right:.55rem;vertical-align:.1em}
+.seeall{display:inline-block;margin-top:1.5rem;font-weight:600;color:var(--gold-text)}
+.final{background:var(--ink);color:#fff;text-align:center;padding-block:clamp(4rem,7vw,5.5rem)}
+.final h2{font:700 clamp(2rem,1.4rem + 2vw,3rem)/1.1 var(--sans);letter-spacing:-.025em;max-width:20ch;margin:0 auto}
+.final p{color:#c9c9c1;margin:1rem auto 2rem;max-width:44ch;font-size:1.125rem}
+.final .row{display:flex;gap:1rem;justify-content:center;flex-wrap:wrap}
+.final .btn{background:var(--gold);color:var(--ink)}
+.final .btn:hover{background:#fff}
+.final .ghost{color:#fff;border:1.5px solid #5d6066;border-radius:6px;padding:1rem 1.4rem;text-decoration:none;font-weight:600}
+footer{border-top:1px solid #3a3c40}
+footer .cols{display:grid;grid-template-columns:1.4fr repeat(3,1fr);gap:2rem;padding-bottom:2rem}
+footer .cols img{width:170px;margin-bottom:.8rem}
+footer h4{color:#fff;font-size:.9375rem;margin-bottom:.6rem}
+footer .cols a{display:block;text-decoration:none;padding:.15rem 0}
+footer .cols a:hover{color:var(--gold)}
+footer .base{border-top:1px solid #3a3c40;padding-top:1.25rem}
+header nav{gap:1.75rem}
+@media (max-width:1000px){.video,.plans{grid-template-columns:1fr}footer .cols{grid-template-columns:1fr 1fr}}
+@media (max-width:1100px){header nav{gap:1.1rem;font-size:.9375rem}}
+
+.doors{margin-top:2.5rem;border-top:1px solid var(--ink)}
+.door{display:grid;grid-template-columns:15rem 1fr auto;gap:2rem;align-items:center;padding:1.75rem 0;border-bottom:1px solid var(--line);text-decoration:none}
+.door:hover{background:linear-gradient(90deg,var(--gold-wash),transparent 70%)}
+.door h3{font:600 1.625rem/1.15 var(--serif)}
+.door p{color:var(--muted);font-size:1.0625rem}
+.door .who{display:block;font-size:.9375rem;color:var(--gold-text);font-weight:600;margin-bottom:.25rem}
+.dbtn{white-space:nowrap;font-weight:600;padding:.85rem 1.3rem;border:1.5px solid var(--ink);border-radius:6px}
+.door:hover .dbtn{background:var(--ink);color:#fff}
+@media (max-width:900px){.door{grid-template-columns:1fr;gap:.75rem}.dbtn{justify-self:start}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <a class="logo" href="#"><img src="../../internal/app/static/cavelms-logo.webp" alt="CAVELMS"></a>
+    <nav aria-label="Main"><a href="#">Lab</a><a href="#">CaveHost</a><a href="#">CaveText</a><a href="#">Courses</a><a href="#">Teachers Portal</a><a href="#">Pricing</a></nav>
+    <a class="login" href="#">Log in</a>
+    <a class="btn" href="#">Try it free <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+  </div>
+</header>
+
+<main>
+  <section class="wrap hero">
+    <div>
+      <h1>Build AI dashboards and put them online</h1>
+      <p class="sub">with ChatGPT and Gemini, no programming needed</p>
+      <div class="bar"></div>
+      <ul class="points">
+        <li><svg viewBox="0 0 30 30"><path d="M4 26V12M11 26V6M18 26v-9"/><path class="g" d="M25 26V9"/></svg>Turn an Excel or CSV file into a dashboard in the Lab, and give it its own web link.</li>
+        <li><svg viewBox="0 0 30 30"><rect x="4" y="5" width="22" height="20" rx="2"/><path d="M4 11h22M11 11v14"/><path class="g" d="M17 17l3 3 4-6"/></svg>Share a Google Sheet and CaveHost turns it into a live page that updates when the sheet does.</li>
+        <li><svg viewBox="0 0 30 30"><path d="M5 7h20v13H13l-6 5v-5H5z"/><path class="g" d="M10 12h10M10 16h6"/></svg>Ready-made prompts for ChatGPT and Gemini in CaveText, free to start.</li>
+      </ul>
+      <div class="cta"><a class="btn" href="#">Try it free</a><a class="ghost" href="#"><i></i>See a live demo</a></div>
+      <p class="trustline">HRD Corp registered training provider. Courses lead to a PCC certificate.</p>
+    </div>
+
+    <div class="collage" aria-hidden="true">
+      <div class="app">
+        <div class="side">
+          <img src="../../internal/app/static/cavelms-logo-light.webp" alt="">
+          <span class="on">My dashboards</span><span>Datasets</span><span>CaveHost</span><span>CaveText</span>
+        </div>
+        <div class="main">
+          <p class="h4">Procurement dashboard <small>Live</small></p>
+          <div class="stats">
+            <div class="stat"><i></i><div><b>RM420k</b><em>Spend</em></div></div>
+            <div class="stat"><i></i><div><b>348</b><em>Orders</em></div></div>
+            <div class="stat"><i></i><div><b>27</b><em>Vendors</em></div></div>
+            <div class="stat"><i></i><div><b>92%</b><em>On time</em></div></div>
+          </div>
+          <div class="duo">
+            <div class="panel">
+              <p class="h5">Spend by department</p>
+              <div class="prog">Facilities<div style="--w:92%"></div></div>
+              <div class="prog">IT<div style="--w:64%"></div></div>
+              <div class="prog">Training<div style="--w:38%"></div></div>
+              <div class="prog">Admin<div style="--w:20%"></div></div>
+              <div class="prog" style="margin:0">&nbsp;</div>
+            </div>
+            <div class="panel" style="text-align:center"><p class="h5">Budget used</p><div class="donut"><b>78%</b></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="list">
+        <p class="h5">Google Sheet, synced</p>
+        <div class="row head"><span></span><span>Item</span><span>Dept</span><span>Amount</span><span>Status</span></div>
+        <div class="row"><span class="dot"></span><span class="ln"></span><span class="ln"></span><span class="ln g" style="--w:88%"></span><span class="pill ok">Paid</span></div>
+        <div class="row"><span class="dot"></span><span class="ln"></span><span class="ln"></span><span class="ln g" style="--w:52%"></span><span class="pill go">Pending</span></div>
+        <div class="row"><span class="dot"></span><span class="ln"></span><span class="ln"></span><span class="ln g" style="--w:76%"></span><span class="pill ok">Paid</span></div>
+        <div class="row"><span class="dot"></span><span class="ln"></span><span class="ln"></span><span class="ln g" style="--w:95%"></span><span class="pill ok">Paid</span></div>
+      </div>
+      <div class="cert" style="text-align:left">
+        <p class="h5" style="font-weight:700;font-size:.8125rem">Published</p>
+        <p style="font-size:.6875rem;color:#5d6066;margin:.2rem 0 .6rem;overflow-wrap:anywhere">pages.cavelms.com/procurement</p>
+        <span class="pill ok" style="display:inline-block">Live, updated 2 min ago</span>
+        
+      </div>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap">
+      <div class="step">
+        <div><div class="num">01</div><h2 class="sh">Build</h2><p>Bring your Excel or CSV. Ask ChatGPT or Gemini for the dashboard.</p></div>
+        <div class="win"><div class="top"><i></i><i></i><i></i></div><div class="body"><b>data.xlsx</b><span class="ln"></span><span class="ln" style="width:70%"></span><span class="ln g" style="--w:60%"></span><span class="ln" style="width:85%"></span></div></div>
+      </div>
+      <div class="step">
+        <div><div class="num">02</div><h2 class="sh">Deploy</h2><p>Upload it to the Lab and it is online with its own link.</p></div>
+        <div class="win"><div class="top"><i></i><i></i><i></i></div><div class="body"><b>Dashboard</b><svg viewBox="0 0 120 56"><rect x="8" y="34" width="14" height="18" fill="#ecd9a8"/><rect x="30" y="24" width="14" height="28" fill="#ecd9a8"/><rect x="52" y="30" width="14" height="22" fill="#ecd9a8"/><rect x="74" y="14" width="14" height="38" fill="#d2a649"/><path d="M6 40 30 28l24 6 22-18 34-12" fill="none" stroke="#1f2124" stroke-width="2.5"/></svg></div></div>
+      </div>
+      <div class="step">
+        <div><div class="num">03</div><h2 class="sh">Share</h2><p>Send the link to your boss or team. Edit the sheet and it stays up to date.</p></div>
+        <div class="win"><div class="top"><i></i><i></i><i></i></div><div class="body"><b>Shared link</b><span class="ln" style="width:85%"></span><span class="pill ok" style="justify-self:start">Live</span><span class="ln" style="width:60%"></span></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap video">
+    <div>
+      <h2>Watch a dashboard being built</h2>
+      <p>From a spreadsheet to a live dashboard in a few minutes, step by step with Coach Adam.</p>
+    </div>
+    <button class="player" type="button" aria-label="Play the demo video"><img src="../../internal/app/static/home-dashboard.webp" alt=""><span></span><small>Demo video, YouTube</small></button>
+  </section>
+
+  <section class="wrap ways">
+    <h2>Ways in. Pick the one that fits you.</h2>
+    <p>One free account opens them all.</p>
+    <div class="doors">
+      <a class="door" href="#"><h3>The Lab</h3><p><span class="who">For anyone who wants to build</span>Turn Excel data into a dashboard and put it online with its own link.</p><span class="dbtn">Open the Lab</span></a>
+      <a class="door" href="#"><h3>CaveHost</h3><p><span class="who">For a live page with no code</span>Share a Google Sheet and we build a page from it that updates with the sheet.</p><span class="dbtn">See CaveHost</span></a>
+      <a class="door" href="#"><h3>CaveText</h3><p><span class="who">For everyone, free to start</span>Save and reuse your best ChatGPT and Gemini prompts. Master prompts with Pro.</p><span class="dbtn">Open CaveText</span></a>
+      <a class="door" href="#"><h3>Teachers Portal</h3><p><span class="who">For teachers, 14 days free</span>RPH prompts from any DSKP and One Page Report prompts, in BM or English.</p><span class="dbtn">Start the trial</span></a>
+    </div>
+  </section>
+
+  <section class="wrap price">
+    <h2>Simple yearly prices</h2>
+    <p>Start free. Upgrade when you want to put your work online.</p>
+    <div class="plans">
+      <div class="plan"><h3>CaveText Pro</h3><div class="amt">RM99 <small>a year</small></div><ul><li>2,000 saved prompts</li><li>Master prompts</li></ul></div>
+      <div class="plan"><h3>Lab Plan</h3><div class="amt">RM234 <small>a year</small></div><ul><li>Dashboards online</li><li>Dataset storage</li></ul></div>
+      <div class="plan best"><h3>Pro Plan</h3><div class="amt">RM333 <small>a year</small></div><ul><li>Lab Plan and CaveText Pro</li><li>CaveHost included</li></ul></div>
+    </div>
+    <a class="seeall" href="#">See full pricing</a>
+  </section>
+
+  <section class="final">
+    <div class="wrap">
+      <h2>Your first AI dashboard, online today</h2>
+      <p>Make a free account in a minute. No card needed.</p>
+      <div class="row"><a class="btn" href="#">Try it free</a><a class="ghost" href="#">See a live demo</a></div>
+    </div>
+  </section>
+
+  <div class="wrap trust">
+    <img src="../../internal/app/static/hrd-corp-logo.webp" alt="HRD Corp">
+    <img src="../../internal/app/static/eperolehan-logo.webp" alt="ePerolehan, MOF registered">
+    <img src="../../internal/app/static/jpk-logo.webp" alt="JPK">
+    <img src="../../internal/app/static/cave-consult-logo.webp" alt="The Cave Consult">
+  </div>
+</main>
+<footer>
+  <div class="wrap cols">
+    <div><img src="../../internal/app/static/cavelms-logo-light.webp" alt="CAVELMS"><p>A platform by The Cave Consult.</p></div>
+    <div><h4>Learn</h4><a href="#">All courses</a><a href="#">Lab</a><a href="#">CaveHost</a><a href="#">CaveText</a><a href="#">Gallery</a></div>
+    <div><h4>About</h4><a href="#">About CAVELMS</a><a href="#">Coach Adam</a><a href="#">Past programmes</a><a href="#">Community</a></div>
+    <div><h4>Certificates</h4><a href="#">Check a certificate</a><a href="#">Log in</a><a href="#">Register</a></div>
+  </div>
+  <div class="wrap base"><span>&copy; 2026 The Cave Consult</span></div>
+</footer>
+
+<nav class="proto" aria-label="Prototype variants"><a href="a.html">A</a><a href="b.html">B</a><a href="c.html">C</a><a href="d.html">D</a><a href="d2.html" aria-current="page">D2 · Dashboard first</a></nav>
+</body>
+</html>
