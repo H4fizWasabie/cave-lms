@@ -113,12 +113,12 @@ func TestOnlyTheAdminEditsTheStandardsAndATeacherSeesTheEditOfAPublishedDSKPAtOn
 	expectStatus(t, res, body, http.StatusForbidden, "")
 	res, body = teacher.post(p+"/sks/"+sks[0], url.Values{"code": {"9.9"}, "text": {"Dirosakkan"}})
 	expectStatus(t, res, body, http.StatusForbidden, "")
-	_, body = teacher.get("/teachers/dskps/" + path.Base(p))
+	_, body = teacher.get("/teachers?dskp=" + path.Base(p))
 	expectNone(t, body, "Dirosakkan")
 
 	res, body = s.post(p+"/sks/"+sks[0], url.Values{"code": {"1.1"}, "text": {"Memahami kemahiran saintifik dengan betul"}})
 	expectRedirect(t, res, body, p+"/edit")
-	_, body = teacher.get("/teachers/dskps/" + path.Base(p))
+	_, body = teacher.get("/teachers?dskp=" + path.Base(p))
 	expectAll(t, body, "Memahami kemahiran saintifik dengan betul")
 }
 
@@ -130,12 +130,12 @@ func TestTheAdminUnpublishesADSKPAndTeachersStopSeeingIt(t *testing.T) {
 	id := path.Base(p)
 	_, body := s.get(p)
 	expectAll(t, body, "Published", `action="`+p+`/unpublish"`)
-	_, body = teacher.get("/teachers/dskps")
+	_, body = teacher.get("/teachers")
 	expectAll(t, body, "Sains")
 
 	res, body := teacher.post(p+"/unpublish", nil)
 	expectStatus(t, res, body, http.StatusForbidden, "")
-	_, body = teacher.get("/teachers/dskps")
+	_, body = teacher.get("/teachers")
 	expectAll(t, body, "Sains")
 
 	res, body = s.post(p+"/unpublish", nil)
@@ -143,17 +143,18 @@ func TestTheAdminUnpublishesADSKPAndTeachersStopSeeingIt(t *testing.T) {
 	_, body = s.get(p)
 	expectAll(t, body, "Draft", "This DSKP is a draft: Teachers cannot see it.", `action="`+p+`/publish"`, "SK 1.1")
 	expectNone(t, body, "/unpublish")
-	_, body = teacher.get("/teachers/dskps")
+	_, body = teacher.get("/teachers")
 	expectAll(t, body, "No DSKP is published yet.")
 	expectNone(t, body, "Sains")
-	res, body = teacher.get("/teachers/dskps/" + id)
-	expectStatus(t, res, body, http.StatusNotFound, "")
+	res, body = teacher.get("/teachers?dskp=" + id)
+	expectStatus(t, res, body, http.StatusOK, "No DSKP is published yet.")
+	expectNone(t, body, "SK 1.1")
 
 	res, body = s.post(p+"/unpublish", nil) // again changes nothing
 	expectRedirect(t, res, body, p)
 	res, body = s.post(p+"/publish", nil) // and it publishes again, standards and all
 	expectRedirect(t, res, body, p)
-	res, body = teacher.get("/teachers/dskps/" + id)
+	res, body = teacher.get("/teachers?dskp=" + id)
 	expectStatus(t, res, body, http.StatusOK, "SK 1.1")
 
 	// A DSKP being read has nothing to unpublish, and neither has one that is not there.

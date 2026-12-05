@@ -53,14 +53,15 @@ func TestTheAdminReplacesAPublishedDSKPWithANewEditionThatStaysADraftWhileTeache
 	expectNone(t, body, "Kandungan 1.1")
 
 	// Teachers see the published one, as it was, until the new edition is published.
-	_, body = teacher.get("/teachers/dskps")
-	expectAll(t, body, "Sains", `href="/teachers/dskps/`+path.Base(old)+`"`)
+	_, body = teacher.get("/teachers")
+	expectAll(t, body, "Sains", `<option value="`+path.Base(old)+`"`)
 	if n := strings.Count(body, "Sains"); n != 1 {
 		t.Errorf("the Teacher is offered Sains %d times, want once", n)
 	}
-	res, body = teacher.get("/teachers/dskps/" + path.Base(fresh))
-	expectStatus(t, res, body, http.StatusNotFound, "")
-	res, body = teacher.get("/teachers/dskps/" + path.Base(old))
+	_, body = teacher.get("/teachers?dskp=" + path.Base(fresh)) // a draft: the old edition opens instead
+	expectAll(t, body, `<option value="`+path.Base(old)+`" selected>`, "Memahami kemahiran saintifik")
+	expectNone(t, body, "Kandungan edisi baharu", `<option value="`+path.Base(fresh)+`"`)
+	res, body = teacher.get("/teachers?dskp=" + path.Base(old))
 	expectStatus(t, res, body, http.StatusOK, "Memahami kemahiran saintifik")
 	expectNone(t, body, "Kandungan edisi baharu")
 	_, body = s.get(old)
@@ -72,13 +73,13 @@ func TestTheAdminReplacesAPublishedDSKPWithANewEditionThatStaysADraftWhileTeache
 	_, body = s.get(fresh)
 	expectAll(t, body, "Published", "Kandungan edisi baharu")
 	expectNone(t, body, "This is a new edition of")
-	_, body = teacher.get("/teachers/dskps")
-	expectAll(t, body, `href="/teachers/dskps/`+path.Base(fresh)+`"`)
-	expectNone(t, body, `href="/teachers/dskps/`+path.Base(old)+`"`)
-	res, body = teacher.get("/teachers/dskps/" + path.Base(fresh))
+	_, body = teacher.get("/teachers")
+	expectAll(t, body, `<option value="`+path.Base(fresh)+`"`)
+	expectNone(t, body, `<option value="`+path.Base(old)+`"`)
+	res, body = teacher.get("/teachers?dskp=" + path.Base(fresh))
 	expectStatus(t, res, body, http.StatusOK, "Kandungan edisi baharu")
-	res, body = teacher.get("/teachers/dskps/" + path.Base(old))
-	expectStatus(t, res, body, http.StatusNotFound, "")
+	_, body = teacher.get("/teachers?dskp=" + path.Base(old)) // no longer published: the new edition opens instead
+	expectAll(t, body, `<option value="`+path.Base(fresh)+`" selected>`, "Kandungan edisi baharu")
 	res, body = s.get(old)
 	expectStatus(t, res, body, http.StatusNotFound, "")
 	_, body = s.get("/admin/dskps")

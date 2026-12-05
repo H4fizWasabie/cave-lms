@@ -1,7 +1,7 @@
 {{define "title"}}{{t .Lang "teachers.rph.prompt.title"}} · {{.DSKP.Subject}} · {{t .Lang "teachers.title"}}{{end}}
 {{define "content"}}
     <div class="wrap wrap-narrow page-pad">
-      <p class="crumbs"><a href="/teachers/dskps/{{.DSKP.ID}}">{{.DSKP.Subject}}</a></p>
+      <p class="crumbs"><a href="/teachers?dskp={{.DSKP.ID}}">{{.DSKP.Subject}}</a></p>
       <div class="page-head">
         <h1>{{t .Lang "teachers.rph.prompt.title"}}</h1>
         <p>{{.DSKP.Subject}} · {{t .Lang (print "teachers.year." .DSKP.Year)}}</p>
@@ -35,7 +35,7 @@
         <button class="btn btn-ghost">{{t .Lang "teachers.rph.save"}}</button>
       </form>
       <p><small>{{t .Lang "teachers.rph.count-note"}} {{t .Lang "teachers.rph.no-history"}}</small></p>
-      <p><a class="btn btn-ghost" href="/teachers/dskps/{{.DSKP.ID}}/rph">{{t .Lang "teachers.rph.another"}}</a></p>
+      <p><a class="btn btn-ghost" href="/teachers?dskp={{.DSKP.ID}}">{{t .Lang "teachers.rph.another"}}</a></p>
       <script src="{{static "forms.js"}}" defer></script>
     </div>
 {{end}}

@@ -40,6 +40,6 @@ func TestTheAdminAndTeachersAreToldDSKPReadingIsOffWhileItsModelIsUnset(t *testi
 	teacher.loginAsNewLearner("Ada", "ada@example.com", teachersPassword)
 	res, body = teacher.saveTeacherProfile("Sains", "Y4")
 	expectRedirect(t, res, body, "/teachers")
-	res, body = teacher.get("/teachers/dskps")
+	res, body = teacher.get("/teachers/upload")
 	expectStatus(t, res, body, http.StatusOK, "DSKP reading is off")
 }

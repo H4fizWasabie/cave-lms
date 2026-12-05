@@ -1,61 +1,115 @@
-{{define "title"}}{{t .Lang "teachers.nav.rph"}} · {{.DSKP.Subject}} · {{t .Lang "teachers.title"}}{{end}}
+{{define "title"}}{{t .Lang "teachers.nav.rph"}} · {{t .Lang "teachers.title"}}{{end}}
+{{define "dskp-option"}}{{$p := index . 0}}{{with index . 1}}<option value="{{.ID}}"{{if eq .ID $p.DSKP.ID}} selected{{end}}>{{.Subject}} · {{t $p.Lang (print "teachers.year." .Year)}} · {{t $p.Lang (print "dskps.language." .Language)}}{{if .Draft}} · {{t $p.Lang "teachers.dskps.unchecked"}}{{end}}</option>{{end}}{{end}}
 {{define "content"}}
     <div class="wrap wrap-narrow page-pad">
-      <p class="crumbs"><a href="/teachers/dskps/{{.DSKP.ID}}">{{.DSKP.Subject}}</a></p>
       <div class="page-head">
         <h1>{{t .Lang "teachers.nav.rph"}}</h1>
-        <p>{{.DSKP.Subject}} · {{t .Lang (print "teachers.year." .DSKP.Year)}} · {{t .Lang (print "dskps.language." .DSKP.Language)}}</p>
+        {{- if .Access.Trial}}
+        <p role="status">{{tn .Lang "teachers.trial.days" .Access.DaysLeft}}</p>
+        {{- else if .Access.Pro}}
+        <p role="status">{{t .Lang "teachers.pro.until" .ProUntil}}</p>
+        {{- else if .Access.Admin}}
+        <p role="status">{{t .Lang "teachers.admin"}}</p>
+        {{- end}}
         <p role="status">{{tn .Lang "teachers.rph.left" .Left}}</p>
       </div>
       {{- with .Error}}<p class="field-err" role="alert">{{.}}</p>{{end}}
-      <form class="form" method="post" action="/teachers/dskps/{{.DSKP.ID}}/rph">
-        <p>{{t .Lang "teachers.rph.pick"}}</p>
-        {{- range .SKs}}
-        <fieldset class="field dskp-sk">
-          <legend><strong>{{t $.Lang "dskps.sk"}} {{.Code}}</strong> {{.Text}}</legend>
-          {{- if or .Group .Topic}}<p class="muted">{{.Group}}{{if and .Group .Topic}} · {{end}}{{.Topic}}</p>{{end}}
-          {{- range .SPs}}
-          <label><input type="checkbox" name="sp" value="{{.ID}}"{{if .Checked}} checked{{end}}> <strong>{{t $.Lang "dskps.sp"}} {{.Code}}</strong> {{.Text}}</label>
-          {{- else}}
-          <p class="muted">{{t $.Lang "dskps.no-sp"}}</p>
-          {{- end}}
-        </fieldset>
-        {{- end}}
+      {{- if .DSKP.ID}}
+      <form class="rph-pick" method="get" action="/teachers">
         <div class="field">
-          <label for="rph-date">{{t .Lang "teachers.rph.date"}}</label>
-          <input id="rph-date" type="date" name="date" value="{{.Date}}" required>
-        </div>
-        <div class="field">
-          <label for="rph-time">{{t .Lang "teachers.rph.time"}}</label>
-          <input id="rph-time" type="text" name="time" value="{{.Time}}" maxlength="60" autocomplete="off" required>
-          <small>{{t .Lang "teachers.rph.time-hint"}}</small>
-        </div>
-        <div class="field">
-          <label for="rph-class">{{t .Lang "teachers.rph.class"}}</label>
-          <input id="rph-class" type="text" name="class" value="{{.Class}}" maxlength="60" autocomplete="off" required>
-        </div>
-        <div class="field">
-          <label for="rph-students">{{t .Lang "teachers.rph.students"}}</label>
-          <input id="rph-students" type="number" name="students" value="{{.Students}}" min="1" max="200" required>
-        </div>
-        <div class="field">
-          <label for="rph-notes">{{t .Lang "teachers.rph.notes"}}</label>
-          <textarea id="rph-notes" name="notes" rows="3" maxlength="1000">{{.Notes}}</textarea>
-          <small>{{t .Lang "teachers.rph.notes-hint"}}</small>
-        </div>
-        <div class="field">
-          <label for="rph-language">{{t .Lang "teachers.rph.language"}}</label>
-          <select id="rph-language" name="language">
-            <option value="ms"{{if eq .Language "ms"}} selected{{end}}>{{t .Lang "dskps.language.ms"}}</option>
-            <option value="en"{{if eq .Language "en"}} selected{{end}}>{{t .Lang "dskps.language.en"}}</option>
+          <label for="rph-dskp">{{t .Lang "teachers.rph.dskp"}}</label>
+          <select id="rph-dskp" name="dskp" data-autosubmit>
+            {{- with .Mine}}
+            <optgroup label="{{t $.Lang "teachers.rph.group-mine"}}">
+              {{- range .}}{{template "dskp-option" (args $ .)}}{{end}}
+            </optgroup>
+            {{- end}}
+            {{- with .Others}}
+            <optgroup label="{{t $.Lang "teachers.dskps.others"}}">
+              {{- range .}}{{template "dskp-option" (args $ .)}}{{end}}
+            </optgroup>
+            {{- end}}
+            {{- with .Own}}
+            <optgroup label="{{t $.Lang "teachers.dskps.own"}}">
+              {{- range .}}{{template "dskp-option" (args $ .)}}{{end}}
+            </optgroup>
+            {{- end}}
           </select>
         </div>
-        <div class="field">
-          <label><input type="checkbox" name="logo" value="1"{{if .UseLogo}} checked{{end}}> {{t .Lang "teachers.logo.use"}}</label>
-          <small>{{t .Lang "teachers.logo.hint"}}</small>
-        </div>
-        <button class="btn btn-solid">{{t .Lang "teachers.rph.make"}}</button>
-        <p><small>{{t .Lang "teachers.rph.count-note"}}</small></p>
+        <noscript><button class="btn btn-ghost">{{t .Lang "teachers.rph.open"}}</button></noscript>
+        <small><a href="/teachers/upload">{{t .Lang "teachers.rph.upload-link"}}</a></small>
       </form>
+      <form class="form" method="post" action="/teachers/dskps/{{.DSKP.ID}}/rph" data-sk-picked="{{t .Lang "teachers.rph.sk-picked"}}">
+        <div class="rph-step">
+          <h2>{{t .Lang "teachers.rph.pick-title"}}</h2>
+          <p class="muted">{{t .Lang "teachers.rph.pick"}}</p>
+          {{- range .SKs}}
+          <details class="rph-sk"{{if .Picked}} open{{end}}>
+            <summary><span><strong>{{t $.Lang "dskps.sk"}} {{.Code}}</strong> {{.Text}}</span><span class="rph-n">{{if .Picked}}{{t $.Lang "teachers.rph.sk-picked" .Picked}}{{end}}</span></summary>
+            {{- if or .Group .Topic}}<p class="muted">{{.Group}}{{if and .Group .Topic}} · {{end}}{{.Topic}}</p>{{end}}
+            <div class="rph-sps">
+              {{- range .SPs}}
+              <label><input type="checkbox" name="sp" value="{{.ID}}"{{if .Checked}} checked{{end}}> <strong>{{t $.Lang "dskps.sp"}} {{.Code}}</strong> {{.Text}}</label>
+              {{- else}}
+              <p class="muted">{{t $.Lang "dskps.no-sp"}}</p>
+              {{- end}}
+            </div>
+          </details>
+          {{- end}}
+        </div>
+        <div class="rph-step">
+          <h2>{{t .Lang "teachers.rph.details"}}</h2>
+          <div class="rph-grid">
+            <div class="field">
+              <label for="rph-date">{{t .Lang "teachers.rph.date"}}</label>
+              <input id="rph-date" type="date" name="date" value="{{.Date}}" required>
+            </div>
+            <div class="field">
+              <label for="rph-time">{{t .Lang "teachers.rph.time"}}</label>
+              <input id="rph-time" type="text" name="time" value="{{.Time}}" maxlength="60" autocomplete="off" required>
+              <small>{{t .Lang "teachers.rph.time-hint"}}</small>
+            </div>
+            <div class="field">
+              <label for="rph-class">{{t .Lang "teachers.rph.class"}}</label>
+              <input id="rph-class" type="text" name="class" value="{{.Class}}" maxlength="60" autocomplete="off" required>
+            </div>
+            <div class="field">
+              <label for="rph-students">{{t .Lang "teachers.rph.students"}}</label>
+              <input id="rph-students" type="number" name="students" value="{{.Students}}" min="1" max="200" required>
+            </div>
+          </div>
+          <details class="rph-more"{{if .Error}} open{{end}}>
+            <summary>{{t .Lang "teachers.rph.more"}}</summary>
+            <div class="rph-more-in">
+              <div class="field">
+                <label for="rph-notes">{{t .Lang "teachers.rph.notes"}}</label>
+                <textarea id="rph-notes" name="notes" rows="3" maxlength="1000">{{.Notes}}</textarea>
+                <small>{{t .Lang "teachers.rph.notes-hint"}}</small>
+              </div>
+              <div class="field">
+                <label for="rph-language">{{t .Lang "teachers.rph.language"}}</label>
+                <select id="rph-language" name="language">
+                  <option value="ms"{{if eq .Language "ms"}} selected{{end}}>{{t .Lang "dskps.language.ms"}}</option>
+                  <option value="en"{{if eq .Language "en"}} selected{{end}}>{{t .Lang "dskps.language.en"}}</option>
+                </select>
+              </div>
+              <div class="field">
+                <label><input type="checkbox" name="logo" value="1"{{if .UseLogo}} checked{{end}}> {{t .Lang "teachers.logo.use"}}</label>
+                <small>{{t .Lang "teachers.logo.hint"}}</small>
+              </div>
+            </div>
+          </details>
+        </div>
+        <div class="rph-bar">
+          <button class="btn btn-solid btn-lg">{{t .Lang "teachers.rph.make"}}</button>
+          <span class="rph-count" role="status" data-single="{{t .Lang "teachers.rph.picked.one"}}" data-plural="{{t .Lang "teachers.rph.picked.other"}}">{{tn .Lang "teachers.rph.picked" .Picked}}</span>
+          <small>{{t .Lang "teachers.rph.count-note"}}</small>
+        </div>
+      </form>
+      <script src="{{static "rph.js"}}" defer></script>
+      {{- else}}
+      <p>{{t .Lang "teachers.dskps.none"}}</p>
+      <p><a href="/teachers/upload">{{t .Lang "teachers.rph.upload-link"}}</a></p>
+      {{- end}}
     </div>
 {{end}}

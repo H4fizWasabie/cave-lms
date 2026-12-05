@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"net/url"
 	"path"
-	"regexp"
 	"strconv"
 	"strings"
 	"testing"
@@ -16,7 +15,16 @@ import (
 // uploadOwnDSKP posts the Teachers Portal's DSKP upload form as the logged-in Teacher.
 func (s *site) uploadOwnDSKP(subject, year, language string, pdf []byte) (*http.Response, string) {
 	s.t.Helper()
-	return s.postFile("/teachers/dskps", "dskp.pdf", pdf, url.Values{"subject": {subject}, "year": {year}, "language": {language}})
+	return s.postFile("/teachers/upload", "dskp.pdf", pdf, url.Values{"subject": {subject}, "year": {year}, "language": {language}})
+}
+
+// ownDSKPID is the id of the DSKP uploaded last at the portal, from the database.
+func (s *site) ownDSKPID() (id string) {
+	s.t.Helper()
+	if err := s.db.QueryRow(`SELECT max(id)::text FROM dskps WHERE owner_id IS NOT NULL`).Scan(&id); err != nil {
+		s.t.Fatal(err)
+	}
+	return id
 }
 
 // newProDSKPTeacher is Ada, a Teacher whose trial has ended and whose month of Teachers Portal Pro is running; s is the Admin.
@@ -32,7 +40,7 @@ func TestATeacherOnTheTrialCannotUploadADSKPAndIsToldItNeedsPro(t *testing.T) {
 	s := newDSKPAdmin(t)
 	teacher := newDSKPTeacher(s)
 
-	_, body := teacher.get("/teachers/dskps")
+	_, body := teacher.get("/teachers/upload")
 	expectAll(t, body, "Uploading a DSKP needs Teachers Portal Pro")
 	expectNone(t, body, `name="file"`)
 	res, body := teacher.uploadOwnDSKP("Sains", "Y4", "ms", pdfFile)
@@ -52,36 +60,36 @@ func TestAProTeacherUploadsAMissingDSKPAndOnlyTheyCanSeeItUnchecked(t *testing.T
 	res, body := bob.saveTeacherProfile("Sejarah", "Y4")
 	expectRedirect(t, res, body, "/teachers")
 
-	_, body = teacher.get("/teachers/dskps")
-	expectAll(t, body, `name="file"`, `action="/teachers/dskps"`, "Upload and read")
+	_, body = teacher.get("/teachers/upload")
+	expectAll(t, body, `name="file"`, `action="/teachers/upload"`, "Upload and read")
 	expectNone(t, body, "needs Teachers Portal Pro")
 
 	release := s.ai.HoldDSKPs()
 	res, body = teacher.uploadOwnDSKP("Sejarah", "Y4", "ms", pdfFile)
 	expectStatus(t, res, body, http.StatusSeeOther, "")
-	p := res.Header.Get("Location")
-	if !regexp.MustCompile(`^/teachers/dskps/\d+$`).MatchString(p) {
-		t.Fatalf("upload led to %q, want the DSKP's page in the portal", p)
+	if got := res.Header.Get("Location"); got != "/teachers/upload" {
+		t.Fatalf("upload led to %q, want the upload page", got)
 	}
-	_, body = teacher.get(p)
-	expectAll(t, body, "Sejarah", "Year 4", "The AI is reading this DSKP")
+	id := teacher.ownDSKPID()
+	_, body = teacher.get("/teachers/upload")
+	expectInOrder(t, body, "Your uploads", "Sejarah", "Year 4", "Malay", "Reading")
+	expectNone(t, body, `href="/teachers?dskp=`+id+`"`)
 	release()
 	s.application.WaitForDSKPReads()
-	_, body = teacher.get(p)
+	_, body = teacher.get("/teachers/upload")
+	expectInOrder(t, body, "Your uploads", "Sejarah", "Unchecked", `href="/teachers?dskp=`+id+`"`)
+	_, body = teacher.get("/teachers?dskp=" + id)
 	expectAll(t, body, "Unchecked", "Tema 1: Kajian Saintifik", "SK 1.1", "SP 1.1.1")
 	expectNone(t, body, "Publish", "Published")
-	_, body = teacher.get("/teachers/dskps")
-	expectInOrder(t, body, "Your uploads", "Sejarah", "Unchecked")
-	expectAll(t, body, `href="`+p+`"`)
 
 	// Nobody else sees it, however they ask: not another Teacher, not the Admin's library.
-	_, body = bob.get("/teachers/dskps")
+	_, body = bob.get("/teachers/upload")
 	expectNone(t, body, "Sejarah", "Your uploads")
-	res, body = bob.get(p)
-	expectStatus(t, res, body, http.StatusNotFound, "")
+	_, body = bob.get("/teachers?dskp=" + id)
+	expectNone(t, body, "Sejarah", "Unchecked")
 	_, body = s.get("/admin/dskps")
 	expectAll(t, body, "No DSKP has been uploaded yet.")
-	adminPath := "/admin/dskps/" + path.Base(p)
+	adminPath := "/admin/dskps/" + id
 	res, body = s.get(adminPath)
 	expectStatus(t, res, body, http.StatusNotFound, "")
 	res, body = s.post(adminPath+"/publish", nil)
@@ -115,7 +123,7 @@ func TestATeacherMayUploadFiveDSKPsAMonthAndTheSixthIsRefusedWithWhenItResets(t 
 	t.Parallel()
 	s := newDSKPAdmin(t)
 	teacher := newProDSKPTeacher(s)
-	_, body := teacher.get("/teachers/dskps")
+	_, body := teacher.get("/teachers/upload")
 	expectAll(t, body, "5 of 5 uploads left this month")
 
 	// An upload that is refused is not one started.
@@ -124,21 +132,21 @@ func TestATeacherMayUploadFiveDSKPsAMonthAndTheSixthIsRefusedWithWhenItResets(t 
 	for i := 1; i <= 5; i++ {
 		res, body = teacher.uploadOwnDSKP("Sains "+strconv.Itoa(i), "Y4", "ms", pdfFile)
 		expectStatus(t, res, body, http.StatusSeeOther, "")
-		_, body = teacher.get("/teachers/dskps")
+		_, body = teacher.get("/teachers/upload")
 		expectAll(t, body, strconv.Itoa(5-i)+" of 5 uploads left this month")
 	}
 	s.application.WaitForDSKPReads()
 
 	res, body = teacher.uploadOwnDSKP("Sains 6", "Y4", "ms", pdfFile)
 	expectStatus(t, res, body, http.StatusTooManyRequests, "You have used your 5 DSKP uploads for this month. You can upload again from "+nextMonthStart()+".")
-	_, body = teacher.get("/teachers/dskps")
+	_, body = teacher.get("/teachers/upload")
 	expectNone(t, body, `name="file"`)
 	expectAll(t, body, "You can upload again from "+nextMonthStart())
 	s.application.WaitForDSKPReads()
 	if got := s.ai.DSKPRequests(); len(got) != 5 {
 		t.Fatalf("the writer was asked %d times, want 5: the sixth upload was refused", len(got))
 	}
-	_, body = teacher.getAsking("/teachers/dskps", "ms")
+	_, body = teacher.getAsking("/teachers/upload", "ms")
 	expectLanguage(t, body, "ms", "0 daripada 5 muat naik tinggal bulan ini.")
 	expectAll(t, body, "Anda boleh memuat naik semula mulai 1 ")
 }
@@ -163,11 +171,11 @@ func TestTheMonthlyUploadLimitResetsAtMalaysiaMidnightOnTheFirst(t *testing.T) {
 	expectStatus(t, res, body, http.StatusTooManyRequests, "")
 
 	s.moveDSKPUploads(thisMonthStart().Add(-time.Minute)) // last month's, a minute before Malaysia's midnight
-	_, body = teacher.get("/teachers/dskps")
+	_, body = teacher.get("/teachers/upload")
 	expectAll(t, body, "5 of 5 uploads left this month")
 	res, body = teacher.uploadOwnDSKP("Sains 6", "Y4", "ms", pdfFile)
 	expectStatus(t, res, body, http.StatusSeeOther, "")
-	_, body = teacher.get("/teachers/dskps")
+	_, body = teacher.get("/teachers/upload")
 	expectAll(t, body, "4 of 5 uploads left this month")
 }
 
@@ -183,40 +191,41 @@ func TestATeacherDeletesTheirOwnUploadAndNobodyElsesAndItStillCountsForTheMonth(
 
 	res, body = teacher.uploadOwnDSKP("Sejarah", "Y4", "ms", pdfFile)
 	expectStatus(t, res, body, http.StatusSeeOther, "")
-	p := res.Header.Get("Location")
+	id := teacher.ownDSKPID()
+	del := "/teachers/dskps/" + id + "/delete"
 	s.application.WaitForDSKPReads()
-	_, body = teacher.get(p)
-	expectAll(t, body, `action="`+p+`/delete"`)
+	_, body = teacher.get("/teachers/upload")
+	expectAll(t, body, `action="`+del+`"`)
 
 	// Not another Teacher's, and not the library's.
-	res, body = bob.post(p+"/delete", nil)
+	res, body = bob.post(del, nil)
 	expectStatus(t, res, body, http.StatusNotFound, "")
 	res, body = teacher.post("/teachers/dskps/"+library+"/delete", nil)
 	expectStatus(t, res, body, http.StatusNotFound, "")
-	_, body = teacher.get("/teachers/dskps/" + library)
+	_, body = teacher.get("/teachers?dskp=" + library)
 	expectAll(t, body, "Matematik")
-	_, body = teacher.get("/teachers/dskps")
+	_, body = teacher.get("/teachers/upload")
 	expectAll(t, body, "Sejarah", "4 of 5 uploads left this month")
 
-	res, body = teacher.post(p+"/delete", nil)
-	expectRedirect(t, res, body, "/teachers/dskps")
-	_, body = teacher.get("/teachers/dskps")
+	res, body = teacher.post(del, nil)
+	expectRedirect(t, res, body, "/teachers/upload")
+	_, body = teacher.get("/teachers/upload")
 	expectNone(t, body, "Sejarah", "Your uploads")
 	expectAll(t, body, "4 of 5 uploads left this month") // deleting gives no upload back
-	res, body = teacher.get(p)
-	expectStatus(t, res, body, http.StatusNotFound, "")
-	res, body = teacher.post(p+"/delete", nil)
+	_, body = teacher.get("/teachers?dskp=" + id)
+	expectNone(t, body, "Sejarah", `<option value="`+id+`"`)
+	res, body = teacher.post(del, nil)
 	expectStatus(t, res, body, http.StatusNotFound, "")
 
 	// Deleted in the middle of its read, it stays deleted.
 	release := s.ai.HoldDSKPs()
 	res, body = teacher.uploadOwnDSKP("Geografi", "Y4", "ms", pdfFile)
 	expectStatus(t, res, body, http.StatusSeeOther, "")
-	res, body = teacher.post(res.Header.Get("Location")+"/delete", nil)
-	expectRedirect(t, res, body, "/teachers/dskps")
+	res, body = teacher.post("/teachers/dskps/"+teacher.ownDSKPID()+"/delete", nil)
+	expectRedirect(t, res, body, "/teachers/upload")
 	release()
 	s.application.WaitForDSKPReads()
-	_, body = teacher.get("/teachers/dskps")
+	_, body = teacher.get("/teachers/upload")
 	expectNone(t, body, "Geografi")
 }
 
@@ -249,7 +258,7 @@ func TestTheAdminSeesWhichDSKPsTeachersUploadedForThemselvesAndHowManyTeachersDi
 		expectStatus(t, res, body, http.StatusSeeOther, "")
 		s.application.WaitForDSKPReads()
 		if c.subject == "Seni" { // deleted again
-			bob.post(res.Header.Get("Location")+"/delete", nil)
+			bob.post("/teachers/dskps/"+bob.ownDSKPID()+"/delete", nil)
 		}
 	}
 
@@ -274,9 +283,8 @@ func TestTheAdminMayUploadAtThePortalWithoutAProfileAndItIsNotInTheLibraryOrTheT
 	s := newDSKPAdmin(t)
 	res, body := s.uploadOwnDSKP("Sejarah", "Y4", "ms", pdfFile)
 	expectStatus(t, res, body, http.StatusSeeOther, "")
-	p := res.Header.Get("Location")
 	s.application.WaitForDSKPReads()
-	_, body = s.get(p)
+	_, body = s.get("/teachers?dskp=" + s.ownDSKPID())
 	expectAll(t, body, "Unchecked", "SK 1.1")
 	_, body = s.get("/admin/dskps")
 	expectAll(t, body, "No DSKP has been uploaded yet.")
@@ -303,7 +311,7 @@ func TestUploadingAtThePortalIsRefusedWhileDSKPReadingIsOff(t *testing.T) {
 	s := newDSKPAdmin(t)
 	teacher := newProDSKPTeacher(s)
 	s.ai.DSKPOff()
-	_, body := teacher.get("/teachers/dskps")
+	_, body := teacher.get("/teachers/upload")
 	expectAll(t, body, "DSKP reading is off")
 	expectNone(t, body, `name="file"`)
 	res, body := teacher.uploadOwnDSKP("Sains", "Y4", "ms", pdfFile)

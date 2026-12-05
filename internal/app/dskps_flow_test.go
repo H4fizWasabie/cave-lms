@@ -123,11 +123,12 @@ func TestAnUploadedDSKPIsReadInTheBackgroundThenWaitsAsADraftUntilPublished(t *t
 
 	// A Teacher sees nothing of it, however they ask.
 	id := path.Base(p)
-	_, body = teacher.get("/teachers/dskps")
+	_, body = teacher.get("/teachers")
 	expectAll(t, body, "No DSKP is published yet.")
 	expectNone(t, body, "Sains")
-	res, body := teacher.get("/teachers/dskps/" + id)
-	expectStatus(t, res, body, http.StatusNotFound, "")
+	res, body := teacher.get("/teachers?dskp=" + id)
+	expectStatus(t, res, body, http.StatusOK, "No DSKP is published yet.")
+	expectNone(t, body, "SK 1.1", `<option value="`+id+`"`)
 
 	res, body = s.post(p+"/publish", nil)
 	expectRedirect(t, res, body, p)
@@ -136,12 +137,12 @@ func TestAnUploadedDSKPIsReadInTheBackgroundThenWaitsAsADraftUntilPublished(t *t
 	expectNone(t, body, `/publish"`)
 	res, body = s.post(p+"/publish", nil) // again changes nothing
 	expectRedirect(t, res, body, p)
-	_, body = teacher.get("/teachers/dskps")
-	expectAll(t, body, "Sains", `href="/teachers/dskps/`+id+`"`)
-	res, body = teacher.get("/teachers/dskps/" + id)
+	_, body = teacher.get("/teachers")
+	expectAll(t, body, "Sains", `<option value="`+id+`"`)
+	res, body = teacher.get("/teachers?dskp=" + id)
 	expectStatus(t, res, body, http.StatusOK, "Tema 1: Kajian Saintifik")
 	expectAll(t, body, "Sains", "Year 4", "SK 1.1", "SP 1.1.2", "Menyatakan kemahiran manipulatif", "SP 1.2.1")
-	expectInOrder(t, body, "Tema 1: Kajian Saintifik", "Kemahiran Saintifik", "SK 1.1", "SP 1.1.1", "Penyiasatan", "SK 1.2")
+	expectInOrder(t, body, "SK 1.1", "Tema 1: Kajian Saintifik", "Kemahiran Saintifik", "SP 1.1.1", "SK 1.2", "Penyiasatan", "SP 1.2.1")
 	expectNone(t, body, "Publish")
 
 	// Only a draft publishes: nothing else, and nothing that is not there.
@@ -160,10 +161,9 @@ func TestTeachersSeeTheDSKPsOfTheirSubjectsAndYearsFirst(t *testing.T) {
 	s.application.WaitForDSKPReads()
 	teacher := newDSKPTeacher(s)
 
-	_, body := teacher.get("/teachers/dskps")
-	expectInOrder(t, body, "Your DSKPs", "Matematik", "sains", "Other DSKPs", "Sains</a> · Year 6", "Sejarah")
+	_, body := teacher.get("/teachers")
+	expectInOrder(t, body, "Your subjects", "Matematik", "sains", "Other DSKPs", "Sains · Year 6", "Sejarah")
 	expectNone(t, body, "Pendidikan Seni", "Teachers cannot see")
-	expectAll(t, body, `href="/teachers/dskps"`) // the portal's own navigation
 }
 
 func TestTheTeachersPortalLetsInOnlyWhoseTrialRunsAndTellsTheRestWhereToGo(t *testing.T) {
@@ -172,30 +172,30 @@ func TestTheTeachersPortalLetsInOnlyWhoseTrialRunsAndTellsTheRestWhereToGo(t *te
 	id := path.Base(s.publishedDSKP("Sains", "Y4"))
 
 	visitor := s.second()
-	res, body := visitor.get("/teachers/dskps")
-	expectRedirect(t, res, body, "/login?next=%2Fteachers%2Fdskps")
+	res, body := visitor.get("/teachers")
+	expectStatus(t, res, body, http.StatusOK, "Register a Teachers Portal account")
+	expectNone(t, body, "Sains")
 
 	noProfile := s.second()
 	noProfile.loginAsNewLearner("Bob", "bob@example.com", teachersPassword)
-	res, body = noProfile.get("/teachers/dskps/" + id)
+	res, body = noProfile.get("/teachers?dskp=" + id)
 	expectRedirect(t, res, body, "/teachers/profile")
 
 	teacher := newDSKPTeacher(s)
-	res, body = teacher.get("/teachers/dskps/" + id)
+	res, body = teacher.get("/teachers?dskp=" + id)
 	expectStatus(t, res, body, http.StatusOK, "Sains")
 	s.ageTrial(14)
-	res, body = teacher.get("/teachers/dskps")
-	expectRedirect(t, res, body, "/teachers")
-	res, body = teacher.get("/teachers/dskps/" + id)
-	expectRedirect(t, res, body, "/teachers")
-	res, body = teacher.get("/teachers/dskps/abc")
+	res, body = teacher.get("/teachers")
+	expectStatus(t, res, body, http.StatusOK, "Your free trial has ended.")
+	res, body = teacher.get("/teachers?dskp=" + id)
+	expectStatus(t, res, body, http.StatusOK, "Your free trial has ended.")
+	expectNone(t, body, "Sains")
+	res, body = teacher.get("/teachers/upload")
 	expectRedirect(t, res, body, "/teachers")
 
 	// The Admin passes without a profile.
-	res, body = s.get("/teachers/dskps/" + id)
+	res, body = s.get("/teachers?dskp=" + id)
 	expectStatus(t, res, body, http.StatusOK, "Sains")
-	res, body = s.get("/teachers/dskps/999")
-	expectStatus(t, res, body, http.StatusNotFound, "")
 }
 
 func TestABadlyShapedReadingIsAskedForAgainOnceThenFails(t *testing.T) {
@@ -320,14 +320,15 @@ func TestTheDSKPLibraryIsInBothLanguages(t *testing.T) {
 	}{
 		{s, "/admin/dskps", []string{"Perpustakaan DSKP", "Muat naik DSKP", "Diterbitkan", "Tahun 4"}},
 		{s, p, []string{"Diterbitkan", "Guru boleh melihat DSKP ini."}},
-		{teacher, "/teachers/dskps", []string{"DSKP anda", "Tahun 4"}},
-		{teacher, "/teachers/dskps/" + path.Base(p), []string{"Semua DSKP", "Tahun 4"}},
+		{teacher, "/teachers", []string{"Mata pelajaran anda", "Tahun 4", "Buka", "Tidak jumpa DSKP anda? Muat naik"}},
+		{teacher, "/teachers?dskp=" + path.Base(p), []string{"Pilih standard untuk pelajaran ini", "0 standard dipilih", "Butiran pelajaran", "Pilihan lain"}},
+		{teacher, "/teachers/upload", []string{"Muat naik DSKP", "memerlukan Teachers Portal Pro"}},
 	} {
 		_, body := c.site.getAsking(c.path, "ms")
 		expectLanguage(t, body, "ms", c.wants[0])
 		expectAll(t, body, c.wants...)
 	}
-	_, body := teacher.getAsking("/teachers/dskps", "ms")
+	_, body := teacher.getAsking("/teachers", "ms")
 	expectNone(t, body, "Pelajar")
 }
 

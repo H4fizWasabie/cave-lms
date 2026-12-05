@@ -230,11 +230,11 @@ func TestALapsedTeacherSeesOnlyThePayPageWithBothPricesAndPayingBringsThePortalB
 
 	// While the trial runs the portal is open, and a Payment made now waits for the trial's end.
 	_, body = ada.get("/teachers")
-	expectAll(t, body, "14 days left in your free trial.", "Sains")
+	expectAll(t, body, "14 days left in your free trial.", "RPH prompts left today")
 	expectNone(t, body, "Teachers Portal Pro, a month")
 	s.bclPay(paidTeachers("TP-1", "ada@example.com", teachersMonthFormURL, "15.00"))
 	_, body = ada.get("/teachers")
-	expectAll(t, body, "14 days left in your free trial.", "Sains")
+	expectAll(t, body, "14 days left in your free trial.", "RPH prompts left today")
 
 	// Once the trial and Pro have both ended, only the pay page is left.
 	ada.ageTrial(60)
@@ -243,7 +243,7 @@ func TestALapsedTeacherSeesOnlyThePayPageWithBothPricesAndPayingBringsThePortalB
 	expectStatus(t, res, body, http.StatusOK, "Your Teachers Portal Pro has ended.")
 	expectAll(t, body, "Teachers Portal Pro, a month", "RM15", "RM19", "Teachers Portal Pro, a year", "RM150",
 		`href="`+teachersMonthFormURL+`"`, `href="`+teachersYearFormURL+`"`, "Buy Teachers Portal Pro, a month")
-	expectNone(t, body, "Sains", `href="/teachers/profile"`)
+	expectNone(t, body, "RPH prompts left today", `href="/teachers/profile"`)
 	if n := strings.Count(header(t, body), `href="/"`); n != 1 {
 		t.Errorf("the pay page has %d links to CAVELMS, want 1", n)
 	}
@@ -269,7 +269,7 @@ func TestALapsedTeacherSeesOnlyThePayPageWithBothPricesAndPayingBringsThePortalB
 		t.Fatal(err)
 	}
 	_, body = ada.get("/teachers")
-	expectAll(t, body, "<dd>Sains</dd>", "Teachers Portal Pro until "+lateInTheUTCDay(10).In(malaysiaTime).Format("2 January 2006"))
+	expectAll(t, body, "RPH prompts left today", "Teachers Portal Pro until "+lateInTheUTCDay(10).In(malaysiaTime).Format("2 January 2006"))
 	expectNone(t, body, "trial has ended", "RM150", "<dd>Bahasa Melayu</dd>")
 	res, body = ada.get("/teachers/profile")
 	expectStatus(t, res, body, http.StatusOK, `value="Sains"`)
@@ -452,7 +452,7 @@ func TestATeacherWhoPaidDuringTheTrialIsToldWhenProStartsWhenUploadingBeforeThen
 	trialEnds := time.Now().AddDate(0, 0, 14).In(malaysiaTime).Format("2 January 2006")
 	s.giveTeacherPro("ada@example.com", "month")
 
-	_, body := teacher.getAsking("/teachers/dskps", "en")
+	_, body := teacher.getAsking("/teachers/upload", "en")
 	expectAll(t, body, "Uploading a DSKP needs Teachers Portal Pro, which starts on "+trialEnds)
 	expectNone(t, body, `name="file"`)
 	res, body := teacher.uploadOwnDSKP("Sains", "Y4", "ms", pdfFile)
@@ -461,6 +461,6 @@ func TestATeacherWhoPaidDuringTheTrialIsToldWhenProStartsWhenUploadingBeforeThen
 	if got := s.ai.DSKPRequests(); len(got) != 0 {
 		t.Fatalf("an upload before Pro started was read: %d requests", len(got))
 	}
-	_, body = teacher.getAsking("/teachers/dskps", "ms")
+	_, body = teacher.getAsking("/teachers/upload", "ms")
 	expectAll(t, body, "memerlukan Teachers Portal Pro, yang bermula pada")
 }

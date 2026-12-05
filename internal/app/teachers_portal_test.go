@@ -103,7 +103,6 @@ func TestTheFirstVisitAsksForSubjectsAndYearsAndSavingStartsTheTrialOnce(t *test
 	expectRedirect(t, res, body, "/teachers")
 	res, body = s.get("/teachers")
 	expectStatus(t, res, body, http.StatusOK, "14 days left in your free trial.")
-	expectAll(t, body, "Sains, Matematik", "Year 4, Year 5, Form 1")
 
 	// The form comes back as saved.
 	_, body = s.get("/teachers/profile")
@@ -115,8 +114,10 @@ func TestTheFirstVisitAsksForSubjectsAndYearsAndSavingStartsTheTrialOnce(t *test
 	res, body = s.saveTeacherProfile("Bahasa Melayu", "Y6")
 	expectRedirect(t, res, body, "/teachers")
 	_, body = s.get("/teachers")
-	expectAll(t, body, "4 days left in your free trial.", "Bahasa Melayu", "Year 6")
-	expectNone(t, body, "<dd>Sains</dd>")
+	expectAll(t, body, "4 days left in your free trial.")
+	_, body = s.get("/teachers/profile")
+	expectAll(t, body, `value="Bahasa Melayu"`, `value="Y6" checked`)
+	expectNone(t, body, `value="Sains"`, `value="Y4" checked`)
 
 	s.ageTrial(13)
 	_, body = s.get("/teachers")
@@ -130,10 +131,10 @@ func TestTheFirstVisitAsksForSubjectsAndYearsAndSavingStartsTheTrialOnce(t *test
 	expectRedirect(t, res, body, "/teachers")
 	_, body = s.get("/teachers")
 	expectAll(t, body, "Your free trial has ended.")
-	s.ageTrial(0) // the profile came through unchanged
-	_, body = s.get("/teachers")
-	expectAll(t, body, "<dd>Bahasa Melayu</dd>", "Year 6")
-	expectNone(t, body, "<dd>Sains</dd>")
+	var subjects, years string // the profile came through unchanged
+	if err := s.db.QueryRow(`SELECT subjects, years FROM teacher_profiles`).Scan(&subjects, &years); err != nil || subjects != "Bahasa Melayu" || years != "Y6" {
+		t.Errorf("the lapsed Teacher's profile is %q, %q (%v), want Bahasa Melayu, Y6", subjects, years, err)
+	}
 }
 
 func TestOnlyAnAccountHolderWhoIsLoggedInReachesTheProfileForm(t *testing.T) {
@@ -150,14 +151,15 @@ func TestThePortalHasItsOwnNavigationAndWordsInMalayAndEnglish(t *testing.T) {
 	teacher := newTeacher(t)
 	visitor := teacher.second()
 	for lang, want := range map[string][]string{
-		"en": {"RPH prompt", "Teacher profile", "Teachers Portal account: Ada"},
-		"ms": {"Prompt RPH", "Profil guru", "Akaun Teachers Portal: Ada"},
+		"en": {"RPH prompt", "OPR prompt", "Teacher profile", "My membership", "Teachers Portal account: Ada"},
+		"ms": {"Prompt RPH", "Prompt OPR", "Profil guru", "Keahlian saya", "Akaun Teachers Portal: Ada"},
 	} {
 		for _, path := range []string{"/teachers", "/teachers/profile"} {
 			res, body := teacher.getAsking(path, lang)
 			expectStatus(t, res, body, http.StatusOK, `<html lang="`+lang+`">`)
 			expectAll(t, body, want...)
-			expectInOrder(t, header(t, body), `href="/teachers"`, `href="/teachers/profile"`)
+			expectInOrder(t, header(t, body), `href="/teachers"`, `href="/teachers/opr"`, `href="/teachers/profile"`, `href="/my-membership"`)
+			expectNone(t, header(t, body), `href="/teachers/dskps"`, "DSKPs", "DSKP</a>") // the DSKPs are in the RPH prompt page
 			if n := strings.Count(body, `href="/"`); n != 1 {
 				t.Errorf("%s in %s has %d links to CAVELMS, want 1", path, lang, n)
 			}

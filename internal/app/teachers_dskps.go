@@ -1,15 +1,10 @@
 package app
 
 import (
-	"cmp"
 	"context"
-	"database/sql"
 	"errors"
 	"fmt"
 	"net/http"
-	"slices"
-	"strconv"
-	"strings"
 	"time"
 
 	"github.com/H4fizWasabie/cave-lms/internal/text"
@@ -44,9 +39,8 @@ func needsPro(lang string, acc teacherAccess) string {
 	return text.T(lang, "teachers.dskps.pro-starts", text.Date(lang, acc.ProStarts.In(malaysia)))
 }
 
-// teacherDSKPsPage is the Teachers Portal's list of DSKPs: the published ones that match the Teacher profile's subjects and
-// years first, then the rest, and the Teacher's own uploads.
-type teacherDSKPsPage struct {
+// teacherUploadPage is the Teachers Portal's page to upload a DSKP, with the Teacher's own uploads and their state.
+type teacherUploadPage struct {
 	pageBase
 	Section                 string
 	Access                  teacherAccess
@@ -55,20 +49,20 @@ type teacherDSKPsPage struct {
 	NeedsPro                string // what a Teacher who cannot upload is told, in the page's language
 	Years                   []string
 	Subject, Year, Language string // the upload form as posted
-	Mine, Others, Own       []dskp
+	Own                     []dskp
 	Left, Max               int       // uploads left this month, of Max
 	LimitHit                bool      // this upload was refused for the limit
 	Resets                  time.Time // when the month ends
 }
 
 // ResetsOn is the day the Teacher can upload again, when they have no uploads left.
-func (p *teacherDSKPsPage) ResetsOn(lang string) string { return text.Date(lang, p.Resets) }
+func (p *teacherUploadPage) ResetsOn(lang string) string { return text.Date(lang, p.Resets) }
 
-func (a *App) teacherDSKPs(w http.ResponseWriter, r *http.Request, acc teacherAccess) {
-	a.renderTeacherDSKPs(w, r, http.StatusOK, acc, &teacherDSKPsPage{})
+func (a *App) teacherUploadForm(w http.ResponseWriter, r *http.Request, acc teacherAccess) {
+	a.renderTeacherUpload(w, r, http.StatusOK, acc, &teacherUploadPage{})
 }
 
-func (a *App) renderTeacherDSKPs(w http.ResponseWriter, r *http.Request, status int, acc teacherAccess, p *teacherDSKPsPage) {
+func (a *App) renderTeacherUpload(w http.ResponseWriter, r *http.Request, status int, acc teacherAccess, p *teacherUploadPage) {
 	l, err := a.currentLearner(r)
 	if err != nil {
 		a.serverError(w, r, err)
@@ -80,11 +74,6 @@ func (a *App) renderTeacherDSKPs(w http.ResponseWriter, r *http.Request, status 
 		return
 	}
 	p.NeedsPro = needsPro(lang, acc)
-	list, err := a.libraryDSKPs(r.Context(), dskpPublished)
-	if err != nil {
-		a.serverError(w, r, err)
-		return
-	}
 	if p.Own, err = a.ownDSKPs(r.Context(), l.ID); err != nil {
 		a.serverError(w, r, err)
 		return
@@ -94,20 +83,9 @@ func (a *App) renderTeacherDSKPs(w http.ResponseWriter, r *http.Request, status 
 		return
 	}
 	p.Max = maxTeacherDSKPUploads
-	slices.SortFunc(list, func(x, y dskp) int {
-		return cmp.Or(strings.Compare(strings.ToLower(x.Subject), strings.ToLower(y.Subject)), cmp.Compare(slices.Index(teacherYears, x.Year), slices.Index(teacherYears, y.Year)))
-	})
-	p.Section, p.Access, p.Off, p.Years = "dskps", acc, !a.writer.ReadsDSKP(), teacherYears
+	p.Section, p.Access, p.Off, p.Years = "rph", acc, !a.writer.ReadsDSKP(), teacherYears
 	p.CanUpload = acc.Pro() || acc.Admin()
-	p.Mine, p.Others = nil, nil
-	for _, d := range list {
-		if acc.Profile.teaches(d) {
-			p.Mine = append(p.Mine, d)
-		} else {
-			p.Others = append(p.Others, d)
-		}
-	}
-	a.render(w, r, status, "teachers_dskps", p)
+	a.render(w, r, status, "teachers_upload", p)
 }
 
 // ownDSKPs lists the DSKPs the account uploaded for themselves, newest first.
@@ -140,15 +118,15 @@ func (a *App) teacherUploadDSKP(w http.ResponseWriter, r *http.Request, acc teac
 		a.serverError(w, r, err)
 		return
 	}
-	p := &teacherDSKPsPage{}
+	p := &teacherUploadPage{}
 	fail := func(status int, key string) {
 		p.Error = text.T(lang, key)
-		a.renderTeacherDSKPs(w, r, status, acc, p)
+		a.renderTeacherUpload(w, r, status, acc, p)
 	}
 	switch {
 	case !acc.Pro() && !acc.Admin():
 		p.Error = needsPro(lang, acc)
-		a.renderTeacherDSKPs(w, r, http.StatusForbidden, acc, p)
+		a.renderTeacherUpload(w, r, http.StatusForbidden, acc, p)
 		return
 	case !a.writer.ReadsDSKP():
 		fail(http.StatusServiceUnavailable, "teachers.dskps.off")
@@ -167,7 +145,7 @@ func (a *App) teacherUploadDSKP(w http.ResponseWriter, r *http.Request, acc teac
 	id, err := a.saveOwnDSKP(r.Context(), l.ID, u)
 	if errors.Is(err, errUploadLimit) {
 		p.LimitHit = true // the page says so, and names the day
-		a.renderTeacherDSKPs(w, r, http.StatusTooManyRequests, acc, p)
+		a.renderTeacherUpload(w, r, http.StatusTooManyRequests, acc, p)
 		return
 	}
 	if err != nil {
@@ -175,35 +153,7 @@ func (a *App) teacherUploadDSKP(w http.ResponseWriter, r *http.Request, acc teac
 		return
 	}
 	a.startReadingDSKP(id, u)
-	http.Redirect(w, r, portalPath+"/dskps/"+strconv.FormatInt(id, 10), http.StatusSeeOther)
-}
-
-// teacherDSKP shows a published DSKP, or the Teacher's own upload in any state.
-func (a *App) teacherDSKP(w http.ResponseWriter, r *http.Request, acc teacherAccess) {
-	id, ok := dskpID(r)
-	if !ok {
-		a.notFound(w, r)
-		return
-	}
-	l, err := a.currentLearner(r)
-	if err != nil {
-		a.serverError(w, r, err)
-		return
-	}
-	own := false
-	d, groups, ok, err := a.libraryDSKP(r.Context(), id, dskpPublished)
-	if err == nil && !ok {
-		own = true
-		d, groups, ok, err = a.dskpOf(r.Context(), sql.NullInt64{Int64: l.ID, Valid: true}, id, dskpReading, dskpFailed, dskpDraft)
-	}
-	switch {
-	case err != nil:
-		a.serverError(w, r, err)
-	case !ok:
-		a.notFound(w, r)
-	default:
-		a.render(w, r, http.StatusOK, "teachers_dskp", &dskpPage{Section: "dskps", Access: acc, Own: own, DSKP: d, Groups: groups})
-	}
+	http.Redirect(w, r, portalPath+"/upload", http.StatusSeeOther)
 }
 
 // saveOwnDSKP records an upload started by the account and saves its DSKP, unless the account has started its 5 this month.
@@ -256,7 +206,7 @@ func (a *App) deleteOwnDSKP(w http.ResponseWriter, r *http.Request, acc teacherA
 		a.notFound(w, r)
 		return
 	}
-	http.Redirect(w, r, portalPath+"/dskps", http.StatusSeeOther)
+	http.Redirect(w, r, portalPath+"/upload", http.StatusSeeOther)
 }
 
 // teacherUploadRow is a subject and year Teachers uploaded a DSKP of for themselves, and how many Teachers did.

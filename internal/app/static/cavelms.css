@@ -1792,6 +1792,30 @@ button.folder-live { background: none; border: 0; padding: 0; color: inherit; fo
 /* End Pro sits apart: its own card, a red hairline round it, below everything else. */
 .ctl-danger { margin-top: var(--space-7); border-color: var(--bad); }
 
+/* === Page: Teachers Portal, RPH prompt (#639) === */
+.rph-pick { display: flex; gap: var(--space-3); align-items: end; flex-wrap: wrap; padding: var(--space-5); border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); margin-top: var(--space-5); }
+.rph-pick .field { flex: 1 1 18rem; margin: 0; }
+.rph-pick small { flex-basis: 100%; color: var(--muted); }
+.rph-step { margin-top: var(--space-6); }
+.rph-step h2 { font-size: var(--fs-title); margin-bottom: var(--space-3); }
+.rph-sk { border: 1px solid var(--line); border-radius: var(--radius); margin-bottom: var(--space-2); background: var(--surface); }
+.rph-sk > summary { cursor: pointer; padding: var(--space-3) var(--space-4); list-style: none; display: flex; gap: var(--space-3); align-items: baseline; justify-content: space-between; }
+.rph-sk > summary::-webkit-details-marker { display: none; }
+.rph-sk > summary::before { content: "+"; font-weight: 700; width: 1rem; flex: none; color: var(--brand-gold-deep); }
+.rph-sk[open] > summary::before { content: "\2212"; }
+.rph-sk > summary > span:first-child { flex: 1; }
+.rph-n { font-size: var(--fs-meta); color: var(--brand-gold-deep); font-weight: 600; white-space: nowrap; }
+.rph-sk > p { padding: 0 var(--space-4); margin: 0 0 var(--space-2) var(--space-5); }
+.rph-sps { padding: 0 var(--space-4) var(--space-3) var(--space-7); display: grid; gap: var(--space-2); }
+.rph-sps label { display: flex; gap: var(--space-2); align-items: flex-start; }
+.rph-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
+.rph-more { margin-top: var(--space-4); border-top: 1px solid var(--line); padding-top: var(--space-3); }
+.rph-more > summary { cursor: pointer; font-weight: 600; }
+.rph-more-in { display: grid; gap: var(--space-4); margin-top: var(--space-4); }
+.rph-bar { position: sticky; bottom: 0; background: var(--surface); border-top: 1px solid var(--line); margin-top: var(--space-6); padding: var(--space-4) 0; display: flex; gap: var(--space-4); align-items: center; flex-wrap: wrap; }
+.rph-count { font-weight: 600; }
+.rph-bar small { color: var(--muted); flex-basis: 100%; }
+@media (max-width: 720px) { .rph-grid { grid-template-columns: 1fr; } }
 /* === Lab: as on main (QA, #307) ===
    The Lab is out of the refresh, so it keeps the look it had on main: these are main's rules for every class the Lab
    pages use, scoped to .lab-page (the Lab templates' wrapper) so the refreshed components elsewhere stay as they are.

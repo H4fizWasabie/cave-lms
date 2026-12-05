@@ -43,7 +43,7 @@ func (s *site) saveSnippet(t *testing.T, promptPage, shortcut string) (*http.Res
 func TestATeacherSavesTheRPHPromptAsASnippetAndTheCaveTextAccountIsMadeIfMissing(t *testing.T) {
 	t.Parallel()
 	_, teacher, id := rphCaveTextTeacher(t)
-	_, form := teacher.get("/teachers/dskps/" + id + "/rph")
+	_, form := teacher.get("/teachers?dskp=" + id)
 	_, page := teacher.post("/teachers/dskps/"+id+"/rph", rphForm(t, form, "1.1.1"))
 	prompt := promptOf(t, page)
 
@@ -60,7 +60,7 @@ func TestATeacherSavesTheRPHPromptAsASnippetAndTheCaveTextAccountIsMadeIfMissing
 func TestTheLastKelasMasaAndNumberOfMuridTypedArePrefilledNextTime(t *testing.T) {
 	t.Parallel()
 	admin, teacher, id := rphTeacher(t)
-	_, form := teacher.get("/teachers/dskps/" + id + "/rph")
+	_, form := teacher.get("/teachers?dskp=" + id)
 	expectNone(t, form, `value="8.00 - 9.00 pagi"`, `value="4 Bestari"`, `value="31"`)
 
 	// A form with a mistake makes no prompt and is not remembered.
@@ -69,12 +69,12 @@ func TestTheLastKelasMasaAndNumberOfMuridTypedArePrefilledNextTime(t *testing.T)
 	bad.Set("class", "5 Cerdik")
 	res, body := teacher.post("/teachers/dskps/"+id+"/rph", bad)
 	expectStatus(t, res, body, http.StatusUnprocessableEntity, "")
-	_, form = teacher.get("/teachers/dskps/" + id + "/rph")
+	_, form = teacher.get("/teachers?dskp=" + id)
 	expectNone(t, form, "5 Cerdik")
 
 	res, body = teacher.post("/teachers/dskps/"+id+"/rph", rphForm(t, form, "1.1.1"))
 	expectStatus(t, res, body, http.StatusOK, "Your RPH prompt")
-	_, form = teacher.get("/teachers/dskps/" + id + "/rph")
+	_, form = teacher.get("/teachers?dskp=" + id)
 	expectAll(t, form, `name="time" value="8.00 - 9.00 pagi"`, `name="class" value="4 Bestari"`, `name="students" value="31"`)
 	expectNone(t, form, "PAK21, BBM: kad gambar") // the notes are for the lesson, not kept
 
@@ -84,12 +84,12 @@ func TestTheLastKelasMasaAndNumberOfMuridTypedArePrefilledNextTime(t *testing.T)
 	later.Set("class", "4 Cerdik")
 	later.Set("students", "28")
 	teacher.post("/teachers/dskps/"+id+"/rph", later)
-	_, form = teacher.get("/teachers/dskps/" + id + "/rph")
+	_, form = teacher.get("/teachers?dskp=" + id)
 	expectAll(t, form, `name="time" value="60 minit"`, `name="class" value="4 Cerdik"`, `name="students" value="28"`)
 	bob := admin.second()
 	bob.loginAsNewLearner("Bob", "bob@example.com", teachersPassword)
 	bob.saveTeacherProfile("Sains", "Y4")
-	_, form = bob.get("/teachers/dskps/" + id + "/rph")
+	_, form = bob.get("/teachers?dskp=" + id)
 	expectNone(t, form, "60 minit", "4 Cerdik", `value="28"`)
 }
 
@@ -97,7 +97,7 @@ func TestSavingAnRPHPromptAsASnippetIsNotAPromptMadeAndWorksAtTheDailyLimit(t *t
 	t.Parallel()
 	admin, teacher, id := rphCaveTextTeacher(t)
 	asked := len(admin.ai.DSKPRequests())
-	_, form := teacher.get("/teachers/dskps/" + id + "/rph")
+	_, form := teacher.get("/teachers?dskp=" + id)
 	_, page := teacher.post("/teachers/dskps/"+id+"/rph", rphForm(t, form, "1.1.1"))
 	_, page = teacher.post("/teachers/dskps/"+id+"/rph", rphForm(t, form, "1.1.1"))
 
@@ -107,7 +107,7 @@ func TestSavingAnRPHPromptAsASnippetIsNotAPromptMadeAndWorksAtTheDailyLimit(t *t
 	if n := teacher.countRPHPrompts(); n != 2 {
 		t.Errorf("%d prompts are counted after saving, want the 2 made", n)
 	}
-	_, body = teacher.get("/teachers/dskps/" + id + "/rph")
+	_, body = teacher.get("/teachers?dskp=" + id)
 	expectAll(t, body, "1 of 3 RPH prompts left today")
 
 	// With the day's 3 made, it can still be saved.
@@ -130,7 +130,7 @@ func TestAnRPHPromptIsSavedUnderTheSnippetRulesTheCapTheShortcutRulesAndOnlyForA
 	t.Parallel()
 	admin, teacher, id := rphCaveTextTeacher(t)
 	token := teacher.connect()
-	_, form := teacher.get("/teachers/dskps/" + id + "/rph")
+	_, form := teacher.get("/teachers?dskp=" + id)
 	_, page := teacher.post("/teachers/dskps/"+id+"/rph", rphForm(t, form, "1.1.1"))
 	teacher.createSnippet(token, snippet{Folder: "Work", Name: "Review", Shortcut: "/review", Body: "x"})
 

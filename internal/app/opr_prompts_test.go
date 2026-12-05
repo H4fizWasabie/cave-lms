@@ -230,7 +230,7 @@ func TestATeacherMakesAtMostThreeOPRPromptsADayApartFromRPHPromptsAndTheFourthIs
 	admin, teacher := oprTeacher(t)
 	id := path.Base(admin.publishedDSKP("Sains", "Y4"))
 	admin.atMYT("2026-11-16 23:30")
-	_, rphFormBody := teacher.get("/teachers/dskps/" + id + "/rph")
+	_, rphFormBody := teacher.get("/teachers?dskp=" + id)
 
 	for _, left := range []string{"2 of 3", "1 of 3", "0 of 3"} {
 		res, body := teacher.post("/teachers/opr", oprForm("1")) // the same OPR again counts too
@@ -249,7 +249,7 @@ func TestATeacherMakesAtMostThreeOPRPromptsADayApartFromRPHPromptsAndTheFourthIs
 	}
 
 	// RPH prompts still work, with their own 3: and they do not use up OPR prompts either.
-	_, body = teacher.get("/teachers/dskps/" + id + "/rph")
+	_, body = teacher.get("/teachers?dskp=" + id)
 	expectAll(t, body, "3 of 3 RPH prompts left today")
 	for _, left := range []string{"2 of 3", "1 of 3", "0 of 3"} {
 		res, body = teacher.post("/teachers/dskps/"+id+"/rph", rphForm(t, rphFormBody, "1.1.1"))

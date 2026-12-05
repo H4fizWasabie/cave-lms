@@ -359,16 +359,6 @@ func (a *App) failInterruptedDSKPReads(ctx context.Context) error {
 	return nil
 }
 
-// dskpPage is one DSKP with its standards, for the Admin and for Teachers.
-type dskpPage struct {
-	pageBase
-	Section string
-	Access  teacherAccess
-	Own     bool // the Teacher's own upload, not the library's
-	DSKP    dskp
-	Groups  []dskpGroup
-}
-
 func dskpID(r *http.Request) (int64, bool) {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	return id, err == nil

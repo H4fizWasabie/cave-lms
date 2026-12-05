@@ -1,6 +1,7 @@
 package app
 
 import (
+	"cmp"
 	"context"
 	"database/sql"
 	"errors"
@@ -37,6 +38,24 @@ type rphSK struct {
 	SPs                      []rphSP
 }
 
+// Picked is how many of the SK's SPs are ticked.
+func (k rphSK) Picked() (n int) {
+	for _, sp := range k.SPs {
+		if sp.Checked {
+			n++
+		}
+	}
+	return n
+}
+
+// Picked is how many SPs are ticked in all.
+func (p *rphPage) Picked() (n int) {
+	for _, sk := range p.SKs {
+		n += sk.Picked()
+	}
+	return n
+}
+
 // rphPage is the RPH prompt form, and the prompt it makes.
 type rphPage struct {
 	pageBase
@@ -50,6 +69,8 @@ type rphPage struct {
 	Prompt, Other                                string // the prompt made, and the same in the other language
 	PromptLanguage, OtherLanguage                string
 	SnippetName                                  string // what the prompt is called as a Snippet, to save it
+	Mine, Others, Own                            []dskp // the DSKP picker: the Teacher's subjects', other published ones, the Teacher's own read uploads
+	ProUntil                                     string // when Teachers Portal Pro ends, in the page's language, while it runs
 }
 
 // openableDSKP is the DSKP a Teacher may make an RPH prompt from, with its SKs and SPs and their ids; ok is false when
@@ -106,26 +127,65 @@ func (a *App) promptsLeft(ctx context.Context, learnerID int64, kind promptKind)
 	return max(0, dailyPromptLimit-made), err
 }
 
-// rphForm is the RPH prompt form of a DSKP.
-func (a *App) rphForm(w http.ResponseWriter, r *http.Request, acc teacherAccess) {
-	id, ok := dskpID(r)
-	if !ok {
-		a.notFound(w, r)
-		return
+// rphChoices lists the DSKPs a Teacher may pick from: the published ones of their subjects and years first, the other
+// published ones after, each by subject and year, and their own uploads once read. The Admin has no profile, so every
+// published DSKP is an "other" to them.
+func (a *App) rphChoices(ctx context.Context, learnerID int64, acc teacherAccess) (mine, others, own []dskp, err error) {
+	list, err := a.libraryDSKPs(ctx, dskpPublished)
+	if err != nil {
+		return nil, nil, nil, err
 	}
+	slices.SortFunc(list, func(x, y dskp) int {
+		return cmp.Or(strings.Compare(strings.ToLower(x.Subject), strings.ToLower(y.Subject)), cmp.Compare(slices.Index(teacherYears, x.Year), slices.Index(teacherYears, y.Year)))
+	})
+	for _, d := range list {
+		if acc.Profile.teaches(d) {
+			mine = append(mine, d)
+		} else {
+			others = append(others, d)
+		}
+	}
+	uploads, err := a.ownDSKPs(ctx, learnerID)
+	for _, d := range uploads {
+		if d.Draft() { // read; one still being read or failed has no standards to pick
+			own = append(own, d)
+		}
+	}
+	return mine, others, own, err
+}
+
+// rphHome is the RPH prompt page, at the portal's address: the DSKP picker, the chosen DSKP's standards and the lesson's
+// details. The DSKP is the one the dskp parameter names, if the Teacher may open it; else the first of their subjects',
+// else the first published one.
+func (a *App) rphHome(w http.ResponseWriter, r *http.Request, acc teacherAccess) {
 	l, err := a.currentLearner(r)
 	if err != nil {
 		a.serverError(w, r, err)
 		return
 	}
-	d, sks, ok, err := a.openableDSKP(r.Context(), l.ID, id)
-	switch {
-	case err != nil:
+	p := &rphPage{Access: acc}
+	if p.Mine, p.Others, p.Own, err = a.rphChoices(r.Context(), l.ID, acc); err != nil {
 		a.serverError(w, r, err)
-	case !ok:
-		a.notFound(w, r)
-	default:
-		p := &rphPage{Access: acc, DSKP: d, SKs: sks, Date: a.now().In(malaysia).Format(time.DateOnly), Language: d.Language}
+		return
+	}
+	all := slices.Concat(p.Mine, p.Others, p.Own)
+	if len(all) > 0 {
+		pick := all[0]
+		if id, err := strconv.ParseInt(r.URL.Query().Get("dskp"), 10, 64); err == nil {
+			if i := slices.IndexFunc(all, func(d dskp) bool { return d.ID == id }); i >= 0 {
+				pick = all[i]
+			}
+		}
+		var ok bool
+		switch p.DSKP, p.SKs, ok, err = a.openableDSKP(r.Context(), l.ID, pick.ID); {
+		case err != nil:
+			a.serverError(w, r, err)
+			return
+		case !ok: // deleted just now
+			a.notFound(w, r)
+			return
+		}
+		p.Date, p.Language = a.now().In(malaysia).Format(time.DateOnly), p.DSKP.Language
 		// The time, class, number of murid and School logo choice last made, kept on the Teacher profile; the Admin may have no profile.
 		var students int
 		err := a.db.QueryRowContext(r.Context(), `SELECT last_time, last_class, last_students, last_use_logo FROM teacher_profiles WHERE learner_id = $1`, l.ID).Scan(&p.Time, &p.Class, &students, &p.UseLogo)
@@ -136,11 +196,21 @@ func (a *App) rphForm(w http.ResponseWriter, r *http.Request, acc teacherAccess)
 		if students > 0 {
 			p.Students = strconv.Itoa(students)
 		}
-		a.renderRPH(w, r, http.StatusOK, p)
 	}
+	a.renderRPH(w, r, http.StatusOK, p)
 }
 
-// renderRPH fills in what every RPH page shows: the portal's section, the Teacher's access and the prompts left today.
+// rphRedirect sends an old address of a DSKP, or its RPH form, to the RPH prompt page with that DSKP picked.
+func rphRedirect(w http.ResponseWriter, r *http.Request) {
+	to := portalPath
+	if id, ok := dskpID(r); ok {
+		to += "?dskp=" + strconv.FormatInt(id, 10)
+	}
+	http.Redirect(w, r, to, http.StatusSeeOther)
+}
+
+// renderRPH fills in what every RPH page shows: the portal's section, the Teacher's access and the prompts left today, and
+// for the page that takes the lesson, the DSKP picker.
 func (a *App) renderRPH(w http.ResponseWriter, r *http.Request, status int, p *rphPage) {
 	l, err := a.currentLearner(r)
 	if err != nil {
@@ -155,6 +225,21 @@ func (a *App) renderRPH(w http.ResponseWriter, r *http.Request, status int, p *r
 	name := "teachers_rph"
 	if p.Prompt != "" {
 		name = "teachers_rph_prompt"
+	} else {
+		lang, err := a.language(r)
+		if err != nil {
+			a.serverError(w, r, err)
+			return
+		}
+		if p.Access.Pro() {
+			p.ProUntil = text.Date(lang, p.Access.ProUntil.In(malaysia))
+		}
+		if p.Mine == nil && p.Others == nil && p.Own == nil { // the home page has them already
+			if p.Mine, p.Others, p.Own, err = a.rphChoices(r.Context(), l.ID, p.Access); err != nil {
+				a.serverError(w, r, err)
+				return
+			}
+		}
 	}
 	a.render(w, r, status, name, p)
 }
