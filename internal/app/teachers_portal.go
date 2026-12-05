@@ -164,7 +164,6 @@ type portalPage struct {
 	Section       string // "rph" or "profile": the current one in the portal's navigation
 	Access        teacherAccess
 	Offers        []offer      // Teachers Portal Pro by the month and by the year, on the public page and the pay page
-	ProUntil      string       // when Teachers Portal Pro ends, in the page's language, while it runs
 	Subjects      string       // the Teacher profile form's subjects as typed or saved
 	YearOptions   []yearOption // and its years
 	SubjectsError string
@@ -172,14 +171,9 @@ type portalPage struct {
 }
 
 // teachersHome is the portal's address: the public page for a Visitor, the Teacher profile form for an Account holder
-// without a profile, the portal for everyone else.
+// without a profile, the pay page once the trial and Pro have ended, the RPH prompt page for everyone else.
 func (a *App) teachersHome(w http.ResponseWriter, r *http.Request) {
 	l, err := a.currentLearner(r)
-	if err != nil {
-		a.serverError(w, r, err)
-		return
-	}
-	lang, err := a.language(r)
 	if err != nil {
 		a.serverError(w, r, err)
 		return
@@ -207,10 +201,8 @@ func (a *App) teachersHome(w http.ResponseWriter, r *http.Request) {
 	case acc.State == teacherNone:
 		http.Redirect(w, r, portalPath+"/profile", http.StatusSeeOther)
 		return
-	case acc.Pro():
-		p.ProUntil = text.Date(lang, acc.ProUntil.In(malaysia))
 	}
-	a.render(w, r, http.StatusOK, "teachers_home", p)
+	a.rphHome(w, r, acc)
 }
 
 // teacherProfileForm is the Teacher profile form, filled in with the saved profile.

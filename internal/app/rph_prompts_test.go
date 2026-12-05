@@ -48,28 +48,170 @@ func rphForm(t *testing.T, form string, sps ...string) url.Values {
 	return v
 }
 
-func TestATeacherSeesTheStandardsOfAPublishedDSKPToTickAndTheLessonDetailsToType(t *testing.T) {
+func TestTheRPHPromptPageOpensOnTheTeachersFirstSubjectDSKPAndTheLinkParameterChoosesAnother(t *testing.T) {
+	t.Parallel()
+	admin := newDSKPAdmin(t)
+	history := path.Base(admin.publishedDSKP("Sejarah", "F1"))
+	science := path.Base(admin.publishedDSKP("Sains", "Y4"))
+	maths := path.Base(admin.publishedDSKP("Matematik", "Y5"))
+	wrongYear := path.Base(admin.publishedDSKP("Sains", "Y6")) // her subject, not her year
+	admin.uploadedDSKP("Pendidikan Seni", "Y4")                // a draft of the library: nobody sees it
+	admin.application.WaitForDSKPReads()
+	teacher := newDSKPTeacher(admin)
+
+	// With none chosen: the first of her subjects' DSKPs, which is Matematik before Sains.
+	res, body := teacher.get("/teachers")
+	expectStatus(t, res, body, http.StatusOK, "RPH prompt")
+	expectAll(t, body, `<form class="rph-pick" method="get" action="/teachers"`, `name="dskp"`, `<option value="`+maths+`" selected>`,
+		`action="/teachers/dskps/`+maths+`/rph"`, "SK 1.1", "SP 1.1.1", `<select id="rph-dskp" name="dskp" data-autosubmit>`,
+		`<noscript><button class="btn btn-ghost">Open</button></noscript>`) // with no script, Open sends the picker's form as a GET
+	expectNone(t, body, `action="/teachers/dskps/`+science+`/rph"`, "Pendidikan Seni", "Teachers cannot see")
+	// The picker names each DSKP by subject, year and language: hers first, then the rest.
+	expectInOrder(t, body, "Your subjects", "Matematik · Year 5 · Malay", "Sains · Year 4 · Malay", "Other DSKPs", "Sains · Year 6 · Malay", "Sejarah · Form 1 · Malay")
+	expectNone(t, body, "Your uploads")
+
+	// One chosen by the link parameter opens with its standards, whether hers or not.
+	for _, id := range []string{science, history, wrongYear} {
+		_, body = teacher.get("/teachers?dskp=" + id)
+		expectAll(t, body, `<option value="`+id+`" selected>`, `action="/teachers/dskps/`+id+`/rph"`, "SP 1.2.1")
+		expectNone(t, body, `<option value="`+maths+`" selected>`)
+	}
+
+	// One that cannot be opened (not there, not a number, or empty) falls back to the first of hers.
+	for _, id := range []string{"999", "abc", ""} {
+		_, body = teacher.get("/teachers?dskp=" + id)
+		expectAll(t, body, `<option value="`+maths+`" selected>`)
+	}
+
+	// With none of her subjects among them, the first published one opens: Matematik, then Sains, then Sejarah.
+	other := admin.second()
+	other.loginAsNewLearner("Bob", "bob@example.com", teachersPassword)
+	other.saveTeacherProfile("Geografi", "Y4")
+	_, body = other.get("/teachers")
+	expectAll(t, body, `<option value="`+maths+`" selected>`)
+	expectNone(t, body, "Your subjects")
+}
+
+func TestTheOldDSKPListDSKPPageAndRPHFormAddressesLeadToTheRPHPromptPageWithThatDSKPPicked(t *testing.T) {
+	t.Parallel()
+	admin, teacher, id := rphTeacher(t)
+	visitor := admin.second()
+	for _, c := range []struct{ from, to string }{
+		{"/teachers/dskps", "/teachers"},
+		{"/teachers/dskps/" + id, "/teachers?dskp=" + id},
+		{"/teachers/dskps/" + id + "/rph", "/teachers?dskp=" + id},
+		{"/teachers/dskps/abc", "/teachers"},
+		{"/teachers/dskps/abc/rph", "/teachers"},
+	} {
+		for _, who := range []*site{teacher, visitor} { // a Visitor is then shown the public page, as at the portal's address
+			res, body := who.get(c.from)
+			expectStatus(t, res, body, http.StatusSeeOther, "")
+			if got := res.Header.Get("Location"); got != c.to {
+				t.Errorf("GET %s led to %q, want %q", c.from, got, c.to)
+			}
+		}
+	}
+	// The picker has the link to the upload page under it.
+	_, body := teacher.get("/teachers?dskp=" + id)
+	expectAll(t, body, `href="/teachers/upload"`, "Upload it</a>")
+}
+
+func TestTheRPHPromptPageListsATeachersOwnReadUploadsLastAndOpensThemByLink(t *testing.T) {
+	t.Parallel()
+	admin := newDSKPAdmin(t)
+	library := path.Base(admin.publishedDSKP("Sains", "Y4"))
+	ada := newProDSKPTeacher(admin)
+	bob := admin.second()
+	bob.loginAsNewLearner("Bob", "bob@example.com", teachersPassword)
+	bob.saveTeacherProfile("Sejarah", "Y4")
+
+	release := admin.ai.HoldDSKPs()
+	ada.uploadOwnDSKP("Sejarah", "Y4", "ms", pdfFile)
+	own := ada.ownDSKPID()
+	_, body := ada.get("/teachers?dskp=" + own) // still being read: no standards to pick, so Sains opens
+	expectAll(t, body, `<option value="`+library+`" selected>`)
+	expectNone(t, body, "Sejarah", "Your uploads")
+	release()
+	admin.application.WaitForDSKPReads()
+
+	_, body = ada.get("/teachers")
+	expectInOrder(t, body, "Your subjects", "Sains · Year 4 · Malay", "Your uploads", "Sejarah · Year 4 · Malay · Unchecked")
+	_, body = ada.get("/teachers?dskp=" + own)
+	expectAll(t, body, `<option value="`+own+`" selected>`, `action="/teachers/dskps/`+own+`/rph"`, "SP 1.1.1")
+
+	// Nobody else's: another Teacher's page does not list it, and opening it falls back.
+	_, body = bob.get("/teachers?dskp=" + own)
+	expectNone(t, body, "Your uploads", `<option value="`+own+`"`)
+}
+
+func TestEachStandardKandunganIsFoldedAndOpensOnlyWhereASPIsTickedWithItsPickedCount(t *testing.T) {
 	t.Parallel()
 	_, teacher, id := rphTeacher(t)
+	res, form := teacher.get("/teachers?dskp=" + id)
+	expectStatus(t, res, form, http.StatusOK, "Pick the standards")
+	expectAll(t, form, "Class details")
+	expectNone(t, form, "for this lesson", "Lesson details")
+	expectAll(t, form, "Tema 1: Kajian Saintifik", "SP 1.1.1", "SP 1.1.2", "SP 1.2.1", "0 standards picked")
+	if n := strings.Count(form, `<details class="rph-sk">`); n != 2 {
+		t.Errorf("%d SKs are folded, want both", n)
+	}
+	expectNone(t, form, `<details class="rph-sk" open>`)
+	expectAll(t, form, `<span class="rph-n"></span>`)
 
-	_, body := teacher.get("/teachers/dskps/" + id)
-	expectAll(t, body, `href="/teachers/dskps/`+id+`/rph"`)
-	res, body := teacher.get("/teachers/dskps/" + id + "/rph")
-	expectStatus(t, res, body, http.StatusOK, "Sains")
-	expectAll(t, body, `action="/teachers/dskps/`+id+`/rph"`, "Tema 1: Kajian Saintifik", "SK 1.1", "SK 1.2", "Memahami kemahiran saintifik",
-		"SP 1.1.1", "Mengenal pasti kemahiran proses sains", "SP 1.1.2", "SP 1.2.1",
-		`name="date"`, `name="time"`, `name="class"`, `name="students"`, `name="notes"`, `name="language"`,
-		"3 of 3 RPH prompts left today")
-	if got := spIDs(t, body); len(got) != 3 {
-		t.Errorf("the form has check boxes for %v, want the 3 SPs", got)
+	// Posted with a mistake, the SK holding the ticked SPs is open with its count and the other is folded.
+	bad := rphForm(t, form, "1.1.1", "1.1.2")
+	bad.Set("date", "")
+	res, body := teacher.post("/teachers/dskps/"+id+"/rph", bad)
+	expectStatus(t, res, body, http.StatusUnprocessableEntity, "Enter the date of the class.")
+	expectInOrder(t, body, `<details class="rph-sk" open>`, "SK 1.1", `<span class="rph-n">2 picked</span>`, "SP 1.1.1", `<details class="rph-sk">`, "SK 1.2", `<span class="rph-n"></span>`)
+	expectAll(t, body, "2 standards picked", `data-single="%d standard picked"`, `data-plural="%d standards picked"`, `data-sk-picked="%d picked"`)
+
+	bad = rphForm(t, form, "1.2.1")
+	bad.Set("date", "")
+	_, body = teacher.postAsking("/teachers/dskps/"+id+"/rph", "ms", bad)
+	expectAll(t, body, "1 standard dipilih", `<span class="rph-n">1 dipilih</span>`)
+
+	// The counts follow the check boxes through a small static script, which the page loads and holds none of itself.
+	src := regexp.MustCompile(`<script src="(/static/rph\.js\?v=[^"]+)" defer></script>`).FindStringSubmatch(form)
+	if src == nil {
+		t.Fatalf("the page does not load rph.js from a static, fingerprinted URL")
+	}
+	res, js := teacher.get(src[1])
+	if res.StatusCode != http.StatusOK || !strings.Contains(res.Header.Get("Content-Type"), "javascript") || !strings.Contains(js, "data-autosubmit") {
+		t.Errorf("GET %s = %d %q, want the RPH page's script", src[1], res.StatusCode, res.Header.Get("Content-Type"))
+	}
+	if inline := regexp.MustCompile(`<script(\s[^>]*)?>[^<]`).FindString(form); inline != "" {
+		t.Errorf("the page has an inline script %q, which the policy blocks", inline)
 	}
 }
 
-func TestThePortalsHomeLeadsToTheDSKPsToMakeAnRPHPromptFrom(t *testing.T) {
+func TestTheLessonDetailsAreUnderTheStandardsPrefilledWithMoreOptionsFoldedBelowAndTheMakeButtonLast(t *testing.T) {
 	t.Parallel()
-	_, teacher, _ := rphTeacher(t)
-	_, body := teacher.get("/teachers")
-	expectAll(t, body, `href="/teachers/dskps"`, "Pick a DSKP and tick the standards for your class to make an RPH prompt.")
+	admin, teacher, id := rphTeacher(t)
+	admin.atMYT("2026-11-17 09:00")
+
+	// A first time: today's date, and nothing else to prefill; notes, language and logo are under More options.
+	_, body := teacher.get("/teachers?dskp=" + id)
+	expectAll(t, body, `name="date" value="2026-11-17"`, `name="time" value=""`, `name="class" value=""`, `<option value="ms" selected>`)
+	expectInOrder(t, body, "SP 1.2.1", `name="date"`, `name="time"`, `name="class"`, `name="students"`, `<details class="rph-more">`, "More options",
+		`name="notes"`, `name="language"`, `name="logo"`, "</details>", `class="rph-bar"`, "Make the RPH prompt", "0 standards picked")
+	expectNone(t, body, `class="rph-more" open`, `name="logo" value="1" checked`)
+
+	// After one made, the time, class and murid come back prefilled, and the date is today's again.
+	_, form := teacher.get("/teachers?dskp=" + id)
+	res, made := teacher.post("/teachers/dskps/"+id+"/rph", rphForm(t, form, "1.1.1"))
+	expectStatus(t, res, made, http.StatusOK, "Your RPH prompt")
+	admin.atMYT("2026-11-18 09:00")
+	_, body = teacher.get("/teachers?dskp=" + id)
+	expectAll(t, body, `name="date" value="2026-11-18"`, `name="time" value="8.00 - 9.00 pagi"`, `name="class" value="4 Bestari"`, `name="students" value="31"`)
+	expectNone(t, body, "kad gambar")
+
+	// With a mistake, More options is open and keeps what was typed in it.
+	bad := rphForm(t, form, "1.1.1")
+	bad.Set("notes", strings.Repeat("x", 1001))
+	bad.Set("language", "en")
+	_, body = teacher.post("/teachers/dskps/"+id+"/rph", bad)
+	expectAll(t, body, `<details class="rph-more" open>`, `<option value="en" selected>`)
 }
 
 // A Teacher's own upload, read and unchecked, makes RPH prompts like a published DSKP; nobody else's does, and neither does
@@ -85,27 +227,26 @@ func TestATeacherMakesRPHPromptsFromTheirOwnUploadedDSKPAndNoOnesElse(t *testing
 	release := admin.ai.HoldDSKPs()
 	res, body := ada.uploadOwnDSKP("Sejarah", "Y4", "ms", pdfFile)
 	expectStatus(t, res, body, http.StatusSeeOther, "")
-	own := path.Base(res.Header.Get("Location"))
-	res, body = ada.get("/teachers/dskps/" + own + "/rph") // still being read: no standards to tick
+	own := ada.ownDSKPID()
+	res, body = ada.post("/teachers/dskps/"+own+"/rph", url.Values{"sp": {"1"}}) // still being read: no standards to tick
 	expectStatus(t, res, body, http.StatusNotFound, "")
-	_, body = ada.get("/teachers/dskps/" + own)
-	expectNone(t, body, "/rph")
+	_, body = ada.get("/my-folder/ada-example-com")
+	expectAll(t, body, "Sejarah")
+	expectNone(t, body, "/teachers?dskp="+own)
 	release()
 	admin.application.WaitForDSKPReads()
 
-	_, body = ada.get("/teachers/dskps/" + own)
-	expectAll(t, body, `href="/teachers/dskps/`+own+`/rph"`)
-	res, form := ada.get("/teachers/dskps/" + own + "/rph")
+	_, body = ada.get("/my-folder/ada-example-com")
+	expectAll(t, body, `href="/teachers?dskp=`+own+`"`)
+	res, form := ada.get("/teachers?dskp=" + own)
 	expectStatus(t, res, form, http.StatusOK, "Sejarah")
 	res, body = ada.post("/teachers/dskps/"+own+"/rph", rphForm(t, form, "1.1.1"))
 	expectStatus(t, res, body, http.StatusOK, "Your RPH prompt")
 	expectAll(t, promptOf(t, body), "Mata pelajaran: Sejarah", "Standard Pembelajaran (SP) 1.1.1")
 
-	res, body = bob.get("/teachers/dskps/" + own + "/rph")
-	expectStatus(t, res, body, http.StatusNotFound, "")
 	res, body = bob.post("/teachers/dskps/"+own+"/rph", rphForm(t, form, "1.1.1"))
 	expectStatus(t, res, body, http.StatusNotFound, "")
-	res, body = admin.get("/teachers/dskps/" + own + "/rph")
+	res, body = admin.post("/teachers/dskps/"+own+"/rph", rphForm(t, form, "1.1.1"))
 	expectStatus(t, res, body, http.StatusNotFound, "")
 }
 
@@ -113,7 +254,7 @@ func TestAnRPHPromptIsBuiltFromTheTickedStandardsAndTheLessonDetailsWithNoAICall
 	t.Parallel()
 	admin, teacher, id := rphTeacher(t)
 	asked := len(admin.ai.DSKPRequests())
-	_, form := teacher.get("/teachers/dskps/" + id + "/rph")
+	_, form := teacher.get("/teachers?dskp=" + id)
 
 	res, body := teacher.post("/teachers/dskps/"+id+"/rph", rphForm(t, form, "1.1.1", "1.1.2"))
 	expectStatus(t, res, body, http.StatusOK, "Your RPH prompt")
@@ -142,7 +283,7 @@ func TestThePromptIsInTheDSKPsLanguageUnlessTheTeacherSwitchesIt(t *testing.T) {
 	admin.post("/admin/dskps/"+english+"/publish", nil)
 
 	// A Malay DSKP's form asks for Malay, and the prompt is in Malay with its English twin beside it.
-	_, form := teacher.get("/teachers/dskps/" + id + "/rph")
+	_, form := teacher.get("/teachers?dskp=" + id)
 	expectAll(t, form, `<option value="ms" selected>`)
 	_, body = teacher.post("/teachers/dskps/"+id+"/rph", rphForm(t, form, "1.1.1"))
 	expectAll(t, promptOf(t, body), "Mata pelajaran: Sains", "Tulis RPH dalam Bahasa Melayu")
@@ -160,7 +301,7 @@ func TestThePromptIsInTheDSKPsLanguageUnlessTheTeacherSwitchesIt(t *testing.T) {
 
 	// An English DSKP's form asks for English. (The next day, so the earlier prompts do not count.)
 	admin.atMYT("2026-11-18 09:00")
-	_, form = teacher.get("/teachers/dskps/" + english + "/rph")
+	_, form = teacher.get("/teachers?dskp=" + english)
 	expectAll(t, form, `<option value="en" selected>`)
 	_, body = teacher.post("/teachers/dskps/"+english+"/rph", rphForm(t, form, "1.1.1"))
 	expectAll(t, promptOf(t, body), "Subject: Science", "Write the RPH in English")
@@ -176,8 +317,8 @@ func TestAFormWithAMistakeMakesNoPromptCountsNoneAndComesBackAsTyped(t *testing.
 	t.Parallel()
 	admin, teacher, id := rphTeacher(t)
 	other := path.Base(admin.publishedDSKP("Matematik", "Y4"))
-	_, form := teacher.get("/teachers/dskps/" + id + "/rph")
-	_, otherForm := teacher.get("/teachers/dskps/" + other + "/rph")
+	_, form := teacher.get("/teachers?dskp=" + id)
+	_, otherForm := teacher.get("/teachers?dskp=" + other)
 
 	with := func(v url.Values, key, value string) url.Values { v.Set(key, value); return v }
 	for _, c := range []struct {
@@ -238,7 +379,7 @@ func TestATeacherMakesAtMostThreeRPHPromptsADayAndTheFourthIsToldWhenMoreCome(t 
 	t.Parallel()
 	admin, teacher, id := rphTeacher(t)
 	admin.atMYT("2026-11-16 23:30")
-	_, form := teacher.get("/teachers/dskps/" + id + "/rph")
+	_, form := teacher.get("/teachers?dskp=" + id)
 
 	for i, left := range []string{"2 of 3", "1 of 3", "0 of 3"} {
 		res, body := teacher.post("/teachers/dskps/"+id+"/rph", rphForm(t, form, "1.1.1")) // the same lesson again counts too
@@ -258,10 +399,10 @@ func TestATeacherMakesAtMostThreeRPHPromptsADayAndTheFourthIsToldWhenMoreCome(t 
 
 	// Looking again changes nothing, and no prompt made is shown: no history. The form has only the kelas, masa and murid
 	// last typed, prefilled.
-	_, body = teacher.get("/teachers/dskps/" + id + "/rph")
+	_, body = teacher.get("/teachers?dskp=" + id)
 	expectAll(t, body, "0 of 3 RPH prompts left today", `name="class" value="4 Bestari"`)
 	expectNone(t, body, "Rancangan Pelajaran Harian", "kad gambar", "readonly")
-	for _, p := range []string{"/teachers", "/teachers/dskps", "/teachers/dskps/" + id} {
+	for _, p := range []string{"/teachers/profile", "/teachers/upload"} {
 		_, body = teacher.get(p)
 		expectNone(t, body, "Rancangan Pelajaran Harian", "4 Bestari")
 	}
@@ -285,7 +426,7 @@ func TestOPRPromptsMadeTodayDoNotUseUpTheDaysRPHPrompts(t *testing.T) {
 		res, body := teacher.post("/teachers/opr", oprForm("1"))
 		expectStatus(t, res, body, http.StatusOK, "Your OPR prompt")
 	}
-	_, form := teacher.get("/teachers/dskps/" + id + "/rph")
+	_, form := teacher.get("/teachers?dskp=" + id)
 	expectAll(t, form, "3 of 3 RPH prompts left today")
 	for _, left := range []string{"2 of 3", "1 of 3", "0 of 3"} {
 		res, body := teacher.post("/teachers/dskps/"+id+"/rph", rphForm(t, form, "1.1.1"))
@@ -298,7 +439,7 @@ func TestOPRPromptsMadeTodayDoNotUseUpTheDaysRPHPrompts(t *testing.T) {
 func TestTheDailyPromptLimitResetsAtMalaysiaMidnightNotUTCMidnight(t *testing.T) {
 	t.Parallel()
 	admin, teacher, id := rphTeacher(t)
-	_, form := teacher.get("/teachers/dskps/" + id + "/rph")
+	_, form := teacher.get("/teachers?dskp=" + id)
 	make := func(at string) (int, string) {
 		admin.atMYT(at)
 		res, body := teacher.post("/teachers/dskps/"+id+"/rph", rphForm(t, form, "1.1.1"))
@@ -317,7 +458,7 @@ func TestTheDailyPromptLimitResetsAtMalaysiaMidnightNotUTCMidnight(t *testing.T)
 		}
 	}
 	admin.atMYT("2026-11-16 23:59")
-	_, body := teacher.get("/teachers/dskps/" + id + "/rph")
+	_, body := teacher.get("/teachers?dskp=" + id)
 	expectAll(t, body, "0 of 3 RPH prompts left today")
 
 	status, body := make("2026-11-17 00:00") // Malaysia midnight, which is 16:00 UTC on the 16th
@@ -339,7 +480,7 @@ func TestTheDailyPromptLimitResetsAtMalaysiaMidnightNotUTCMidnight(t *testing.T)
 func TestPromptsMadeAtOnceCannotPassTheDailyLimit(t *testing.T) {
 	t.Parallel()
 	_, teacher, id := rphTeacher(t)
-	_, form := teacher.get("/teachers/dskps/" + id + "/rph")
+	_, form := teacher.get("/teachers?dskp=" + id)
 	var wg sync.WaitGroup
 	var ok atomic.Int32
 	for range 8 {
@@ -358,43 +499,47 @@ func TestPromptsMadeAtOnceCannotPassTheDailyLimit(t *testing.T) {
 func TestOnlyWhoseTrialRunsOrIsTheAdminMakesRPHPromptsFromPublishedDSKPsOnly(t *testing.T) {
 	t.Parallel()
 	admin, teacher, id := rphTeacher(t)
-	_, form := teacher.get("/teachers/dskps/" + id + "/rph")
+	_, form := teacher.get("/teachers?dskp=" + id)
 	draft := path.Base(admin.uploadedDSKP("Sejarah", "F1"))
 	admin.application.WaitForDSKPReads()
 
+	// A Visitor is shown the public page, whatever DSKP the link names, and makes no prompt.
 	visitor := admin.second()
-	res, body := visitor.get("/teachers/dskps/" + id + "/rph")
-	expectRedirect(t, res, body, "/login?next=%2Fteachers%2Fdskps%2F"+id+"%2Frph")
+	res, body := visitor.get("/teachers?dskp=" + id)
+	expectStatus(t, res, body, http.StatusOK, "Register a Teachers Portal account")
+	expectNone(t, body, `name="sp"`, "Sains")
 	res, body = visitor.post("/teachers/dskps/"+id+"/rph", rphForm(t, form, "1.1.1"))
 	expectRedirect(t, res, body, "/login")
 
 	noProfile := admin.second()
 	noProfile.loginAsNewLearner("Bob", "bob@example.com", teachersPassword)
-	res, body = noProfile.get("/teachers/dskps/" + id + "/rph")
+	res, body = noProfile.get("/teachers?dskp=" + id)
 	expectRedirect(t, res, body, "/teachers/profile")
 	res, body = noProfile.post("/teachers/dskps/"+id+"/rph", rphForm(t, form, "1.1.1"))
 	expectRedirect(t, res, body, "/teachers/profile")
 
-	// A DSKP still a draft, one that is not there and an id that is not a number are not found.
+	// A DSKP still a draft, one that is not there and an id that is not a number open the first of hers, and make no prompt.
 	for _, other := range []string{draft, "999", "abc"} {
-		res, body = teacher.get("/teachers/dskps/" + other + "/rph")
-		if other == "abc" || other == "999" || other == draft {
-			expectStatus(t, res, body, http.StatusNotFound, "")
-		}
+		_, body = teacher.get("/teachers?dskp=" + other)
+		expectAll(t, body, `<option value="`+id+`" selected>`)
+		expectNone(t, body, "Sejarah")
 		res, body = teacher.post("/teachers/dskps/"+other+"/rph", rphForm(t, form, "1.1.1"))
 		expectStatus(t, res, body, http.StatusNotFound, "")
 	}
 
 	// The Admin passes without a profile.
-	res, body = admin.get("/teachers/dskps/" + id + "/rph")
+	res, body = admin.get("/teachers?dskp=" + id)
 	expectStatus(t, res, body, http.StatusOK, "3 of 3 RPH prompts left today")
+	expectAll(t, body, "the portal is open to you without a trial", `<option value="`+id+`" selected>`)
+	expectNone(t, body, "Your subjects")
 	res, body = admin.post("/teachers/dskps/"+id+"/rph", rphForm(t, form, "1.1.1"))
 	expectStatus(t, res, body, http.StatusOK, "2 of 3 RPH prompts left today")
 
 	// Once the trial has ended only the pay page is left, and no prompt is made.
 	admin.ageTrial(14)
-	res, body = teacher.get("/teachers/dskps/" + id + "/rph")
-	expectRedirect(t, res, body, "/teachers")
+	res, body = teacher.get("/teachers?dskp=" + id)
+	expectStatus(t, res, body, http.StatusOK, "Your free trial has ended.")
+	expectNone(t, body, `name="sp"`)
 	res, body = teacher.post("/teachers/dskps/"+id+"/rph", rphForm(t, form, "1.1.1"))
 	expectRedirect(t, res, body, "/teachers")
 	if n := teacher.countRPHPrompts(); n != 1 {
@@ -405,7 +550,7 @@ func TestOnlyWhoseTrialRunsOrIsTheAdminMakesRPHPromptsFromPublishedDSKPsOnly(t *
 func TestThePromptAsksTheChatbotForEverySectionOfAnRPHInBothLanguagesAndCopyingIsOneClick(t *testing.T) {
 	t.Parallel()
 	_, teacher, id := rphTeacher(t)
-	_, form := teacher.get("/teachers/dskps/" + id + "/rph")
+	_, form := teacher.get("/teachers?dskp=" + id)
 	v := rphForm(t, form, "1.2.1")
 	v.Set("language", "en")
 	_, body := teacher.post("/teachers/dskps/"+id+"/rph", v)

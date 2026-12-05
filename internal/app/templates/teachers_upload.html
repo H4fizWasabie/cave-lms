@@ -1,9 +1,9 @@
-{{define "title"}}{{t .Lang "teachers.nav.dskps"}} · {{t .Lang "teachers.title"}}{{end}}
+{{define "title"}}{{t .Lang "dskps.upload"}} · {{t .Lang "teachers.title"}}{{end}}
 {{define "content"}}
     <div class="wrap wrap-narrow page-pad">
+      <p class="crumbs"><a href="/teachers">{{t .Lang "teachers.nav.rph"}}</a></p>
       <div class="page-head">
-        <h1>{{t .Lang "teachers.nav.dskps"}}</h1>
-        <p>{{t .Lang "teachers.dskps.lede"}}</p>
+        <h1>{{t .Lang "dskps.upload"}}</h1>
         {{- if .Off}}
         <p role="status">{{t .Lang "teachers.dskps.off"}}</p>
         {{- end}}
@@ -16,11 +16,10 @@
       <p class="up-err" role="alert">{{t .Lang "teachers.dskps.limit" .Max (.ResetsOn .Lang)}}</p>
       {{- end}}
       {{- if and .CanUpload (not .Off)}}
-      <h2>{{t .Lang "dskps.upload"}}</h2>
       <p>{{t .Lang "teachers.dskps.upload-lede"}}</p>
       <p role="status">{{t .Lang "teachers.dskps.left" .Left .Max}}{{if not .Left}} {{t .Lang "teachers.dskps.resets" (.ResetsOn .Lang)}}{{end}}</p>
       {{- if .Left}}
-      <form class="form" method="post" action="/teachers/dskps" enctype="multipart/form-data">
+      <form class="form" method="post" action="/teachers/upload" enctype="multipart/form-data">
         <div class="field-grid field-grid-2">
           <div class="field"><label for="subject">{{t .Lang "dskps.subject"}}</label><input id="subject" type="text" name="subject" value="{{.Subject}}" maxlength="100" required></div>
           <div class="field"><label for="year">{{t .Lang "dskps.year"}}</label>
@@ -42,35 +41,9 @@
       </form>
       {{- end}}
       {{- end}}
-      {{- if .Own}}
-      <h2>{{t .Lang "teachers.dskps.own"}}</h2>
-      <ul class="dskp-list">
-        {{- range .Own}}
-        <li><a href="/teachers/dskps/{{.ID}}">{{.Subject}}</a> · {{t $.Lang (print "teachers.year." .Year)}} · {{t $.Lang (print "dskps.language." .Language)}} · {{if .Draft}}{{t $.Lang "teachers.dskps.unchecked"}}{{else}}{{t $.Lang (print "dskps.state." .State)}}{{end}}</li>
-        {{- end}}
-      </ul>
+      {{- if .Reading}}
+      <p role="status">{{t .Lang "teachers.dskps.reading"}}</p>
       {{- end}}
-      {{- if or .Mine .Others}}
-      <h2>{{t .Lang "teachers.dskps.mine"}}</h2>
-      {{- if .Mine}}
-      <ul class="dskp-list">
-        {{- range .Mine}}
-        <li><a href="/teachers/dskps/{{.ID}}">{{.Subject}}</a> · {{t $.Lang (print "teachers.year." .Year)}} · {{t $.Lang (print "dskps.language." .Language)}}</li>
-        {{- end}}
-      </ul>
-      {{- else}}
-      <p>{{t .Lang "teachers.dskps.none-mine"}}</p>
-      {{- end}}
-      {{- if .Others}}
-      <h2>{{t .Lang "teachers.dskps.others"}}</h2>
-      <ul class="dskp-list">
-        {{- range .Others}}
-        <li><a href="/teachers/dskps/{{.ID}}">{{.Subject}}</a> · {{t $.Lang (print "teachers.year." .Year)}} · {{t $.Lang (print "dskps.language." .Language)}}</li>
-        {{- end}}
-      </ul>
-      {{- end}}
-      {{- else}}
-      <p>{{t .Lang "teachers.dskps.none"}}</p>
-      {{- end}}
+      <p>{{t .Lang "teachers.dskps.in-folder"}} <a href="/my-folder/{{.Learner.Username}}">{{t .Lang "nav.my-folder"}}</a>.</p>
     </div>
 {{end}}

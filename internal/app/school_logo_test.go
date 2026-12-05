@@ -59,7 +59,7 @@ func TestTheOPRPromptPageRemindsTheTeacherToAttachTheSchoolLogoOnlyWhenTicked(t 
 func TestTickingTheSchoolLogoOnAnRPHPromptTellsTheChatbotToPutTheAttachedLogoAtTheTopAndReturnADownloadableDocumentInBothLanguages(t *testing.T) {
 	t.Parallel()
 	_, teacher, id := rphTeacher(t)
-	_, form := teacher.get("/teachers/dskps/" + id + "/rph")
+	_, form := teacher.get("/teachers?dskp=" + id)
 
 	v := rphForm(t, form, "1.1.1")
 	v.Set("logo", "1")
@@ -77,18 +77,18 @@ func TestTickingTheSchoolLogoOnAnRPHPromptTellsTheChatbotToPutTheAttachedLogoAtT
 func TestTheRPHFormOffersAnUntickedUseMySchoolLogoBoxAndNoFileField(t *testing.T) {
 	t.Parallel()
 	_, teacher, id := rphTeacher(t)
-	_, body := teacher.get("/teachers/dskps/" + id + "/rph")
+	_, body := teacher.get("/teachers?dskp=" + id)
 	expectAll(t, body, `<input type="checkbox" name="logo" value="1">`, "Use my school logo")
 	expectNone(t, body, `type="file"`, `name="logo" value="1" checked`)
 	teacher.switchLanguage("ms", "/")
-	_, body = teacher.get("/teachers/dskps/" + id + "/rph")
+	_, body = teacher.get("/teachers?dskp=" + id)
 	expectAll(t, body, "Guna logo sekolah saya")
 }
 
 func TestTheRPHPromptPageRemindsTheTeacherToAttachTheSchoolLogoOnlyWhenTicked(t *testing.T) {
 	t.Parallel()
 	_, teacher, id := rphTeacher(t)
-	_, form := teacher.get("/teachers/dskps/" + id + "/rph")
+	_, form := teacher.get("/teachers?dskp=" + id)
 
 	v := rphForm(t, form, "1.1.1")
 	v.Set("logo", "1")
@@ -109,9 +109,9 @@ func TestTheSchoolLogoChoiceIsKeptOnlyWhenAPromptIsMadeAndPrefillsBothFormsUntil
 	admin, teacher, id := rphTeacher(t)
 	teacher.switchLanguage("en", "/")
 	const ticked = `name="logo" value="1" checked`
-	rph, opr := "/teachers/dskps/"+id+"/rph", "/teachers/opr"
-	rphV := func() url.Values { _, f := teacher.get(rph); return rphForm(t, f, "1.1.1") }
-	_, form := teacher.get(rph)
+	rph, rphPage, opr := "/teachers/dskps/"+id+"/rph", "/teachers?dskp="+id, "/teachers/opr"
+	rphV := func() url.Values { _, f := teacher.get(rphPage); return rphForm(t, f, "1.1.1") }
+	_, form := teacher.get(rphPage)
 	expectNone(t, form, ticked)
 
 	// An OPR form with a mistake makes no prompt and is not remembered.
@@ -130,7 +130,7 @@ func TestTheSchoolLogoChoiceIsKeptOnlyWhenAPromptIsMadeAndPrefillsBothFormsUntil
 	expectStatus(t, res, body, http.StatusOK, "Your OPR prompt")
 	_, form = teacher.get(opr)
 	expectAll(t, form, ticked)
-	_, form = teacher.get(rph)
+	_, form = teacher.get(rphPage)
 	expectAll(t, form, ticked)
 
 	// An RPH prompt made without it turns it off for both.
@@ -138,7 +138,7 @@ func TestTheSchoolLogoChoiceIsKeptOnlyWhenAPromptIsMadeAndPrefillsBothFormsUntil
 	expectStatus(t, res, body, http.StatusOK, "Your RPH prompt")
 	_, form = teacher.get(opr)
 	expectNone(t, form, ticked)
-	_, form = teacher.get(rph)
+	_, form = teacher.get(rphPage)
 	expectNone(t, form, ticked)
 
 	// An RPH prompt made with it turns it on again.
@@ -172,7 +172,7 @@ func TestTheSchoolLogoChoiceIsKeptOnlyWhenAPromptIsMadeAndPrefillsBothFormsUntil
 func TestTheFormThatSavesAPromptAsASnippetCarriesThePromptOnScreenWithItsSchoolLogoLine(t *testing.T) {
 	t.Parallel()
 	_, teacher, id := rphTeacher(t)
-	_, form := teacher.get("/teachers/dskps/" + id + "/rph")
+	_, form := teacher.get("/teachers?dskp=" + id)
 	v := rphForm(t, form, "1.1.1")
 	v.Set("logo", "1")
 	_, body := teacher.post("/teachers/dskps/"+id+"/rph", v)
