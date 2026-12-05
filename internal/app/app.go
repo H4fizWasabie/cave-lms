@@ -52,6 +52,8 @@ type App struct {
 	pages                map[string]*template.Template
 	publicBaseURL        string
 	pagesBaseURL         string // where Deployments live (ADR 0024): scheme and host alone, no trailing slash
+	homeDemoURL          string // the home page's live demo link, checked; empty when unset or not https
+	homeDemoVideo        string // the home page's demo video, checked to be a YouTube id; empty when unset or not one
 	pagesHost            string // pagesBaseURL's host, to tell its requests from the main host's
 	caveTextHost         string // the CaveText website's host (ADR 0028), to tell its requests from the main host's
 	caveTextBaseURL      string // its address, which its emails link to
@@ -219,7 +221,7 @@ func New(ctx context.Context, cfg config.Config, mailer mailer.Mailer, writer ai
 		return nil, err
 	}
 
-	a := &App{db: db, mailer: mailer, writer: writer, pages: pages, publicBaseURL: strings.TrimRight(cfg.PublicBaseURL, "/"), pagesBaseURL: strings.TrimRight(cfg.PagesBaseURL, "/"), store: store, datasets: datasets, maxUpload: cfg.MaxUploadBytes, ownerEmail: cfg.OwnerEmail, caveTextExtensionIDs: cfg.CaveTextExtensionIDs, bclWebhookKey: cfg.BCLWebhookKey, bclTestPayments: cfg.BCLTestPayments, bclAPIToken: cfg.BCLAPIToken, bclAPIURL: cfg.BCLAPIURL, done: make(chan struct{}), emailKick: make(chan struct{}, 1), now: time.Now,
+	a := &App{db: db, mailer: mailer, writer: writer, pages: pages, publicBaseURL: strings.TrimRight(cfg.PublicBaseURL, "/"), pagesBaseURL: strings.TrimRight(cfg.PagesBaseURL, "/"), homeDemoURL: demoLink(cfg.HomeDemoURL), homeDemoVideo: demoVideo(cfg.HomeDemoVideo), store: store, datasets: datasets, maxUpload: cfg.MaxUploadBytes, ownerEmail: cfg.OwnerEmail, caveTextExtensionIDs: cfg.CaveTextExtensionIDs, bclWebhookKey: cfg.BCLWebhookKey, bclTestPayments: cfg.BCLTestPayments, bclAPIToken: cfg.BCLAPIToken, bclAPIURL: cfg.BCLAPIURL, done: make(chan struct{}), emailKick: make(chan struct{}, 1), now: time.Now,
 		cleaning: make(chan struct{}, maxCleanUps), cleanUpWaitLog: cleanUpWaitLog}
 	pagesURL, err := url.Parse(a.pagesBaseURL)
 	if err != nil || pagesURL.Host == "" {
@@ -673,7 +675,10 @@ func (a *App) home(w http.ResponseWriter, r *http.Request) {
 		a.serverError(w, r, err)
 		return
 	}
-	a.render(w, r, http.StatusOK, "home", &homePage{pageBase: pageBase{Learner: learner}, PublicBaseURL: a.publicBaseURL, Offers: offers})
+	if a.homeDemoVideo != "" {
+		w.Header().Set("Content-Security-Policy", sitePolicy+"; "+youTubeFramePolicy) // the player loads on a press, so only this page frames YouTube
+	}
+	a.render(w, r, http.StatusOK, "home", &homePage{pageBase: pageBase{Learner: learner}, PublicBaseURL: a.publicBaseURL, Offers: offers, DemoURL: a.homeDemoURL, VideoID: a.homeDemoVideo})
 }
 
 // homePage is the home page's data.
@@ -681,6 +686,32 @@ type homePage struct {
 	pageBase
 	PublicBaseURL string
 	Offers        []offer // CaveText Pro, the Lab Plan and the Pro Plan, for the price strip
+	DemoURL       string  // the live demo's https link, or empty: then there is no "See a live demo" button
+	VideoID       string  // the demo video's YouTube id, or empty: then there is no video section
+}
+
+// youTubeFramePolicy lets a page frame YouTube's privacy-friendly host, the demo video's player, and nothing else.
+const youTubeFramePolicy = "frame-src https://www.youtube-nocookie.com"
+
+// demoVideo is the home page's demo video when set is a YouTube id, 11 letters, digits, dashes and underscores, and is
+// otherwise dropped, so the setting can only ever name a video on YouTube.
+func demoVideo(set string) string {
+	if len(set) != 11 || strings.ContainsFunc(set, func(r rune) bool {
+		return !(r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' || r == '-' || r == '_')
+	}) {
+		return ""
+	}
+	return set
+}
+
+// demoLink is the link the home page's "See a live demo" buttons open: set is kept when it is an https:// link with a
+// host and no login or spaces, and is otherwise dropped, so the setting can never put a script or plain http link on the page.
+func demoLink(set string) string {
+	u, err := url.Parse(set)
+	if err != nil || u.Scheme != "https" || u.Host == "" || u.User != nil || strings.ContainsFunc(set, func(r rune) bool { return r <= ' ' || r == 0x7f }) {
+		return ""
+	}
+	return set
 }
 
 // about is The Cave Consult's company background, in the client's words.

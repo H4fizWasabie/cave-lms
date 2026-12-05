@@ -14,6 +14,9 @@
           </ul>
           <div class="cta-row">
             <a class="btn btn-solid btn-lg" href="/register">{{t .Lang "header.try-free"}}</a>
+            {{- if .DemoURL}}
+            <a class="btn btn-ghost btn-lg" href="{{.DemoURL}}" target="_blank" rel="noopener">{{t .Lang "home.demo"}}</a>
+            {{- end}}
           </div>
           <p class="home-trust-line">{{t .Lang "home.trust-line"}}</p>
         </div>
@@ -102,6 +105,23 @@
       </ol>
     </section>
 
+    {{- if .VideoID}}
+    <section class="section home-video">
+      <div class="wrap home-video-in">
+        <div class="home-head">
+          <h2>{{t .Lang "home.video.title"}}</h2>
+          <p>{{t .Lang "home.video.p"}}</p>
+        </div>
+        <a class="home-player" href="https://www.youtube.com/watch?v={{.VideoID}}" target="_blank" rel="noopener" data-embed="https://www.youtube-nocookie.com/embed/{{.VideoID}}" aria-label="{{t .Lang "home.video.play"}}">
+          <img src="{{static "home-dashboard.webp"}}" alt="" width="1280" height="720" loading="lazy">
+          <span class="home-play" aria-hidden="true"></span>
+          <small>{{t .Lang "home.video.tag"}}</small>
+        </a>
+      </div>
+      <script src="{{static "home-video.js"}}"></script>
+    </section>
+    {{- end}}
+
     <section class="section">
       <div class="wrap">
         <div class="home-head">
@@ -170,6 +190,9 @@
         </div>
         <div class="cta-row">
           <a class="btn btn-gold btn-lg" href="/register">{{t .Lang "header.try-free"}}</a>
+          {{- if .DemoURL}}
+          <a class="btn btn-ghost btn-lg" href="{{.DemoURL}}" target="_blank" rel="noopener">{{t .Lang "home.demo"}}</a>
+          {{- end}}
         </div>
       </div>
     </section>

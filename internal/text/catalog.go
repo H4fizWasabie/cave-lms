@@ -2974,6 +2974,13 @@ var catalog = map[string]entry{
 	"home.price.best":     {en: "Best value", ms: "Nilai terbaik"},
 	"home.price.cavehost": {en: "Includes CaveHost", ms: "Termasuk CaveHost"},
 	"home.price.see-all":  {en: "See full pricing", ms: "Lihat harga penuh"},
+	// The live demo button, in the hero and the closing band, while the demo link is set.
+	"home.demo": {en: "See a live demo", ms: "Lihat demo langsung"},
+	// The demo video section, while a video is set.
+	"home.video.title": {en: "Watch a dashboard being built", ms: "Tonton dashboard dibina"},
+	"home.video.p":     {en: "From a spreadsheet to a live dashboard in a few minutes, step by step with Coach Adam.", ms: "Daripada helaian data kepada dashboard langsung dalam beberapa minit, langkah demi langkah bersama Coach Adam."},
+	"home.video.play":  {en: "Play the demo video", ms: "Main video demo"},
+	"home.video.tag":   {en: "Demo video, YouTube", ms: "Video demo, YouTube"},
 	// The closing band.
 	"home.close.title": {en: "Ready to build your first AI dashboard?", ms: "Bersedia membina dashboard AI pertama anda?"},
 	"home.close.p":     {en: "Register for free in a minute.", ms: "Daftar percuma dalam masa seminit."},

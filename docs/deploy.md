@@ -153,6 +153,17 @@ There is no built-in model: with the key or model unset the app starts, the Exam
 - `akkjngndkjadciijkjblnojfgbbhhmnl`: the zip shared before store approval, built by CaveText's `package.sh` with a fixed key.
 - `ckbckpnpljpmcoeajhokjpombijphbkd`: the Chrome Web Store item.
 
+## Home page demo
+
+Two optional settings add the live demo and the demo video to the home page (spec #632). Add them to `/etc/cave-lms/env` with an editor, then `systemctl restart cave-lms` (or deploy); no code change is needed:
+
+```sh
+HOME_DEMO_URL=https://...     # optional: the example dashboard "See a live demo" opens
+HOME_DEMO_VIDEO=...           # optional: the demo video's YouTube id, the 11 characters after v= in its address
+```
+
+Unset, each is left out: with no `HOME_DEMO_URL` the hero and the closing band have no "See a live demo" button, and with no `HOME_DEMO_VIDEO` there is no "Watch a dashboard being built" section. A value that is wrong is ignored the same way, with no error at start: `HOME_DEMO_URL` must be an `https://` link with a host, and `HOME_DEMO_VIDEO` exactly 11 letters, digits, dashes or underscores (an id, not an address). The video shows as a still with a play button and loads YouTube's player (`youtube-nocookie.com`) only when pressed; without scripts the button is a link to the video on YouTube. While a video is set the home page, and only it, adds `frame-src https://www.youtube-nocookie.com` to its Content-Security-Policy.
+
 ## Email
 
 Verification and password reset emails go through [Brevo](https://www.brevo.com) when `BREVO_API_KEY` is set, else through [Resend](https://resend.com) when `RESEND_API_KEY` is set; `BREVO_API_KEY` takes precedence, and the start-up log says which provider is used. To switch back to Resend, unset `BREVO_API_KEY` and restart.
