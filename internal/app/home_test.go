@@ -33,32 +33,12 @@ func TestTheHomeHeroSaysBuildAIDashboardsAndPutThemOnlineInBothLanguages(t *test
 
 var homeAnchor = regexp.MustCompile(`href="/#([a-z-]+)"`)
 
-// homeWith is a signed-in Learner's site with the Lab and CaveHost switched on or off for them, as the header tests set them.
-func homeWith(t *testing.T, lab, cavehost bool) *site {
-	t.Helper()
-	admin, ada := caveHostSite(t)
-	if lab {
-		admin.createPlan("Lab Monthly", "30", "3")
-		admin.assignPlan("ada@example.com", admin.onlyPlanID())
-	}
-	if cavehost {
-		admin.assignCaveHost("ada@example.com", 30)
-	}
-	return ada
-}
-
-var homeSwitches = []struct {
-	name          string
-	lab, cavehost bool
-}{{"both off", false, false}, {"Lab only", true, false}, {"CaveHost only", false, true}, {"both on", true, true}}
-
-// The dark band of 01 Build, 02 Deploy and 03 Share comes straight after the hero, while at least one of the Lab and CaveHost is on.
-func TestTheHomeBandShowsOnlyWhileTheLabOrCaveHostIsOn(t *testing.T) {
+// The dark band of 01 Build, 02 Deploy and 03 Share comes straight after the hero, for every reader.
+func TestTheHomeBandShowsForEveryone(t *testing.T) {
 	t.Parallel()
-	for _, c := range homeSwitches {
-		t.Run(c.name, func(t *testing.T) {
+	for _, r := range readers(t) {
+		t.Run(r.name, func(t *testing.T) {
 			t.Parallel()
-			s := homeWith(t, c.lab, c.cavehost)
 			for lang, steps := range map[string][]string{
 				"en": {"01", "Build", "Start from your own data: an Excel or CSV file, or a Google Sheet.",
 					"02", "Deploy", "Put it online and it gets its own link.",
@@ -67,11 +47,7 @@ func TestTheHomeBandShowsOnlyWhileTheLabOrCaveHostIsOn(t *testing.T) {
 					"02", "Deploy", "Letakkan dalam talian dan ia mendapat pautannya sendiri.",
 					"03", "Kongsi", "Hantar pautan kepada bos atau pasukan anda. Tambah data baharu dan ia dikemas kini."},
 			} {
-				_, body := s.getAsking("/", lang)
-				if !c.lab && !c.cavehost {
-					expectNone(t, mainOf(body), steps[2], steps[5], steps[8])
-					continue
-				}
+				_, body := r.s.getAsking("/", lang)
 				expectInOrder(t, mainOf(body), "<h1", steps[2], steps[5], steps[8])
 				expectInOrder(t, homeSections(body)[1], steps...)
 			}
@@ -79,32 +55,31 @@ func TestTheHomeBandShowsOnlyWhileTheLabOrCaveHostIsOn(t *testing.T) {
 	}
 }
 
-// Ways in lists the Lab, CaveHost, CaveText and Teachers Portal, each with who it is for, one sentence and a button; the Lab and
-// CaveHost rows only while those are on.
-func TestTheWaysInListsEachProductWithItsButtonAndFollowsTheSwitches(t *testing.T) {
+// Ways in lists the Lab, CaveHost, CaveText and Teachers Portal for everyone, each with who it is for, one sentence and a button. The
+// Lab and CaveHost buttons go to their pages for a reader they are open to and to Pricing for everyone else.
+func TestTheWaysInListsEachProductWithItsButtonForEveryone(t *testing.T) {
 	t.Parallel()
-	type row struct{ who, sentence, button string }
+	type row struct{ who, sentence, button, label string }
 	rows := map[string]map[string]row{
 		"en": {
-			"lab":      {"For anyone who wants to build", "Turn Excel data into a dashboard and put it online with its own link. Paid, with the Lab Plan.", `href="/lab">Open the Lab<`},
-			"cavehost": {"For a live page with no code", "Share a Google Sheet and we build a page from it that updates with the sheet. Paid, with the Pro Plan.", `href="/cavehost">See CaveHost<`},
-			"cavetext": {"For everyone, free to start", "Save and reuse your best ChatGPT and Gemini prompts. Master prompts with CaveText Pro.", `href="/cavetext">Open CaveText<`},
-			"teachers": {"For teachers, 14 days free", "RPH prompts from any DSKP and One Page Report (OPR) prompts, in BM or English.", `href="/teachers">Start the trial<`},
+			"lab":      {"For anyone who wants to build", "Turn Excel data into a dashboard and put it online with its own link. Paid, with the Lab Plan.", `>Open the Lab<`, ""},
+			"cavehost": {"For a live page with no code", "Share a Google Sheet and we build a page from it that updates with the sheet. Paid, with the Pro Plan.", `>See CaveHost<`, ""},
+			"cavetext": {"For everyone, free to start", "Save and reuse your best ChatGPT and Gemini prompts. Master prompts with CaveText Pro.", `href="/cavetext">Open CaveText<`, ""},
+			"teachers": {"For teachers, 14 days free", "RPH prompts from any DSKP and One Page Report (OPR) prompts, in BM or English.", `href="/teachers">Start the trial<`, ""},
 		},
 		"ms": {
-			"lab":      {"Untuk sesiapa yang ingin membina", "Tukarkan data Excel menjadi dashboard dan letakkannya dalam talian dengan pautannya sendiri. Berbayar, dengan Pelan Lab.", `href="/lab">Buka Lab<`},
-			"cavehost": {"Untuk halaman langsung tanpa kod", "Kongsi Google Sheet dan kami bina halaman daripadanya yang dikemas kini bersama helaian itu. Berbayar, dengan Pelan Pro.", `href="/cavehost">Lihat CaveHost<`},
-			"cavetext": {"Untuk semua orang, percuma untuk bermula", "Simpan dan guna semula prompt ChatGPT dan Gemini terbaik anda. Master prompt dengan CaveText Pro.", `href="/cavetext">Buka CaveText<`},
-			"teachers": {"Untuk guru, percuma 14 hari", "Prompt RPH daripada mana-mana DSKP dan prompt One Page Report (OPR), dalam BM atau Bahasa Inggeris.", `href="/teachers">Mulakan percubaan<`},
+			"lab":      {"Untuk sesiapa yang ingin membina", "Tukarkan data Excel menjadi dashboard dan letakkannya dalam talian dengan pautannya sendiri. Berbayar, dengan Pelan Lab.", `>Buka Lab<`, ""},
+			"cavehost": {"Untuk halaman langsung tanpa kod", "Kongsi Google Sheet dan kami bina halaman daripadanya yang dikemas kini bersama helaian itu. Berbayar, dengan Pelan Pro.", `>Lihat CaveHost<`, ""},
+			"cavetext": {"Untuk semua orang, percuma untuk bermula", "Simpan dan guna semula prompt ChatGPT dan Gemini terbaik anda. Master prompt dengan CaveText Pro.", `href="/cavetext">Buka CaveText<`, ""},
+			"teachers": {"Untuk guru, percuma 14 hari", "Prompt RPH daripada mana-mana DSKP dan prompt One Page Report (OPR), dalam BM atau Bahasa Inggeris.", `href="/teachers">Mulakan percubaan<`, ""},
 		},
 	}
 	titles := map[string]string{"en": "Ways in. Pick the one that fits you.", "ms": "Pilih jalan masuk yang sesuai dengan anda."}
-	for _, c := range homeSwitches {
-		t.Run(c.name, func(t *testing.T) {
+	for _, r := range readers(t) {
+		t.Run(r.name, func(t *testing.T) {
 			t.Parallel()
-			s := homeWith(t, c.lab, c.cavehost)
 			for lang, byProduct := range rows {
-				_, body := s.getAsking("/", lang)
+				_, body := r.s.getAsking("/", lang)
 				_, ways, ok := strings.Cut(mainOf(body), titles[lang])
 				if !ok {
 					t.Fatalf("%s home page has no %q", lang, titles[lang])
@@ -112,13 +87,22 @@ func TestTheWaysInListsEachProductWithItsButtonAndFollowsTheSwitches(t *testing.
 				ways, _, _ = strings.Cut(ways, "</section>")
 				var shown []string
 				for _, p := range []string{"lab", "cavehost", "cavetext", "teachers"} {
-					if (p == "lab" && !c.lab) || (p == "cavehost" && !c.cavehost) {
-						expectNone(t, ways, byProduct[p].who, byProduct[p].sentence, `href="/`+p+`"`)
-						continue
+					button := byProduct[p].button
+					switch p {
+					case "lab":
+						button = `href="` + goesTo(r.lab, "/lab") + `"` + button
+					case "cavehost":
+						button = `href="` + goesTo(r.cavehost, "/cavehost") + `"` + button
 					}
-					shown = append(shown, byProduct[p].who, byProduct[p].sentence, byProduct[p].button)
+					shown = append(shown, byProduct[p].who, byProduct[p].sentence, button)
 				}
 				expectInOrder(t, ways, shown...)
+				if !r.lab {
+					expectNone(t, ways, `href="/lab"`)
+				}
+				if !r.cavehost {
+					expectNone(t, ways, `href="/cavehost"`)
+				}
 			}
 		})
 	}
@@ -136,9 +120,8 @@ func TestTheHomePageEndsWithTheClosingBandTheLogosAndCoachAdam(t *testing.T) {
 	} {
 		_, body := s.getAsking("/", lang)
 		expectInOrder(t, mainOf(body), want...)
-		// A Visitor with no Lab or CaveHost sees these sections, in this order.
-		if n := len(homeSections(body)); n != 5 {
-			t.Errorf("%s home page has %d sections, want the hero, ways in, closing band, logos and Coach Adam", lang, n)
+		if n := len(homeSections(body)); n != 6 {
+			t.Errorf("%s home page has %d sections, want the hero, band, ways in, closing band, logos and Coach Adam", lang, n)
 		}
 	}
 }
@@ -180,16 +163,16 @@ func TestTheDrawnScreensAreLabelledInThePagesLanguageAndHiddenFromScreenReaders(
 
 func TestEachHomeSectionHasAtMostOnePrimaryButton(t *testing.T) {
 	t.Parallel()
-	for name, s := range map[string]*site{"a Visitor": newSite(t), "a Learner with the Lab and CaveHost": homeWith(t, true, true)} {
+	for _, r := range readers(t) {
 		for _, lang := range []string{"en", "ms"} {
-			_, body := s.getAsking("/", lang)
+			_, body := r.s.getAsking("/", lang)
 			sections := homeSections(body)
-			if len(sections) < 5 {
-				t.Fatalf("%s sees %d sections in %s, want the hero, ways in, closing band, logos and Coach Adam at least", name, len(sections), lang)
+			if len(sections) < 6 {
+				t.Fatalf("%s sees %d sections in %s, want the hero, band, ways in, closing band, logos and Coach Adam at least", r.name, len(sections), lang)
 			}
 			for _, sec := range sections {
 				if n := strings.Count(sec, "btn-solid") + strings.Count(sec, "btn-gold"); n > 1 {
-					t.Errorf("%s: a %s home section has %d primary buttons, want at most 1:\n<section%s", name, lang, n, sec)
+					t.Errorf("%s: a %s home section has %d primary buttons, want at most 1:\n<section%s", r.name, lang, n, sec)
 				}
 			}
 		}
@@ -215,14 +198,13 @@ func TestTheFooterLinkToCoachAdamLandsOnItsBlockInBothLanguages(t *testing.T) {
 	}
 }
 
-// The hero's points follow the switches: the Lab point only while the Lab is on, the CaveHost point only while CaveHost is.
-func TestTheHomeHeroPointsFollowTheLabAndCaveHostSwitches(t *testing.T) {
+// The hero's three points, about the Lab, CaveHost and CaveText, show for everyone, in order.
+func TestTheHomeHeroPointsShowForEveryone(t *testing.T) {
 	t.Parallel()
-	for _, c := range homeSwitches {
-		t.Run(c.name, func(t *testing.T) {
+	for _, r := range readers(t) {
+		t.Run(r.name, func(t *testing.T) {
 			t.Parallel()
-			s := homeWith(t, c.lab, c.cavehost)
-			for lang, points := range map[string][3]string{
+			for lang, points := range map[string][]string{
 				"en": {"With the Lab Plan, turn an Excel or CSV file into a dashboard in the Lab and give it its own web link.",
 					"With the Pro Plan, share a Google Sheet and CaveHost turns it into a live page that updates when the sheet does.",
 					"Save and reuse your best ChatGPT and Gemini prompts in CaveText, free to start."},
@@ -230,22 +212,8 @@ func TestTheHomeHeroPointsFollowTheLabAndCaveHostSwitches(t *testing.T) {
 					"Dengan Pelan Pro, kongsi Google Sheet dan CaveHost menukarkannya menjadi halaman langsung yang dikemas kini apabila helaian itu berubah.",
 					"Simpan dan guna semula prompt ChatGPT dan Gemini terbaik anda dalam CaveText, percuma untuk bermula."},
 			} {
-				_, body := s.getAsking("/", lang)
-				hero := homeSections(body)[0]
-				var shown []string
-				if c.lab {
-					shown = append(shown, points[0])
-				}
-				if c.cavehost {
-					shown = append(shown, points[1])
-				}
-				expectInOrder(t, hero, append(shown, points[2])...)
-				if !c.lab {
-					expectNone(t, hero, points[0])
-				}
-				if !c.cavehost {
-					expectNone(t, hero, points[1])
-				}
+				_, body := r.s.getAsking("/", lang)
+				expectInOrder(t, homeSections(body)[0], points...)
 			}
 		})
 	}

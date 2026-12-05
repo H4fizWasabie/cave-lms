@@ -25,8 +25,8 @@ type chrome struct {
 	CAVELMS  string // on the CaveText website, CAVELMS's address, for links to its pages; "" elsewhere
 	Portal   bool   // the page is in the Teachers Portal: its own header and footer, in place of CAVELMS's
 	Shell    bool   // the page is in the admin shell: an Admin's admin page, with the sidebar in place of the header and footer
-	Lab      bool   // the Lab is open to the logged-in Learner, so the header and footer link to it (ADR 0018)
-	CaveHost bool   // CaveHost is open to the logged-in Learner, so the header and footer link to it
+	Lab      bool   // the Lab is open to the logged-in Learner, so the header, footer and home page link to it, and to Pricing for anyone else (ADR 0018)
+	CaveHost bool   // CaveHost is open to the logged-in Learner, so the header, footer and home page link to it, and to Pricing for anyone else
 }
 
 func (c *chrome) chromeField() *chrome { return c }

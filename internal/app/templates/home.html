@@ -8,12 +8,8 @@
           <p class="home-sub">{{t .Lang "home.lede"}}</p>
           <div class="home-bar"></div>
           <ul class="home-points">
-            {{- if .Lab}}
             <li><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-gauge"/></svg><span>{{t .Lang "home.point.lab"}}</span></li>
-            {{- end}}
-            {{- if .CaveHost}}
             <li><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-globe-simple"/></svg><span>{{t .Lang "home.point.cavehost"}}</span></li>
-            {{- end}}
             <li><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-text-t"/></svg><span>{{t .Lang "home.point.cavetext"}}</span></li>
           </ul>
           <div class="cta-row">
@@ -66,7 +62,6 @@
       </div>
     </section>
 
-    {{- if or .Lab .CaveHost}}
     <section class="home-band">
       <ol class="wrap home-band-in">
         <li class="home-step">
@@ -106,7 +101,6 @@
         </li>
       </ol>
     </section>
-    {{- end}}
 
     <section class="section">
       <div class="wrap">
@@ -115,20 +109,16 @@
           <p>{{t .Lang "home.ways.lede"}}</p>
         </div>
         <ul class="home-doors">
-          {{- if .Lab}}
           <li class="home-door">
             <h3>{{t .Lang "home.way.lab"}}</h3>
             <p><span class="home-who">{{t .Lang "home.way.lab.who"}}</span>{{t .Lang "home.way.lab.p"}}</p>
-            <a class="btn btn-ghost" href="/lab">{{t .Lang "home.way.lab.go"}}</a>
+            <a class="btn btn-ghost" href="{{if .Lab}}/lab{{else}}/pricing{{end}}">{{t .Lang "home.way.lab.go"}}</a>
           </li>
-          {{- end}}
-          {{- if .CaveHost}}
           <li class="home-door">
             <h3>{{t .Lang "nav.cavehost"}}</h3>
             <p><span class="home-who">{{t .Lang "home.way.cavehost.who"}}</span>{{t .Lang "home.way.cavehost.p"}}</p>
-            <a class="btn btn-ghost" href="/cavehost">{{t .Lang "home.way.cavehost.go"}}</a>
+            <a class="btn btn-ghost" href="{{if .CaveHost}}/cavehost{{else}}/pricing{{end}}">{{t .Lang "home.way.cavehost.go"}}</a>
           </li>
-          {{- end}}
           <li class="home-door">
             <h3>{{t .Lang "nav.cavetext"}}</h3>
             <p><span class="home-who">{{t .Lang "home.way.cavetext.who"}}</span>{{t .Lang "home.way.cavetext.p"}}</p>
