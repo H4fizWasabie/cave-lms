@@ -9,8 +9,6 @@ User=cave_staging
 Group=cave_staging
 # Staging's own settings (docs/deploy.md, Staging). Mode 0600, owned by root.
 EnvironmentFile=/etc/cave-lms/staging.env
-# Not production (CAVE_ENV, docs/deploy.md): the site shows nothing different for it yet.
-Environment=CAVE_ENV=staging
 ExecStart=/usr/local/bin/cave-lms-staging
 Restart=on-failure
 RestartSec=5

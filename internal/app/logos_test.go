@@ -89,7 +89,8 @@ func TestCoachAdamsCardShowsHisPhotoThenTheIssuerLogosWithTheHRDCorpBadgeInOneRo
 		for _, alt := range alts[1:] {
 			s.expectImage(issuers, alt)
 		}
-		expectInOrder(t, coach, alts[0], `class="coach-creds"`, `class="coach-issuers"`)
+		expectInOrder(t, coach, alts[0], `class="coach-issuers"`)
+		expectNone(t, coach, `class="coach-creds"`)
 		expectInOrder(t, issuers, alts[1:]...)
 		expectNone(t, body, "Claimable", "CLAIMABLE", "coach-accredited")
 	}

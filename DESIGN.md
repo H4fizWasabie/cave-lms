@@ -110,7 +110,9 @@ Read this before any UI edit. The stylesheet is one file, `internal/app/static/c
 
 **Creative North Star: "The Accredited Journal"**
 
-CAVELMS sells accredited training to civil servants and HRD Corp-claimable companies. The direction chosen from the prototype (`prototype/premium-refresh`) is **variant B's structure set in variant A's typography and spacing**. From B, the site is credentials first: dark charcoal bands, people building a dashboard beside the headline, a trust strip, the four-step PCC pathway, Course cards with pictures, and a two-column Course page with a sticky card. From A, it is calm and editorial: large, light Source Serif display headlines, generous white space, ruled lists instead of boxes where a list reads better, and a printed-journal rhythm.
+CAVELMS sells accredited training to civil servants and HRD Corp-claimable companies. The direction chosen from the prototype (`prototype/premium-refresh`) is **variant B's structure set in variant A's typography and spacing**. From B, the site is credentials first: dark charcoal bands, a trust strip, Course cards with pictures, and a two-column Course page with a sticky card. From A, it is calm and editorial: large, light Source Serif display headlines, generous white space, ruled lists instead of boxes where a list reads better, and a printed-journal rhythm.
+
+The home page leads with one idea, building an AI dashboard and putting it online: a hero with the product's own drawn screens beside the headline, a dark 01 Build, 02 Deploy, 03 Share band, a demo video when one is set, the ways in, a price strip, a closing band, the accreditation logos and a short Coach Adam block.
 
 The identity is fixed: the CAVELMS logo, charcoal with logo gold, the two self-hosted font families. There is no dark mode. Gold is an accent, never a fill for whole sections; charcoal carries the weight.
 

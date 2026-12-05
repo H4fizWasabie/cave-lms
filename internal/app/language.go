@@ -31,6 +31,22 @@ type chrome struct {
 
 func (c *chrome) chromeField() *chrome { return c }
 
+// LabHref and CaveHostHref are where the header, footer and home page send a reader who picks the Lab or CaveHost: its page
+// when it is open to them, and Pricing, where it is sold, otherwise.
+func (c chrome) LabHref() string {
+	if c.Lab {
+		return "/lab"
+	}
+	return "/pricing"
+}
+
+func (c chrome) CaveHostHref() string {
+	if c.CaveHost {
+		return "/cavehost"
+	}
+	return "/pricing"
+}
+
 // newChrome is the header data for a page in lang.
 func (a *App) newChrome(r *http.Request, lang string) chrome {
 	c := chrome{Lang: lang, Here: here(r)}

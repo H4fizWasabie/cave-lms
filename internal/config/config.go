@@ -66,9 +66,6 @@ type Config struct {
 	OpenRouterDSKPModel string
 	// OpenRouterWebSearch, from OPENROUTER_WEB_SEARCH (true or false, true when unset), turns on OpenRouter's web search.
 	OpenRouterWebSearch bool
-	// Production, from CAVE_ENV (production when unset, or staging or development), is for hiding what is not ready for
-	// the public. Nothing reads it now: the home page's placeholders for missing numbers were its only use.
-	Production bool
 	// HomeDemoURL, from HOME_DEMO_URL, is the example dashboard the home page's "See a live demo" buttons open. Optional:
 	// empty, or anything but an https:// link, the buttons are left out. HomeDemoVideo, from HOME_DEMO_VIDEO, is the
 	// YouTube id of the demo video; empty, or not an id, the home page's video section is left out. Both are kept as set; the app checks them.
@@ -188,13 +185,6 @@ func Load() (Config, error) {
 	// BCL signs no webhook, so a live order is believed only once BCL's API confirms it; Test Mode (staging) may run without.
 	if cfg.BCLWebhookKey != "" && !cfg.BCLTestPayments && cfg.BCLAPIToken == "" {
 		return Config{}, fmt.Errorf("BCL_API_TOKEN is required with BCL_WEBHOOK_KEY unless BCL_PAYMENTS=test: BCL signs no webhook, so without it a forged order would count")
-	}
-	switch strings.ToLower(strings.TrimSpace(os.Getenv("CAVE_ENV"))) {
-	case "", "production":
-		cfg.Production = true
-	case "staging", "development":
-	default:
-		return Config{}, fmt.Errorf("CAVE_ENV must be production, staging or development")
 	}
 	if cfg.BCLAPIURL == "" {
 		cfg.BCLAPIURL = "https://bcl.my/api"

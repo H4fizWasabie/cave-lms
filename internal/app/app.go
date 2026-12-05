@@ -221,7 +221,7 @@ func New(ctx context.Context, cfg config.Config, mailer mailer.Mailer, writer ai
 		return nil, err
 	}
 
-	a := &App{db: db, mailer: mailer, writer: writer, pages: pages, publicBaseURL: strings.TrimRight(cfg.PublicBaseURL, "/"), pagesBaseURL: strings.TrimRight(cfg.PagesBaseURL, "/"), homeDemoURL: demoLink(cfg.HomeDemoURL), homeDemoVideo: demoVideo(cfg.HomeDemoVideo), store: store, datasets: datasets, maxUpload: cfg.MaxUploadBytes, ownerEmail: cfg.OwnerEmail, caveTextExtensionIDs: cfg.CaveTextExtensionIDs, bclWebhookKey: cfg.BCLWebhookKey, bclTestPayments: cfg.BCLTestPayments, bclAPIToken: cfg.BCLAPIToken, bclAPIURL: cfg.BCLAPIURL, done: make(chan struct{}), emailKick: make(chan struct{}, 1), now: time.Now,
+	a := &App{db: db, mailer: mailer, writer: writer, pages: pages, publicBaseURL: strings.TrimRight(cfg.PublicBaseURL, "/"), pagesBaseURL: strings.TrimRight(cfg.PagesBaseURL, "/"), homeDemoURL: checkedDemoLink(cfg.HomeDemoURL), homeDemoVideo: checkedDemoVideo(cfg.HomeDemoVideo), store: store, datasets: datasets, maxUpload: cfg.MaxUploadBytes, ownerEmail: cfg.OwnerEmail, caveTextExtensionIDs: cfg.CaveTextExtensionIDs, bclWebhookKey: cfg.BCLWebhookKey, bclTestPayments: cfg.BCLTestPayments, bclAPIToken: cfg.BCLAPIToken, bclAPIURL: cfg.BCLAPIURL, done: make(chan struct{}), emailKick: make(chan struct{}, 1), now: time.Now,
 		cleaning: make(chan struct{}, maxCleanUps), cleanUpWaitLog: cleanUpWaitLog}
 	pagesURL, err := url.Parse(a.pagesBaseURL)
 	if err != nil || pagesURL.Host == "" {
@@ -693,25 +693,25 @@ type homePage struct {
 // youTubeFramePolicy lets a page frame YouTube's privacy-friendly host, the demo video's player, and nothing else.
 const youTubeFramePolicy = "frame-src https://www.youtube-nocookie.com"
 
-// demoVideo is the home page's demo video when set is a YouTube id, 11 letters, digits, dashes and underscores, and is
+// checkedDemoVideo is the home page's demo video when id is a YouTube id, 11 letters, digits, dashes and underscores, and is
 // otherwise dropped, so the setting can only ever name a video on YouTube.
-func demoVideo(set string) string {
-	if len(set) != 11 || strings.ContainsFunc(set, func(r rune) bool {
+func checkedDemoVideo(id string) string {
+	if len(id) != 11 || strings.ContainsFunc(id, func(r rune) bool {
 		return !(r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' || r == '-' || r == '_')
 	}) {
 		return ""
 	}
-	return set
+	return id
 }
 
-// demoLink is the link the home page's "See a live demo" buttons open: set is kept when it is an https:// link with a
+// checkedDemoLink is the link the home page's "See a live demo" buttons open: raw is kept when it is an https:// link with a
 // host and no login or spaces, and is otherwise dropped, so the setting can never put a script or plain http link on the page.
-func demoLink(set string) string {
-	u, err := url.Parse(set)
-	if err != nil || u.Scheme != "https" || u.Host == "" || u.User != nil || strings.ContainsFunc(set, func(r rune) bool { return r <= ' ' || r == 0x7f }) {
+func checkedDemoLink(raw string) string {
+	u, err := url.Parse(raw)
+	if err != nil || u.Scheme != "https" || u.Host == "" || u.User != nil || strings.ContainsFunc(raw, func(r rune) bool { return r <= ' ' || r == 0x7f }) {
 		return ""
 	}
-	return set
+	return raw
 }
 
 // about is The Cave Consult's company background, in the client's words.

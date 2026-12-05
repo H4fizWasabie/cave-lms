@@ -147,7 +147,7 @@ func TestEveryPageCarriesTheContentSecurityPolicy(t *testing.T) {
 	}
 }
 
-func TestTheHomePageShowsCoachAdamDanielsCardWithHisCredentialsAsText(t *testing.T) {
+func TestTheHomePageShowsCoachAdamDanielsShortCardWithHisTitleAndOneLineAsText(t *testing.T) {
 	t.Parallel()
 	application, _, _, _ := newTestApplication(t)
 	recorder := httptest.NewRecorder()
@@ -155,8 +155,8 @@ func TestTheHomePageShowsCoachAdamDanielsCardWithHisCredentialsAsText(t *testing
 	body := recorder.Body.String()
 
 	expectAll(t, body, `src="/static/coach-adam-daniel.webp`, "Coach Adam Daniel", "Strategic Intelligence Architect", "Founder &amp; Chief Consultant, The Cave Consult",
-		"Executive Master in Business Management with Honours (EMBM)", "Certified Generative AI (Associates With Distinction)", "HRDC Accredited Trainer",
-		"Department of Skills Development (JPK) Certified Trainer", "Sustainability &amp; ESG Reporting Professional (SERP)")
+		"HRDC Accredited Trainer and Department of Skills Development (JPK) Certified Trainer")
+	expectNone(t, body, "Executive Master in Business Management", "Certified Generative AI", "Sustainability &amp; ESG Reporting Professional")
 	if strings.Contains(body, "Adam bin Yusuf") {
 		t.Errorf("home page still names the old coach caption")
 	}

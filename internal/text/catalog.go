@@ -270,7 +270,6 @@ var catalog = map[string]entry{
 	"footer.certificates":    {en: "Certificates", ms: "Sijil"},
 	"footer.all-courses":     {en: "All courses", ms: "Semua kursus"},
 	"footer.my-certificates": {en: "My certificates", ms: "Sijil saya"},
-	"footer.contact":         {en: "Contact", ms: "Hubungi"},
 
 	// ---- Privacy notice (/privacy) and the Register consent line: begin ----
 	// The facts are recorded in docs/adr/0006. Change the date in privacy.updated whenever the notice changes.
@@ -2940,10 +2939,10 @@ var catalog = map[string]entry{
 	"home.screen.status":     {en: "Status", ms: "Status"},
 	"home.screen.paid":       {en: "Paid", ms: "Dibayar"},
 	"home.screen.pending":    {en: "Pending", ms: "Belum selesai"},
-	"home.screen.published":  {en: "Published", ms: "Diterbitkan"},
+	"home.screen.published":  {en: "Online", ms: "Dalam talian"},
 	"home.screen.own-link":   {en: "Its own link", ms: "Pautannya sendiri"},
 	"home.screen.updated":    {en: "Live, updated 2 min ago", ms: "Langsung, dikemas kini 2 minit lalu"},
-	// The dark band: three steps, shown while the Lab or CaveHost is on.
+	// The dark band: three steps, shown to everyone.
 	"home.band.1.title": {en: "Build", ms: "Bina"},
 	"home.band.1.p":     {en: "Start from your own data: an Excel or CSV file, or a Google Sheet.", ms: "Mulakan dengan data anda sendiri: fail Excel atau CSV, atau Google Sheet."},
 	"home.band.2.title": {en: "Deploy", ms: "Deploy"},
@@ -2978,7 +2977,7 @@ var catalog = map[string]entry{
 	"home.demo": {en: "See a live demo", ms: "Lihat demo langsung"},
 	// The demo video section, while a video is set.
 	"home.video.title": {en: "Watch a dashboard being built", ms: "Tonton dashboard dibina"},
-	"home.video.p":     {en: "From a spreadsheet to a live dashboard in a few minutes, step by step with Coach Adam.", ms: "Daripada helaian data kepada dashboard langsung dalam beberapa minit, langkah demi langkah bersama Coach Adam."},
+	"home.video.p":     {en: "From an Excel or CSV file to a live dashboard in a few minutes.", ms: "Daripada fail Excel atau CSV kepada dashboard langsung dalam beberapa minit."},
 	"home.video.play":  {en: "Play the demo video", ms: "Main video demo"},
 	"home.video.tag":   {en: "Demo video, YouTube", ms: "Video demo, YouTube"},
 	// The closing band.

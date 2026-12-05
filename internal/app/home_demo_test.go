@@ -97,8 +97,8 @@ func TestTheVideoSectionFollowsTheBandWithAStillAndALabelledPlayButtonInBothLang
 	t.Parallel()
 	s := demoSite(t, "", demoVideo)
 	for lang, want := range map[string][]string{
-		"en": {"Watch a dashboard being built", "From a spreadsheet to a live dashboard in a few minutes, step by step with Coach Adam.", "Play the demo video", "Demo video, YouTube"},
-		"ms": {"Tonton dashboard dibina", "Daripada helaian data kepada dashboard langsung dalam beberapa minit, langkah demi langkah bersama Coach Adam.", "Main video demo", "Video demo, YouTube"},
+		"en": {"Watch a dashboard being built", "From an Excel or CSV file to a live dashboard in a few minutes.", "Play the demo video", "Demo video, YouTube"},
+		"ms": {"Tonton dashboard dibina", "Daripada fail Excel atau CSV kepada dashboard langsung dalam beberapa minit.", "Main video demo", "Video demo, YouTube"},
 	} {
 		_, body := s.getAsking("/", lang)
 		ways := map[string]string{"en": "Ways in. Pick the one that fits you.", "ms": "Pilih jalan masuk yang sesuai dengan anda."}[lang]
@@ -111,7 +111,7 @@ func TestTheVideoSectionFollowsTheBandWithAStillAndALabelledPlayButtonInBothLang
 		video := sections[2]
 		expectInOrder(t, video, `<h2`, want[0], want[1], `<a class="home-player" href="https://www.youtube.com/watch?v=`+demoVideo+`"`,
 			`data-embed="https://www.youtube-nocookie.com/embed/`+demoVideo+`"`, `aria-label="`+want[2], `home-dashboard.webp`, want[3], `home-video.js`)
-		expectNone(t, video, "<iframe", "<button", "btn-solid", "btn-gold")
+		expectNone(t, video, "<iframe", "<button", "btn-solid", "btn-gold", "spreadsheet", "helaian data", "step by step", "langkah demi langkah", "Coach Adam")
 	}
 }
 

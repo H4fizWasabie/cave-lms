@@ -1221,9 +1221,9 @@ a.msg-quote:hover { background: color-mix(in srgb, var(--brand-gold) 20%, transp
 .home-band { padding-block: var(--space-8); background: var(--brand-ink); color: var(--on-dark); }
 .home-band-in { list-style: none; margin-block: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-7); }
 .home-step { display: grid; grid-template-columns: minmax(0, 1fr) 7.5rem; gap: var(--space-4); align-items: start; }
-.home-num { display: flex; align-items: center; gap: var(--space-4); font-size: var(--fs-page); font-weight: 700; line-height: 1; color: var(--surface); }
+.home-num { display: flex; align-items: center; gap: var(--space-4); margin-bottom: var(--space-4); font-size: var(--fs-page); font-weight: 700; line-height: 1; color: var(--surface); }
 .home-num::after { content: ""; width: 3.5rem; height: 3px; background: var(--brand-gold); }
-.home-step h2 { margin: var(--space-4) 0 var(--space-2); font-family: var(--font-body); font-size: var(--fs-heading); font-weight: 700; text-transform: uppercase; letter-spacing: .01em; color: var(--surface); }
+.home-step h2 { margin: 0 0 var(--space-2); font-family: var(--font-body); font-size: var(--fs-heading); font-weight: 700; text-transform: uppercase; letter-spacing: .01em; color: var(--surface); }
 .home-win { overflow: hidden; border-radius: var(--radius-lg); background: var(--surface); color: var(--brand-ink); font-size: var(--fs-meta); box-shadow: var(--shadow-pop); }
 .home-win-top { display: flex; align-items: center; gap: var(--space-1); height: 1.25rem; padding-left: var(--space-2); background: var(--brand-gold); }
 .home-win-top i { width: 5px; height: 5px; border-radius: 50%; background: var(--brand-ink); }
@@ -1274,10 +1274,6 @@ a.msg-quote:hover { background: color-mix(in srgb, var(--brand-gold) 20%, transp
 .coach-photo { aspect-ratio: 4 / 5; overflow: hidden; border-radius: var(--radius-lg); background: var(--line); }
 .coach-photo img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; }
 .home-coach-role { margin-top: var(--space-2); color: var(--muted); }
-.coach-creds { list-style: none; margin: var(--space-6) 0 0; padding: 0; border-top: 1px solid var(--line-strong); }
-.coach-creds li { display: grid; gap: var(--space-1); padding-block: var(--space-3); border-bottom: 1px solid var(--line); }
-.coach-creds strong { font-weight: 600; color: var(--brand-ink); }
-.coach-creds span { font-size: var(--fs-ui); color: var(--muted); }
 
 .cost-compare .table-wrap { border: 1px solid var(--line); border-radius: var(--radius-lg); }
 

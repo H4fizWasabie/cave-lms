@@ -59,8 +59,8 @@
       <nav class="footer-col" aria-label="{{t .Lang "footer.learn"}}">
         <h2>{{t .Lang "footer.learn"}}</h2>
         <a href="/courses">{{t .Lang "footer.all-courses"}}</a>
-        <a href="{{if .Lab}}/lab{{else}}/pricing{{end}}">{{t .Lang "nav.lab"}}</a>
-        <a href="{{if .CaveHost}}/cavehost{{else}}/pricing{{end}}">{{t .Lang "nav.cavehost"}}</a>
+        <a href="{{.LabHref}}">{{t .Lang "nav.lab"}}</a>
+        <a href="{{.CaveHostHref}}">{{t .Lang "nav.cavehost"}}</a>
         <a href="/cavetext">{{t .Lang "nav.cavetext"}}</a>
         <a href="/gallery">{{t .Lang "nav.gallery"}}</a>
       </nav>
@@ -92,8 +92,8 @@
 {{end}}{{end}}
 {{/* nav-links are the six main links, shown in the header on wide screens and in its Menu on narrow ones. Lab and CaveHost show for everyone; they go to their pages for a reader they are open to and to Pricing, where they are sold, for anyone else. */}}
 {{define "nav-links"}}
-        <a class="hdr-link" href="{{if .Lab}}/lab{{else}}/pricing{{end}}">{{t .Lang "nav.lab"}}</a>
-        <a class="hdr-link" href="{{if .CaveHost}}/cavehost{{else}}/pricing{{end}}">{{t .Lang "nav.cavehost"}}</a>
+        <a class="hdr-link" href="{{.LabHref}}">{{t .Lang "nav.lab"}}</a>
+        <a class="hdr-link" href="{{.CaveHostHref}}">{{t .Lang "nav.cavehost"}}</a>
         <a class="hdr-link" href="/cavetext">{{t .Lang "nav.cavetext"}}</a>
         <a class="hdr-link" href="/courses">{{t .Lang "nav.courses"}}</a>
         <a class="hdr-link" href="/teachers">{{t .Lang "nav.teachers"}}</a>

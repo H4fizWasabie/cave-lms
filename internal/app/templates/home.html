@@ -69,8 +69,7 @@
       <ol class="wrap home-band-in">
         <li class="home-step">
           <div>
-            <p class="home-num">01</p>
-            <h2>{{t .Lang "home.band.1.title"}}</h2>
+            <h2><span class="home-num" aria-hidden="true">01</span>{{t .Lang "home.band.1.title"}}</h2>
             <p>{{t .Lang "home.band.1.p"}}</p>
           </div>
           <div class="home-win" aria-hidden="true">
@@ -80,8 +79,7 @@
         </li>
         <li class="home-step">
           <div>
-            <p class="home-num">02</p>
-            <h2>{{t .Lang "home.band.2.title"}}</h2>
+            <h2><span class="home-num" aria-hidden="true">02</span>{{t .Lang "home.band.2.title"}}</h2>
             <p>{{t .Lang "home.band.2.p"}}</p>
           </div>
           <div class="home-win" aria-hidden="true">
@@ -93,8 +91,7 @@
         </li>
         <li class="home-step">
           <div>
-            <p class="home-num">03</p>
-            <h2>{{t .Lang "home.band.3.title"}}</h2>
+            <h2><span class="home-num" aria-hidden="true">03</span>{{t .Lang "home.band.3.title"}}</h2>
             <p>{{t .Lang "home.band.3.p"}}</p>
           </div>
           <div class="home-win" aria-hidden="true">
@@ -132,12 +129,12 @@
           <li class="home-door">
             <h3>{{t .Lang "home.way.lab"}}</h3>
             <p><span class="home-who">{{t .Lang "home.way.lab.who"}}</span>{{t .Lang "home.way.lab.p"}}</p>
-            <a class="btn btn-ghost" href="{{if .Lab}}/lab{{else}}/pricing{{end}}">{{t .Lang "home.way.lab.go"}}</a>
+            <a class="btn btn-ghost" href="{{.LabHref}}">{{t .Lang "home.way.lab.go"}}</a>
           </li>
           <li class="home-door">
             <h3>{{t .Lang "nav.cavehost"}}</h3>
             <p><span class="home-who">{{t .Lang "home.way.cavehost.who"}}</span>{{t .Lang "home.way.cavehost.p"}}</p>
-            <a class="btn btn-ghost" href="{{if .CaveHost}}/cavehost{{else}}/pricing{{end}}">{{t .Lang "home.way.cavehost.go"}}</a>
+            <a class="btn btn-ghost" href="{{.CaveHostHref}}">{{t .Lang "home.way.cavehost.go"}}</a>
           </li>
           <li class="home-door">
             <h3>{{t .Lang "nav.cavetext"}}</h3>
@@ -161,9 +158,9 @@
         </div>
         <ul class="home-plans">
           {{- range .Offers}}
-          <li class="home-plan{{if eq .Product "pro-plan"}} home-plan-best{{end}}">
+          <li class="home-plan{{if .Best}} home-plan-best{{end}}">
             <h3>{{t $.Lang (print "prices." .Product)}}</h3>
-            {{- if eq .Product "pro-plan"}}
+            {{- if .Best}}
             <span class="home-plan-flag">{{t $.Lang "home.price.best"}}</span>
             {{- end}}
             <p class="home-plan-price"><strong>{{.Price}}</strong> <small>{{t $.Lang "home.price.year"}}</small>{{with .Normal}} <s><span class="sr">{{t $.Lang "offers.normal"}} </span>{{.}}</s>{{end}}</p>
@@ -209,13 +206,7 @@
         <div>
           <h2>Coach Adam Daniel</h2>
           <p class="home-coach-role" lang="en">Strategic Intelligence Architect. Founder &amp; Chief Consultant, The Cave Consult.</p>
-          <ul class="coach-creds" lang="en">
-            <li><strong>Executive Master in Business Management with Honours (EMBM)</strong><span>Universiti Malaysia Pahang Al-Sultan Abdullah (UMPSA)</span></li>
-            <li><strong>Certified Generative AI (Associates With Distinction)</strong><span>International Council for Technology Certifications (ICTC)</span></li>
-            <li><strong>HRDC Accredited Trainer</strong><span>Human Resource Development Corporation (HRD Corp)</span></li>
-            <li><strong>Department of Skills Development (JPK) Certified Trainer</strong><span>Jabatan Pembangunan Kemahiran, Malaysia</span></li>
-            <li><strong>Sustainability &amp; ESG Reporting Professional (SERP)</strong><span>Completed through an Exemplar Global RTP Certified Training Programme</span></li>
-          </ul>
+          <p lang="en">HRDC Accredited Trainer and Department of Skills Development (JPK) Certified Trainer.</p>
           <ul class="coach-issuers">
             <li><img src="{{static "umpsa-logo.webp"}}" alt="{{t .Lang "logo-alt" "UMPSA"}}" width="131" height="96" loading="lazy"></li>
             <li><img src="{{static "ictc-logo.webp"}}" alt="{{t .Lang "logo-alt" "ICTC"}}" width="772" height="96" loading="lazy"></li>

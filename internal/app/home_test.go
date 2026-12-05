@@ -50,7 +50,15 @@ func TestTheHomeBandShowsForEveryone(t *testing.T) {
 			} {
 				_, body := r.s.getAsking("/", lang)
 				expectInOrder(t, mainOf(body), "<h1", steps[2], steps[5], steps[8])
-				expectInOrder(t, homeSections(body)[1], steps...)
+				band := homeSections(body)[1]
+				expectInOrder(t, band, steps...)
+				// The number is part of the heading, in no kicker of its own (DESIGN.md, No Kicker Rule).
+				for _, n := range []string{"01", "02", "03"} {
+					if !regexp.MustCompile(`<h2><span class="home-num" aria-hidden="true">` + n + `</span>`).MatchString(band) {
+						t.Errorf("%s band: the heading for step %s has no number inside it:\n%s", lang, n, band)
+					}
+				}
+				expectNone(t, band, `<p class="home-num"`)
 			}
 		})
 	}
@@ -147,8 +155,8 @@ func TestTheDrawnScreensAreLabelledInThePagesLanguageAndHiddenFromScreenReaders(
 	t.Parallel()
 	s := newSite(t)
 	for lang, labels := range map[string][]string{
-		"en": {"Procurement dashboard", "Spend by department", "Google Sheet, synced", "Published", "Its own link", "Live, updated 2 min ago"},
-		"ms": {"Dashboard perolehan", "Perbelanjaan mengikut jabatan", "Google Sheet, disegerakkan", "Diterbitkan", "Pautannya sendiri", "Langsung, dikemas kini 2 minit lalu"},
+		"en": {"Procurement dashboard", "Spend by department", "Google Sheet, synced", "Online", "Its own link", "Live, updated 2 min ago"},
+		"ms": {"Dashboard perolehan", "Perbelanjaan mengikut jabatan", "Google Sheet, disegerakkan", "Dalam talian", "Pautannya sendiri", "Langsung, dikemas kini 2 minit lalu"},
 	} {
 		_, body := s.getAsking("/", lang)
 		hero := homeSections(body)[0]
@@ -196,6 +204,7 @@ func TestTheFooterLinkToCoachAdamLandsOnItsBlockInBothLanguages(t *testing.T) {
 		}
 		block, _, _ := strings.Cut(after, "</section>")
 		expectInOrder(t, block, "Coach Adam Daniel", "Strategic Intelligence Architect")
+		expectNone(t, block, "coach-creds", "Executive Master", "Generative AI", "ESG")
 	}
 }
 
