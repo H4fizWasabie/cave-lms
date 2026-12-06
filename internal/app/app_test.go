@@ -31,8 +31,8 @@ func TestHomePage(t *testing.T) {
 			t.Errorf("home page is missing %q", want)
 		}
 	}
-	if !regexp.MustCompile(`href="/register"[^>]*>Cuba percuma</a>`).MatchString(body) {
-		t.Errorf("home page has no Cuba percuma link to /register")
+	if !regexp.MustCompile(`href="/register"[^>]*>Mulakan</a>`).MatchString(body) {
+		t.Errorf("home page has no Mulakan link to /register")
 	}
 }
 

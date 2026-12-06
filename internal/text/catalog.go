@@ -13,7 +13,6 @@ var catalog = map[string]entry{
 	"header.log-out":      {en: "Log out", ms: "Log keluar"},
 	"header.log-in":       {en: "Log in", ms: "Log masuk"},
 	"header.register":     {en: "Register", ms: "Daftar"},
-	"header.try-free":     {en: "Try it free", ms: "Cuba percuma"},
 	"header.language":     {en: "Language", ms: "Bahasa"},
 	"nav.courses":         {en: "Courses", ms: "Kursus"},
 	"nav.lab":             {en: "Lab", ms: "Lab"},
@@ -2981,13 +2980,15 @@ var catalog = map[string]entry{
 	"home.way.teachers.go":  {en: "Start the trial", ms: "Mulakan percubaan"},
 	// The price strip: the same prices as the Pricing page.
 	"home.price.title":    {en: "Simple yearly prices", ms: "Harga tahunan yang mudah"},
-	"home.price.lede":     {en: "Start free. Upgrade when you want to put your work online.", ms: "Mulakan percuma. Naik taraf apabila anda mahu meletakkan kerja anda dalam talian."},
+	"home.price.lede":     {en: "Registering is free. Choose a Plan when you want to put your work online.", ms: "Pendaftaran adalah percuma. Pilih Pelan apabila anda mahu meletakkan kerja anda dalam talian."},
 	"home.price.year":     {en: "a year", ms: "setahun"},
 	"home.price.best":     {en: "Best value", ms: "Nilai terbaik"},
 	"home.price.cavehost": {en: "Includes CaveHost", ms: "Termasuk CaveHost"},
 	"home.price.see-all":  {en: "See full pricing", ms: "Lihat harga penuh"},
 	// The live demo button, in the hero and the closing band, while the demo link is set.
-	"home.demo": {en: "See a live demo", ms: "Lihat demo langsung"},
+	"home.demo":        {en: "See a live demo", ms: "Lihat demo langsung"},
+	"home.get-started": {en: "Get started", ms: "Mulakan"},
+	"home.see-pricing": {en: "See pricing", ms: "Lihat harga"},
 	// The demo video section, while a video is set.
 	"home.video.title": {en: "Watch a dashboard being built", ms: "Tonton dashboard dibina"},
 	"home.video.p":     {en: "From an Excel or CSV file to a live dashboard in a few minutes.", ms: "Daripada fail Excel atau CSV kepada dashboard langsung dalam beberapa minit."},
@@ -2995,7 +2996,7 @@ var catalog = map[string]entry{
 	"home.video.tag":   {en: "Demo video, YouTube", ms: "Video demo, YouTube"},
 	// The closing band.
 	"home.close.title": {en: "Ready to build your first AI dashboard?", ms: "Bersedia membina dashboard AI pertama anda?"},
-	"home.close.p":     {en: "Register for free in a minute.", ms: "Daftar percuma dalam masa seminit."},
+	"home.close.p":     {en: "Registering is free. The Lab needs the Lab Plan.", ms: "Pendaftaran adalah percuma. Lab memerlukan Pelan Lab."},
 	// ---- Premium refresh: home page (#314) ----
 	"home.trust":     {en: "Accreditations", ms: "Pentauliahan"},
 	"home.trust.tcc": {en: "A platform by The Cave Consult", ms: "Platform oleh The Cave Consult"},

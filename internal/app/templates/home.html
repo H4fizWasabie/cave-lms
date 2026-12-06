@@ -13,7 +13,8 @@
             <li><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-text-t"/></svg><span>{{t .Lang "home.point.cavetext"}}</span></li>
           </ul>
           <div class="cta-row">
-            <a class="btn btn-solid btn-lg" href="/register">{{t .Lang "header.try-free"}}</a>
+            <a class="btn btn-solid btn-lg" href="/register">{{t .Lang "home.get-started"}}</a>
+            <a class="btn btn-ghost btn-lg" href="/pricing">{{t .Lang "home.see-pricing"}}</a>
             {{- if .DemoURL}}
             <a class="btn btn-ghost btn-lg" href="{{.DemoURL}}" target="_blank" rel="noopener">{{t .Lang "home.demo"}}</a>
             {{- end}}
@@ -186,7 +187,8 @@
           <p>{{t .Lang "home.close.p"}}</p>
         </div>
         <div class="cta-row">
-          <a class="btn btn-gold btn-lg" href="/register">{{t .Lang "header.try-free"}}</a>
+          <a class="btn btn-gold btn-lg" href="/register">{{t .Lang "home.get-started"}}</a>
+          <a class="btn btn-ghost btn-lg" href="/pricing">{{t .Lang "home.see-pricing"}}</a>
           {{- if .DemoURL}}
           <a class="btn btn-ghost btn-lg" href="{{.DemoURL}}" target="_blank" rel="noopener">{{t .Lang "home.demo"}}</a>
           {{- end}}

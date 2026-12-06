@@ -254,7 +254,7 @@ Squared, confident, one weight. `.btn` plus one variant:
 
 ### Header
 Six plain links in this order: Lab, CaveHost, CaveText, Courses, Teachers Portal, Pricing (`a.hdr-link`; Lab and CaveHost only while switched on for the reader). No dropdowns: the only `<details class="hdr-drop">` are a Learner's avatar menu and the phone Menu. `header.js` closes the open one on Escape and returns focus to its button.
-- **Wide (1280px and up):** logo 44px tall, the links in `--fs-ui` ink-2 with a gold 2px rule that grows on hover, then BM | EN, Log in and one primary button (`.btn-solid.btn-sm`): Try it free, to Register, for a Visitor; My courses for a Learner. The menu (`.hdr-panel`) is a surface card with `--shadow-pop`; its links are full-width rows tinted on hover.
+- **Wide (1280px and up):** logo 44px tall, the links in `--fs-ui` ink-2 with a gold 2px rule that grows on hover, then BM | EN, Log in and one primary button (`.btn-solid.btn-sm`): Register (to the Register page), for a Visitor; My courses for a Learner. The menu (`.hdr-panel`) is a surface card with `--shadow-pop`; its links are full-width rows tinted on hover.
 - **Phone and tablet (below 1280px):** BM | EN and a Menu button; the Menu is a sheet across the screen under the header, holding the same six links as full-width rows, then the account links.
 - A Learner's avatar menu holds My courses, My exams, My folder, My profile, My certificates, My membership, the Teachers Portal, the Admin area (Admin only) and Log out.
 
