@@ -680,7 +680,7 @@ func (a *App) home(w http.ResponseWriter, r *http.Request) {
 		a.serverError(w, r, err)
 		return
 	}
-	a.render(w, r, http.StatusOK, "home", &homePage{pageBase: pageBase{Learner: learner}, PublicBaseURL: a.publicBaseURL, Offers: offers, DemoURL: a.homeDemoURL})
+	a.render(w, r, http.StatusOK, "home", &homePage{pageBase: pageBase{Learner: learner}, PublicBaseURL: a.publicBaseURL, Offers: offers, DemoURL: a.homeDemoURL, Demos: homeDemos})
 }
 
 // homePage is the home page's data.
@@ -689,7 +689,14 @@ type homePage struct {
 	PublicBaseURL string
 	Offers        []offer // CaveText Pro, the Lab Plan and the Pro Plan, for the price strip
 	DemoURL       string  // the live demo's https link, or empty: then there is no "See a live demo" button
+	Demos         []homeDemo
 }
+
+// homeDemo is one tab of the home page's demo video: its files are static/home-demo-<Key>.mp4 and .webp, its texts the
+// home.video.<Key>.tab, .play and .tag keys. To add a demo, add the two files, three texts and one entry to homeDemos.
+type homeDemo struct{ Key string }
+
+var homeDemos = []homeDemo{{"lab"}, {"teachers"}}
 
 // checkedDemoLink is the link the home page's "See a live demo" buttons open: raw is kept when it is an https:// link with a
 // host and no login or spaces, and is otherwise dropped, so the setting can never put a script or plain http link on the page.

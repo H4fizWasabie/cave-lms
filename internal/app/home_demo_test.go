@@ -74,18 +74,19 @@ func TestADemoLinkThatIsNotHTTPSIsIgnored(t *testing.T) {
 	}
 }
 
-var videoTitles = map[string]string{"en": "Watch a dashboard being built", "ms": "Tonton dashboard dibina"}
+var mp4URL = regexp.MustCompile(`href="(/static/home-demo-(?:lab|teachers)\.mp4\?v=[0-9a-f]+)"`)
 
-var mp4URL = regexp.MustCompile(`href="(/static/home-demo\.mp4\?v=[0-9a-f]+)"`)
-
-// The video section is always there, straight after the 01/02/03 band, before the ways in: the dashboard still with a labelled play button
-// that is a link to the video file on CAVELMS itself without scripts, and no player until it is pressed.
-func TestTheVideoSectionFollowsTheBandWithAStillAndALabelledPlayButtonInBothLanguages(t *testing.T) {
+// The video section is always there, straight after the 01/02/03 band, before the ways in: a row of tabs, Lab then Teachers Portal with
+// the first selected, over one panel per demo, each the demo's still with a labelled play button that is a link to the video file on
+// CAVELMS itself without scripts, and no player until it is pressed.
+func TestTheVideoSectionFollowsTheBandWithTabsOverOnePanelPerDemoInBothLanguages(t *testing.T) {
 	t.Parallel()
 	s := demoSite(t, "")
 	for lang, want := range map[string][]string{
-		"en": {"Watch a dashboard being built", "From an Excel or CSV file to a live dashboard in a few minutes.", "Play the demo video", "Demo video, 1 minute"},
-		"ms": {"Tonton dashboard dibina", "Daripada fail Excel atau CSV kepada dashboard langsung dalam beberapa minit.", "Main video demo", "Video demo, 1 minit"},
+		"en": {"See it in action", "Short demos with Malay captions. Pick one and press play.", "Lab", "Teachers Portal",
+			"Play the Lab demo video", "Lab demo, 1 minute", "Play the Teachers Portal demo video", "Teachers Portal demo, 1 minute"},
+		"ms": {"Lihat cara ia berfungsi", "Demo ringkas dengan kapsyen Bahasa Melayu. Pilih satu dan tekan main.", "Lab", "Teachers Portal",
+			"Main video demo Lab", "Demo Lab, 1 minit", "Main video demo Teachers Portal", "Demo Teachers Portal, 1 minit"},
 	} {
 		_, body := s.getAsking("/", lang)
 		ways := map[string]string{"en": "Ways in. Pick the one that fits you.", "ms": "Pilih jalan masuk yang sesuai dengan anda."}[lang]
@@ -96,12 +97,20 @@ func TestTheVideoSectionFollowsTheBandWithAStillAndALabelledPlayButtonInBothLang
 			t.Fatalf("%s home page has %d sections, want 8", lang, n)
 		}
 		video := sections[2]
-		expectInOrder(t, video, `<h2`, want[0], want[1], `<a class="home-player" href="/static/home-demo.mp4?v=`, `data-video="/static/home-demo.mp4?v=`,
-			`aria-label="`+want[2], `<img src="/static/home-demo.webp?v=`, want[3], `home-video.js?v=`)
-		if !mp4URL.MatchString(video) {
-			t.Errorf("%s video link is not a fingerprinted URL of home-demo.mp4:\n<section%s", lang, video)
+		expectInOrder(t, video, `<h2`, want[0], want[1],
+			`role="tablist" hidden`,
+			`role="tab" id="home-tab-lab" aria-selected="true" aria-controls="home-panel-lab"`, want[2],
+			`role="tab" id="home-tab-teachers" aria-selected="false" aria-controls="home-panel-teachers"`, want[3],
+			`role="tabpanel" id="home-panel-lab" aria-labelledby="home-tab-lab"`,
+			`<a class="home-player" href="/static/home-demo-lab.mp4?v=`, `data-video="/static/home-demo-lab.mp4?v=`, `aria-label="`+want[4],
+			`<img src="/static/home-demo-lab.webp?v=`, want[5],
+			`role="tabpanel" id="home-panel-teachers" aria-labelledby="home-tab-teachers"`,
+			`<a class="home-player" href="/static/home-demo-teachers.mp4?v=`, `data-video="/static/home-demo-teachers.mp4?v=`, `aria-label="`+want[6],
+			`<img src="/static/home-demo-teachers.webp?v=`, want[7], `home-video.js?v=`)
+		if n := len(mp4URL.FindAllString(video, -1)); n != 2 {
+			t.Errorf("%s video section links %d fingerprinted demo MP4s, want 2:\n<section%s", lang, n, video)
 		}
-		expectNone(t, video, "<iframe", "<video", "<button", "btn-solid", "btn-gold", "spreadsheet", "helaian data", "step by step", "langkah demi langkah", "Coach Adam")
+		expectNone(t, video, "<iframe", "<video", "btn-solid", "btn-gold", "tabindex", "spreadsheet", "helaian data", "step by step", "langkah demi langkah", "Coach Adam")
 		expectNone(t, body, "youtube", "YouTube")
 	}
 }
@@ -116,24 +125,26 @@ func TestTheHomePagePolicyAllowsNoFraming(t *testing.T) {
 	}
 }
 
-// The video file is served from the site with its type, and a Range request, which a browser makes to play and seek, gets a part.
-func TestTheDemoVideoIsServedAsMP4AndAnswersARangeRequest(t *testing.T) {
+// Each demo video is served from the site with its type, and a Range request, which a browser makes to play and seek, gets a part.
+func TestTheDemoVideosAreServedAsMP4AndAnswerARangeRequest(t *testing.T) {
 	t.Parallel()
 	s := demoSite(t, "")
 	_, body := s.get("/")
-	link := mp4URL.FindStringSubmatch(body)
-	if link == nil {
-		t.Fatalf("home page does not link the demo video:\n%s", mainOf(body))
+	links := mp4URL.FindAllStringSubmatch(body, -1)
+	if len(links) != 2 {
+		t.Fatalf("home page links %d demo videos, want 2:\n%s", len(links), mainOf(body))
 	}
-	res, _ := s.get(link[1])
-	if res.StatusCode != http.StatusOK || res.Header.Get("Content-Type") != "video/mp4" {
-		t.Errorf("GET %s = %d %q, want 200 video/mp4", link[1], res.StatusCode, res.Header.Get("Content-Type"))
-	}
-	req := s.newRequest(http.MethodGet, link[1], nil)
-	req.Header.Set("Range", "bytes=0-99")
-	res, part := s.do(req)
-	if res.StatusCode != http.StatusPartialContent || len(part) != 100 {
-		t.Errorf("GET %s with a Range = %d with %d bytes, want 206 with 100", link[1], res.StatusCode, len(part))
+	for _, link := range links {
+		res, _ := s.get(link[1])
+		if res.StatusCode != http.StatusOK || res.Header.Get("Content-Type") != "video/mp4" {
+			t.Errorf("GET %s = %d %q, want 200 video/mp4", link[1], res.StatusCode, res.Header.Get("Content-Type"))
+		}
+		req := s.newRequest(http.MethodGet, link[1], nil)
+		req.Header.Set("Range", "bytes=0-99")
+		res, part := s.do(req)
+		if res.StatusCode != http.StatusPartialContent || len(part) != 100 {
+			t.Errorf("GET %s with a Range = %d with %d bytes, want 206 with 100", link[1], res.StatusCode, len(part))
+		}
 	}
 }
 
@@ -158,8 +169,8 @@ func TestEachHomeSectionKeepsAtMostOnePrimaryButtonWithTheDemoLinkSet(t *testing
 	}
 }
 
-// The click-to-play is a static script, not inline, and the page itself holds none.
-func TestTheClickToPlayIsAStaticScriptAndTheHomePageHasNoInlineScript(t *testing.T) {
+// The click-to-play and the tabs are one static script, not inline, and the page itself holds none.
+func TestTheClickToPlayAndTabsAreAStaticScriptAndTheHomePageHasNoInlineScript(t *testing.T) {
 	t.Parallel()
 	s := demoSite(t, demoLink)
 	_, body := s.get("/")
@@ -168,8 +179,8 @@ func TestTheClickToPlayIsAStaticScriptAndTheHomePageHasNoInlineScript(t *testing
 		t.Fatalf("home page does not load home-video.js from a static, fingerprinted URL:\n%s", mainOf(body))
 	}
 	res, js := s.get(src[1])
-	if res.StatusCode != http.StatusOK || !strings.Contains(res.Header.Get("Content-Type"), "javascript") || !strings.Contains(js, "dataset.video") {
-		t.Errorf("GET %s = %d %q, want the click-to-play script", src[1], res.StatusCode, res.Header.Get("Content-Type"))
+	if res.StatusCode != http.StatusOK || !strings.Contains(res.Header.Get("Content-Type"), "javascript") || !strings.Contains(js, "dataset.video") || !strings.Contains(js, "tablist") {
+		t.Errorf("GET %s = %d %q, want the click-to-play and tabs script", src[1], res.StatusCode, res.Header.Get("Content-Type"))
 	}
 	if inline := regexp.MustCompile(`<script(\s[^>]*)?>[^<]`).FindString(body); inline != "" {
 		t.Errorf("home page has an inline script %q, which the policy blocks", inline)

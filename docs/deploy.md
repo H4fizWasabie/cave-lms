@@ -160,7 +160,7 @@ One optional setting adds the live demo to the home page (spec #632). Add it to 
 HOME_DEMO_URL=https://...     # optional: the example dashboard "See a live demo" opens
 ```
 
-Unset, the hero and the closing band have no "See a live demo" button. A value that is wrong is ignored the same way, with no error at start: it must be an `https://` link with a host. The "Watch a dashboard being built" video has no setting: it ships with the app as `internal/app/static/home-demo.mp4` (with its still, `home-demo.webp`), is served from CAVELMS itself, and plays only when pressed; without scripts the button is a link to the file.
+Unset, the hero and the closing band have no "See a live demo" button. A value that is wrong is ignored the same way, with no error at start: it must be an `https://` link with a host. The home page's "See it in action" demo videos have no setting: each ships with the app as `internal/app/static/home-demo-<key>.mp4` and `.webp` (the still), for the Lab and Teachers Portal tabs, is served from CAVELMS itself, and plays only when pressed; without scripts the tabs are hidden and each button is a link to its file.
 
 ## Email
 
