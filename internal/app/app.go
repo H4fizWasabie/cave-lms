@@ -696,7 +696,7 @@ type homePage struct {
 // home.video.<Key>.tab, .play and .tag keys. To add a demo, add the two files, three texts and one entry to homeDemos.
 type homeDemo struct{ Key string }
 
-var homeDemos = []homeDemo{{"lab"}, {"teachers"}}
+var homeDemos = []homeDemo{{"lab"}, {"cavehost"}, {"teachers"}}
 
 // checkedDemoLink is the link the home page's "See a live demo" buttons open: raw is kept when it is an https:// link with a
 // host and no login or spaces, and is otherwise dropped, so the setting can never put a script or plain http link on the page.

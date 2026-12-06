@@ -74,9 +74,9 @@ func TestADemoLinkThatIsNotHTTPSIsIgnored(t *testing.T) {
 	}
 }
 
-var mp4URL = regexp.MustCompile(`href="(/static/home-demo-(?:lab|teachers)\.mp4\?v=[0-9a-f]+)"`)
+var mp4URL = regexp.MustCompile(`href="(/static/home-demo-(?:lab|cavehost|teachers)\.mp4\?v=[0-9a-f]+)"`)
 
-// The video section is always there, straight after the 01/02/03 band, before the ways in: a row of tabs, Lab then Teachers Portal with
+// The video section is always there, straight after the 01/02/03 band, before the ways in: a row of tabs, Lab, CaveHost then Teachers Portal with
 // the first selected, over one panel per demo, each the demo's still with a labelled play button that is a link to the video file on
 // CAVELMS itself without scripts, and no player until it is pressed.
 func TestTheVideoSectionFollowsTheBandWithTabsOverOnePanelPerDemoInBothLanguages(t *testing.T) {
@@ -84,9 +84,11 @@ func TestTheVideoSectionFollowsTheBandWithTabsOverOnePanelPerDemoInBothLanguages
 	s := demoSite(t, "")
 	for lang, want := range map[string][]string{
 		"en": {"See it in action", "Short demos with Malay captions. Pick one and press play.", "Lab", "Teachers Portal",
-			"Play the Lab demo video", "Lab demo, 1 minute", "Play the Teachers Portal demo video", "Teachers Portal demo, 1 minute"},
+			"Play the Lab demo video", "Lab demo, 1 minute", "Play the Teachers Portal demo video", "Teachers Portal demo, 1 minute",
+			"CaveHost", "Play the CaveHost demo video", "CaveHost demo, 1 minute"},
 		"ms": {"Lihat cara ia berfungsi", "Demo ringkas dengan kapsyen Bahasa Melayu. Pilih satu dan tekan main.", "Lab", "Teachers Portal",
-			"Main video demo Lab", "Demo Lab, 1 minit", "Main video demo Teachers Portal", "Demo Teachers Portal, 1 minit"},
+			"Main video demo Lab", "Demo Lab, 1 minit", "Main video demo Teachers Portal", "Demo Teachers Portal, 1 minit",
+			"CaveHost", "Main video demo CaveHost", "Demo CaveHost, 1 minit"},
 	} {
 		_, body := s.getAsking("/", lang)
 		ways := map[string]string{"en": "Ways in. Pick the one that fits you.", "ms": "Pilih jalan masuk yang sesuai dengan anda."}[lang]
@@ -100,15 +102,19 @@ func TestTheVideoSectionFollowsTheBandWithTabsOverOnePanelPerDemoInBothLanguages
 		expectInOrder(t, video, `<h2`, want[0], want[1],
 			`role="tablist" hidden`,
 			`role="tab" id="home-tab-lab" aria-selected="true" aria-controls="home-panel-lab"`, want[2],
+			`role="tab" id="home-tab-cavehost" aria-selected="false" aria-controls="home-panel-cavehost"`, want[8],
 			`role="tab" id="home-tab-teachers" aria-selected="false" aria-controls="home-panel-teachers"`, want[3],
 			`role="tabpanel" id="home-panel-lab" aria-labelledby="home-tab-lab"`,
 			`<a class="home-player" href="/static/home-demo-lab.mp4?v=`, `data-video="/static/home-demo-lab.mp4?v=`, `aria-label="`+want[4],
 			`<img src="/static/home-demo-lab.webp?v=`, want[5],
+			`role="tabpanel" id="home-panel-cavehost" aria-labelledby="home-tab-cavehost"`,
+			`<a class="home-player" href="/static/home-demo-cavehost.mp4?v=`, `data-video="/static/home-demo-cavehost.mp4?v=`, `aria-label="`+want[9],
+			`<img src="/static/home-demo-cavehost.webp?v=`, want[10],
 			`role="tabpanel" id="home-panel-teachers" aria-labelledby="home-tab-teachers"`,
 			`<a class="home-player" href="/static/home-demo-teachers.mp4?v=`, `data-video="/static/home-demo-teachers.mp4?v=`, `aria-label="`+want[6],
 			`<img src="/static/home-demo-teachers.webp?v=`, want[7], `home-video.js?v=`)
-		if n := len(mp4URL.FindAllString(video, -1)); n != 2 {
-			t.Errorf("%s video section links %d fingerprinted demo MP4s, want 2:\n<section%s", lang, n, video)
+		if n := len(mp4URL.FindAllString(video, -1)); n != 3 {
+			t.Errorf("%s video section links %d fingerprinted demo MP4s, want 3:\n<section%s", lang, n, video)
 		}
 		expectNone(t, video, "<iframe", "<video", "btn-solid", "btn-gold", "tabindex", "spreadsheet", "helaian data", "step by step", "langkah demi langkah", "Coach Adam")
 		expectNone(t, body, "youtube", "YouTube")
@@ -131,8 +137,8 @@ func TestTheDemoVideosAreServedAsMP4AndAnswerARangeRequest(t *testing.T) {
 	s := demoSite(t, "")
 	_, body := s.get("/")
 	links := mp4URL.FindAllStringSubmatch(body, -1)
-	if len(links) != 2 {
-		t.Fatalf("home page links %d demo videos, want 2:\n%s", len(links), mainOf(body))
+	if len(links) != 3 {
+		t.Fatalf("home page links %d demo videos, want 3:\n%s", len(links), mainOf(body))
 	}
 	for _, link := range links {
 		res, _ := s.get(link[1])
