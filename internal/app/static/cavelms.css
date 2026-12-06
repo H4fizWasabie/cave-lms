@@ -1284,7 +1284,7 @@ a.msg-quote:hover { background: color-mix(in srgb, var(--brand-gold) 20%, transp
 .home-close .btn-ghost { border-color: var(--on-dark); color: var(--surface); }
 .home-close .btn-ghost:hover { background: color-mix(in srgb, var(--surface) 10%, transparent); }
 
-/* The demo video: a still with a play button, a link to YouTube until a press turns it into the player. */
+/* The demo video: a still with a play button, a link to the video file until a press turns it into the player. */
 .home-video-in { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 6fr); gap: var(--space-8); align-items: center; }
 .home-player { position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: var(--radius-lg); overflow: hidden; background: var(--brand-ink); }
 .home-player img { width: 100%; height: 100%; object-fit: cover; opacity: .7; }

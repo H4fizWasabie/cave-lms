@@ -2989,11 +2989,11 @@ var catalog = map[string]entry{
 	"home.demo":        {en: "See a live demo", ms: "Lihat demo langsung"},
 	"home.get-started": {en: "Get started", ms: "Mulakan"},
 	"home.see-pricing": {en: "See pricing", ms: "Lihat harga"},
-	// The demo video section, while a video is set.
+	// The demo video section.
 	"home.video.title": {en: "Watch a dashboard being built", ms: "Tonton dashboard dibina"},
 	"home.video.p":     {en: "From an Excel or CSV file to a live dashboard in a few minutes.", ms: "Daripada fail Excel atau CSV kepada dashboard langsung dalam beberapa minit."},
 	"home.video.play":  {en: "Play the demo video", ms: "Main video demo"},
-	"home.video.tag":   {en: "Demo video, YouTube", ms: "Video demo, YouTube"},
+	"home.video.tag":   {en: "Demo video, 1 minute", ms: "Video demo, 1 minit"},
 	// The closing band.
 	"home.close.title": {en: "Ready to build your first AI dashboard?", ms: "Bersedia membina dashboard AI pertama anda?"},
 	"home.close.p":     {en: "Registering is free. The Lab needs the Lab Plan.", ms: "Pendaftaran adalah percuma. Lab memerlukan Pelan Lab."},

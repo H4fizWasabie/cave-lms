@@ -67,10 +67,8 @@ type Config struct {
 	// OpenRouterWebSearch, from OPENROUTER_WEB_SEARCH (true or false, true when unset), turns on OpenRouter's web search.
 	OpenRouterWebSearch bool
 	// HomeDemoURL, from HOME_DEMO_URL, is the example dashboard the home page's "See a live demo" buttons open. Optional:
-	// empty, or anything but an https:// link, the buttons are left out. HomeDemoVideo, from HOME_DEMO_VIDEO, is the
-	// YouTube id of the demo video; empty, or not an id, the home page's video section is left out. Both are kept as set; the app checks them.
-	HomeDemoURL   string
-	HomeDemoVideo string
+	// empty, or anything but an https:// link, the buttons are left out. Kept as set; the app checks it.
+	HomeDemoURL string
 	// MaxUploadBytes caps one upload. Not read from the environment: about 2 GB.
 	MaxUploadBytes int64
 }
@@ -91,7 +89,6 @@ func Load() (Config, error) {
 		BCLAPIToken:     strings.TrimSpace(os.Getenv("BCL_API_TOKEN")),
 		BCLAPIURL:       strings.TrimRight(strings.TrimSpace(os.Getenv("BCL_API_URL")), "/"),
 		HomeDemoURL:     strings.TrimSpace(os.Getenv("HOME_DEMO_URL")),
-		HomeDemoVideo:   strings.TrimSpace(os.Getenv("HOME_DEMO_VIDEO")),
 		MaxUploadBytes:  2 << 30,
 
 		GoogleSheetsBaseURL: strings.TrimRight(strings.TrimSpace(os.Getenv("GOOGLE_SHEETS_BASE_URL")), "/"),
