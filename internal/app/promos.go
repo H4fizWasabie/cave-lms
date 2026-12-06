@@ -51,11 +51,15 @@ func lowestPromoSen(ctx context.Context, q rowQueryer, product string) (int, err
 	return sen, err
 }
 
-// lowestPublicPromoSen is lowestPromoSen without the Hidden Promos: the price visitors are shown.
-func lowestPublicPromoSen(ctx context.Context, q rowQueryer, product string) (int, error) {
-	var sen int
-	err := q.QueryRowContext(ctx, `SELECT COALESCE(min(price_sen), 0) FROM promos WHERE product = $1 AND NOT hidden AND `+runningPromoSQL, product).Scan(&sen)
-	return sen, err
+// lowestPublicPromo is the running Promo visitors are shown for product, Hidden ones left out: its price and its code, the
+// lowest price and, among equals, the latest start. The price is 0 when none runs.
+func lowestPublicPromo(ctx context.Context, q rowQueryer, product string) (sen int, code string, err error) {
+	err = q.QueryRowContext(ctx, `SELECT price_sen, code FROM promos WHERE product = $1 AND NOT hidden AND `+runningPromoSQL+
+		` ORDER BY price_sen, starts_on DESC, id DESC LIMIT 1`, product).Scan(&sen, &code)
+	if errors.Is(err, sql.ErrNoRows) {
+		return 0, "", nil
+	}
+	return sen, code, err
 }
 
 // isEbooksPromoCode reports whether code, as a payer typed it, is the code of a running Pro Plan Promo that comes

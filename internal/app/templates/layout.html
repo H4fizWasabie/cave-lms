@@ -316,7 +316,8 @@ Visitors see the cards without buttons. */}}
           <p class="offer-tagline">{{t $.Lang (print "offers." .Product)}}</p>
           <p class="offer-price"><strong>{{t $.Lang "offers.price" .Price}}</strong>{{with .Normal}} <s><span class="sr">{{t $.Lang "offers.normal"}} </span>{{.}}</s>{{end}}</p>
           {{- if and .Promo (ne .Product "pro-plan")}}{{/* the Pro Plan's promo has its own card, below */}}
-          <p class="offer-promo">{{t $.Lang "offers.promo" .Promo}}</p>
+          <p class="offer-promo"><strong>{{t $.Lang "offers.price" .Promo}}</strong></p>
+          <p class="promo-chip">{{t $.Lang "offers.use-code"}} <strong>{{.PromoCode}}</strong></p>
           {{- end}}
           <ul class="offer-benefits">
             {{- range .Benefits}}
@@ -341,7 +342,8 @@ Visitors see the cards without buttons. */}}
           {{- if not $.CaveText}}<img class="offer-logo" src="{{static "logo-pro-plan.svg"}}" width="48" height="48" alt="">{{end}}
           <h3 class="offer-combo-name">{{t $.Lang "offers.combo"}}</h3>
           <p class="offer-tagline">{{t $.Lang "offers.combo.tagline"}}</p>
-          <p class="offer-price"><strong>{{t $.Lang "offers.price" .Promo}}</strong></p>
+          <p class="offer-price"><strong>{{t $.Lang "offers.price" .Promo}}</strong> <s><span class="sr">{{t $.Lang "offers.normal"}} </span>{{.Price}}</s></p>
+          <p class="promo-chip">{{t $.Lang "offers.use-code"}} <strong>{{.PromoCode}}</strong></p>
           <ul class="offer-benefits">
             {{- range .PromoBenefits}}
             <li>{{if not $.CaveText}}<svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-check"/></svg>{{else}}&check; {{end}}{{t $.Lang .}}</li>

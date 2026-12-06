@@ -755,6 +755,10 @@ input[type=file]::file-selector-button:hover { background: var(--bg); }
 .offer-price strong { font-family: var(--font-display); font-size: var(--fs-title); font-variant-numeric: tabular-nums; }
 .offer-price s { color: var(--muted); margin-left: var(--space-2); }
 .offer-promo { font-weight: 600; }
+.offer-promo strong, .offer-price s { font-variant-numeric: tabular-nums; }
+/* "Use code CAVE99": the running Promo's code, a small gold-edged chip on a card. */
+.promo-chip { display: inline-block; justify-self: start; align-self: flex-start; padding: 0 var(--space-3); border: 1px solid var(--brand-gold); border-radius: var(--radius-pill); background: var(--brand-gold-soft); color: var(--brand-ink); font-size: var(--fs-meta); font-variant-numeric: tabular-nums; }
+.promo-chip strong { font-weight: 700; letter-spacing: .04em; }
 /* The COMBO Pro Plan, shown while a Promo runs: its name in red and a Promo tag in its top right corner. */
 .offer-combo { position: relative; }
 .offer-combo-name { color: var(--bad); }
@@ -1247,13 +1251,12 @@ a.msg-quote:hover { background: color-mix(in srgb, var(--brand-gold) 20%, transp
 .home-plan h3 { font-size: var(--fs-title); font-weight: 600; }
 .home-plan-price strong { font-family: var(--font-display); font-size: var(--fs-heading); font-variant-numeric: tabular-nums; }
 .home-plan-price small, .home-plan-price s { color: var(--muted); }
-.home-plan-promo { font-weight: 600; color: var(--brand-gold-deep); }
 .home-plan-points { list-style: none; margin: var(--space-2) 0 0; padding: 0; display: grid; gap: var(--space-1); font-size: var(--fs-ui); color: var(--ink-2); }
 .home-plan-points li::before { content: ""; display: inline-block; width: .45rem; height: .45rem; margin-right: var(--space-2); border-radius: 50%; background: var(--brand-gold); }
 .home-plan-best { border-color: var(--brand-ink); background: var(--brand-ink); color: var(--on-dark); }
 .home-plan-best h3, .home-plan-best .home-plan-price strong { color: var(--surface); }
 .home-plan-best .home-plan-price small, .home-plan-best .home-plan-price s, .home-plan-best .home-plan-points { color: var(--on-dark-muted); }
-.home-plan-best .home-plan-promo { color: var(--brand-gold); }
+.home-plan-best .promo-chip { background: transparent; color: var(--brand-gold); }
 .home-plan-flag { position: absolute; top: calc(-1 * var(--space-3)); left: var(--space-6); padding: 0 var(--space-3); border-radius: var(--radius-pill); background: var(--brand-gold); color: var(--brand-ink); font-size: var(--fs-meta); font-weight: 700; }
 .home-see-all { display: inline-block; margin-top: var(--space-5); font-weight: 600; color: var(--brand-gold-deep); }
 

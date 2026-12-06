@@ -255,7 +255,7 @@ func TestALapsedTeacherSeesOnlyThePayPageWithBothPricesAndPayingBringsThePortalB
 		"starts_on": {"2020-01-01"}, "ends_on": {"2099-12-31"}})
 	expectStatus(t, res, body, http.StatusSeeOther, "")
 	_, body = ada.get("/teachers")
-	expectAll(t, body, "RM9 with a promo code")
+	expectAll(t, body, "RM9", "Use code <strong>GURU9</strong>")
 
 	// The profile is kept, and not changed from the pay page.
 	res, body = ada.get("/teachers/profile")

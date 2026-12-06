@@ -8,8 +8,9 @@ price crossed out, its Promo price, and for a logged-in account Buy to the payme
         <li class="offer">
           <h3>{{t $.Lang (print "prices." .Product)}}</h3>
           <p class="offer-price"><strong>{{.Price}}</strong>{{with .Normal}} <s><span class="sr">{{t $.Lang "offers.normal"}} </span>{{.}}</s>{{end}}</p>
-          {{- with .Promo}}
-          <p class="offer-promo">{{t $.Lang "offers.promo" .}}</p>
+          {{- if .Promo}}
+          <p class="offer-promo"><strong>{{.Promo}}</strong></p>
+          <p class="promo-chip">{{t $.Lang "offers.use-code"}} <strong>{{.PromoCode}}</strong></p>
           {{- end}}
           {{- if $.Learner}}
           {{- if .PaymentLink}}
