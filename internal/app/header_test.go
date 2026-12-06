@@ -180,38 +180,38 @@ func TestTheHeaderLinksGoToTheirPages(t *testing.T) {
 }
 
 var (
-	tryItFree   = regexp.MustCompile(`<a [^>]*href="/register"[^>]*>(Try it free|Cuba percuma)</a>`)
+	registerBtn = regexp.MustCompile(`<a [^>]*href="/register"[^>]*>(Register|Daftar)</a>`)
 	logIn       = regexp.MustCompile(`<a [^>]*href="/login"[^>]*>(Log in|Log masuk)</a>`)
 	myCoursesBn = regexp.MustCompile(`<a [^>]*href="/my-courses"[^>]*>(My courses|Kursus saya)</a>`)
 	avatarMenu  = regexp.MustCompile(`(?s)<details class="hdr-drop" name="hdr">(.*?)</details>`)
 	menuNav     = regexp.MustCompile(`(?s)hdr-narrow.*?<nav[^>]*>(.*?)</nav>`)
 )
 
-// A Visitor's header ends with Log in and one primary button, Try it free, which goes to Register; the Menu holds both too.
-func TestAVisitorsHeaderOffersLogInAndTryItFreeToRegister(t *testing.T) {
+// A Visitor's header ends with Log in and one primary button, Register, which goes to Register; the Menu holds both too.
+func TestAVisitorsHeaderOffersLogInAndRegister(t *testing.T) {
 	t.Parallel()
 	s := newSite(t)
 	for _, lang := range []string{"en", "ms"} {
 		_, body := s.getAsking("/", lang)
 		head := header(t, body)
-		if n := len(tryItFree.FindAllString(head, -1)); n != 2 {
-			t.Errorf("%s: header has %d Try it free buttons to Register, want 2 (wide and Menu); header:\n%s", lang, n, head)
+		if n := len(registerBtn.FindAllString(head, -1)); n != 2 {
+			t.Errorf("%s: header has %d Register buttons to Register, want 2 (wide and Menu); header:\n%s", lang, n, head)
 		}
 		if n := len(logIn.FindAllString(head, -1)); n != 2 {
 			t.Errorf("%s: header has %d Log in links, want 2 (wide and Menu)", lang, n)
 		}
-		expectNone(t, head, ">Register<", ">Daftar<", `href="/my-courses"`)
+		expectNone(t, head, "Try it free", "Cuba percuma", `href="/my-courses"`)
 	}
 }
 
-// A Learner's primary button is My courses; Try it free and Log in go, and the avatar menu holds their own pages.
-func TestALearnersHeaderHasMyCoursesInPlaceOfTryItFreeAndAnAvatarMenu(t *testing.T) {
+// A Learner's primary button is My courses; Register and Log in go, and the avatar menu holds their own pages.
+func TestALearnersHeaderHasMyCoursesInPlaceOfRegisterAndAnAvatarMenu(t *testing.T) {
 	t.Parallel()
 	s := newSite(t)
 	s.loginAsNewLearner("Ada", "ada@example.com", certPassword)
 	_, body := s.getAsking("/", "en")
 	head := header(t, body)
-	expectNone(t, head, "Try it free", `href="/register"`, `href="/login"`, `href="/admin"`)
+	expectNone(t, head, ">Register<", `href="/register"`, `href="/login"`, `href="/admin"`)
 	m := avatarMenu.FindStringSubmatch(head)
 	if m == nil {
 		t.Fatalf("header has no avatar menu; header:\n%s", head)
@@ -258,7 +258,7 @@ func TestTheNarrowMenuHoldsTheSameLinksAndTheAccountLinks(t *testing.T) {
 		}
 		_, menu, _ := strings.Cut(head, "hdr-narrow")
 		if s == visitor {
-			expectInOrder(t, menu, `href="/login">Log in<`, `href="/register">Try it free<`)
+			expectInOrder(t, menu, `href="/login">Log in<`, `href="/register">Register<`)
 		} else {
 			expectInOrder(t, menu, `href="/my-courses">My courses<`, `href="/my-certificates">My certificates<`, `href="/teachers">Teachers Portal<`, "Log out<")
 		}

@@ -99,7 +99,7 @@
         <a class="hdr-link" href="/teachers">{{t .Lang "nav.teachers"}}</a>
         <a class="hdr-link" href="/pricing">{{t .Lang "nav.pricing"}}</a>
 {{- end}}
-{{/* account-links are Log in and Try it free for a Visitor, or the logged-in Learner's own pages, the Teachers Portal and, for the Admin, the Admin area. */}}
+{{/* account-links are Log in and Register for a Visitor, or the logged-in Learner's own pages, the Teachers Portal and, for the Admin, the Admin area. */}}
 {{/* avatar is a Learner's profile picture, or a circle with their initials when they have none. */}}
 {{define "avatar"}}{{if .PictureKey}}<img class="avatar" src="/learner-pictures/{{.PictureKey}}" alt="" width="28" height="28">{{else}}<span class="avatar" aria-hidden="true">{{.Initials}}</span>{{end}}{{end}}
 {{define "account-links"}}
@@ -116,7 +116,7 @@
           <form method="post" action="/logout"><button class="btn btn-quiet btn-sm">{{t $.Lang "header.log-out"}}</button></form>
           {{- else}}
           <a class="hdr-link" href="/login">{{t $.Lang "header.log-in"}}</a>
-          <a class="btn btn-solid btn-sm" href="/register">{{t $.Lang "header.try-free"}}</a>
+          <a class="btn btn-solid btn-sm" href="/register">{{t $.Lang "header.register"}}</a>
           {{- end}}
 {{- end}}
 {{/* admin-side is the Admin sidebar; pass (side "<section>" $.Learner $.Lang $.Here), the section being "dashboard", "learners", "courses", "question-bank", "results", "gallery", "programmes", "certificates", "organisations", "design", "plans", "prices", "promos", "deployments", "reports", "cavetext", "cavetext-settings", "cavetext-caps" or "log". The CaveText caps and System log items show for the Owner only.

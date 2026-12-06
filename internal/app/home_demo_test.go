@@ -42,14 +42,14 @@ func TestTheHomePageHasNoLiveDemoButtonWhileNoDemoLinkIsSet(t *testing.T) {
 	}
 }
 
-// With a demo link set, the hero and the closing band each show a secondary "See a live demo" button, beside "Try it free", that opens it.
+// With a demo link set, the hero and the closing band each show a secondary "See a live demo" button, beside "Get started" and "See pricing", that opens it.
 func TestTheHeroAndTheClosingBandOfferALiveDemoThatOpensTheDemoLinkInBothLanguages(t *testing.T) {
 	t.Parallel()
 	s := demoSite(t, demoLink, "")
 	button := `<a class="btn btn-ghost btn-lg" href="` + demoLink + `" target="_blank" rel="noopener">`
 	for lang, label := range demoLabels {
 		_, body := s.getAsking("/", lang)
-		try := map[string]string{"en": "Try it free", "ms": "Cuba percuma"}[lang]
+		try := map[string]string{"en": "Get started", "ms": "Mulakan"}[lang]
 		for name, section := range map[string]string{"hero": homeSections(body)[0], "closing band": closingBand(t, body, closingTitles[lang])} {
 			expectInOrder(t, section, `href="/register"`, try, button, label)
 			if n := strings.Count(section, "See a live demo") + strings.Count(section, "Lihat demo langsung"); n != 1 {

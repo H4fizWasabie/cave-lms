@@ -12,23 +12,24 @@ func homeSections(body string) []string {
 	return strings.Split(mainOf(body), "<section")[1:]
 }
 
-// The hero says what CAVELMS is for, in the reader's language, and "Try it free" goes to Register.
+// The hero says what CAVELMS is for, in the reader's language, and "Get started" goes to Register and "See pricing" to Pricing.
 func TestTheHomeHeroSaysBuildAIDashboardsAndPutThemOnlineInBothLanguages(t *testing.T) {
 	t.Parallel()
 	s := newSite(t)
 	for lang, want := range map[string][]string{
 		"en": {"Build AI dashboards and put them online", "with ChatGPT and Gemini, no programming needed",
 			"Save and reuse your best ChatGPT and Gemini prompts in CaveText, free to start.",
-			`href="/register"`, "Try it free",
+			`href="/register"`, "Get started", `btn-ghost btn-lg" href="/pricing"`, "See pricing",
 			"HRD Corp registered training provider. Courses lead to a PCC certificate."},
 		"ms": {"Bina dashboard AI dan letakkannya dalam talian", "dengan ChatGPT dan Gemini, tanpa perlu pengaturcaraan",
 			"Simpan dan guna semula prompt ChatGPT dan Gemini terbaik anda dalam CaveText, percuma untuk bermula.",
-			`href="/register"`, "Cuba percuma",
+			`href="/register"`, "Mulakan", `btn-ghost btn-lg" href="/pricing"`, "Lihat harga",
 			"Penyedia latihan berdaftar HRD Corp. Kursus membawa kepada sijil PCC."},
 	} {
 		_, body := s.getAsking("/", lang)
 		hero := homeSections(body)[0]
-		expectInOrder(t, hero, "<h1", want[0], want[1], want[2], want[3], want[4], want[5])
+		expectInOrder(t, hero, "<h1", want[0], want[1], want[2], want[3], want[4], want[5], want[6], want[7])
+		expectNone(t, hero, "Try it free", "Cuba percuma")
 	}
 }
 
@@ -117,14 +118,14 @@ func TestTheWaysInListsEachProductWithItsButtonForEveryone(t *testing.T) {
 	}
 }
 
-// After the ways in come the closing band with "Try it free", the accreditation logos and the Coach Adam block, which the footer links to.
+// After the ways in come the closing band with "Get started" and "See pricing", the accreditation logos and the Coach Adam block, which the footer links to.
 func TestTheHomePageEndsWithTheClosingBandTheLogosAndCoachAdam(t *testing.T) {
 	t.Parallel()
 	s := newSite(t)
 	for lang, want := range map[string][]string{
-		"en": {"Ways in. Pick the one that fits you.", "Simple yearly prices", "Ready to build your first AI dashboard?", "Register for free in a minute.", `href="/register"`, "Try it free",
+		"en": {"Ways in. Pick the one that fits you.", "Simple yearly prices", "Ready to build your first AI dashboard?", "Registering is free. The Lab needs the Lab Plan.", `href="/register"`, "Get started", `btn-ghost btn-lg" href="/pricing"`, "See pricing",
 			`alt="HRD Corp logo"`, `alt="ePerolehan logo"`, `alt="JPK logo"`, `id="coach"`, "Coach Adam Daniel", "Strategic Intelligence Architect"},
-		"ms": {"Pilih jalan masuk yang sesuai dengan anda.", "Harga tahunan yang mudah", "Bersedia membina dashboard AI pertama anda?", "Daftar percuma dalam masa seminit.", `href="/register"`, "Cuba percuma",
+		"ms": {"Pilih jalan masuk yang sesuai dengan anda.", "Harga tahunan yang mudah", "Bersedia membina dashboard AI pertama anda?", "Pendaftaran adalah percuma. Lab memerlukan Pelan Lab.", `href="/register"`, "Mulakan", `btn-ghost btn-lg" href="/pricing"`, "Lihat harga",
 			`alt="Logo HRD Corp"`, `alt="Logo ePerolehan"`, `alt="Logo JPK"`, `id="coach"`, "Coach Adam Daniel", "Strategic Intelligence Architect"},
 	} {
 		_, body := s.getAsking("/", lang)
