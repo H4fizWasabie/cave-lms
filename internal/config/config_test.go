@@ -27,7 +27,6 @@ func setValidEnvironment(t *testing.T) {
 	t.Setenv("BCL_API_URL", "")
 	t.Setenv("EMAIL_ALLOWLIST", "")
 	t.Setenv("HOME_DEMO_URL", "")
-	t.Setenv("HOME_DEMO_VIDEO", "")
 	for _, name := range r2Env {
 		t.Setenv(name, "")
 	}
@@ -311,23 +310,22 @@ func TestLoadRefusesACaveTextBaseURLThatIsNotAHostOfItsOwn(t *testing.T) {
 	}
 }
 
-func TestLoadReadsTheOptionalHomeDemoLinkAndVideoAndLeavesThemEmptyWhenUnset(t *testing.T) {
+func TestLoadReadsTheOptionalHomeDemoLinkAndLeavesItEmptyWhenUnset(t *testing.T) {
 	setValidEnvironment(t)
 	cfg, err := Load()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if cfg.HomeDemoURL != "" || cfg.HomeDemoVideo != "" {
-		t.Errorf("unset: HomeDemoURL = %q, HomeDemoVideo = %q, want both empty", cfg.HomeDemoURL, cfg.HomeDemoVideo)
+	if cfg.HomeDemoURL != "" {
+		t.Errorf("unset: HomeDemoURL = %q, want empty", cfg.HomeDemoURL)
 	}
 
 	t.Setenv("HOME_DEMO_URL", " https://demo.example.test/d/1 ")
-	t.Setenv("HOME_DEMO_VIDEO", " dQw4w9WgXcQ ")
 	cfg, err = Load()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if cfg.HomeDemoURL != "https://demo.example.test/d/1" || cfg.HomeDemoVideo != "dQw4w9WgXcQ" {
-		t.Errorf("HomeDemoURL = %q, HomeDemoVideo = %q, want both trimmed", cfg.HomeDemoURL, cfg.HomeDemoVideo)
+	if cfg.HomeDemoURL != "https://demo.example.test/d/1" {
+		t.Errorf("HomeDemoURL = %q, want it trimmed", cfg.HomeDemoURL)
 	}
 }

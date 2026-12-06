@@ -130,8 +130,8 @@ func TestTheHomePageEndsWithTheClosingBandTheLogosAndCoachAdam(t *testing.T) {
 	} {
 		_, body := s.getAsking("/", lang)
 		expectInOrder(t, mainOf(body), want...)
-		if n := len(homeSections(body)); n != 7 {
-			t.Errorf("%s home page has %d sections, want the hero, band, ways in, prices, closing band, logos and Coach Adam", lang, n)
+		if n := len(homeSections(body)); n != 8 {
+			t.Errorf("%s home page has %d sections, want the hero, band, video, ways in, prices, closing band, logos and Coach Adam", lang, n)
 		}
 	}
 }
