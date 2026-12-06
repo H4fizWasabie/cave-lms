@@ -280,14 +280,30 @@ func TestThePriceStripFollowsTheAdminsPricesAndAnyRunningPromo(t *testing.T) {
 	_, body = visitor.getAsking("/", "en")
 	strip := priceStrip(t, body, "Simple yearly prices")
 	expectInOrder(t, strip, "CaveText Pro", "RM31", "Lab Plan", "RM95", "Pro Plan", "RM130")
-	expectNone(t, strip, "RM25", "RM89", "RM99", "RM119", "<s>", "promo code")
+	expectNone(t, strip, "RM25", "RM89", "RM99", "RM119", "<s>", "Use code")
 
 	admin.addPromo("CAVE99", "pro-plan", "99", "2026-01-01", "2099-12-31")
 	admin.addPromo("LAB79", "lab-plan", "79", "2026-01-01", "2099-12-31")
-	for lang, promo := range map[string]string{"en": "%s with a promo code", "ms": "%s dengan kod promosi"} {
+	// A card with a running Promo shows its price big, the price it replaces struck through, and the code to type.
+	for lang, w := range map[string]struct{ title, normal, use string }{
+		"en": {"Simple yearly prices", "Normal price", "Use code"},
+		"ms": {"Harga tahunan yang mudah", "Harga biasa", "Guna kod"}} {
 		_, body = visitor.getAsking("/", lang)
-		title := map[string]string{"en": "Simple yearly prices", "ms": "Harga tahunan yang mudah"}[lang]
-		strip = priceStrip(t, body, title)
-		expectInOrder(t, strip, "RM31", "RM95", strings.Replace(promo, "%s", "RM79", 1), "RM130", strings.Replace(promo, "%s", "RM99", 1))
+		strip = priceStrip(t, body, w.title)
+		expectInOrder(t, strip, "RM31", "<strong>RM79</strong>", "<s>", w.normal, "RM95", w.use+" <strong>LAB79</strong>",
+			"<strong>RM99</strong>", "<s>", w.normal, "RM130", w.use+" <strong>CAVE99</strong>")
+		expectNone(t, strip, "promo code", "kod promosi")
 	}
+}
+
+// The strip names the code of the lowest running public Promo, and never a Hidden Promo's price or code.
+func TestThePriceStripNamesTheLowestPublicPromosCodeAndNeverAHiddenOne(t *testing.T) {
+	t.Parallel()
+	s := promoSite(t) // CAVE99 at RM99 on the RM249 Pro Plan, public
+	s.addPromo("CAVE89", "pro-plan", "89", "2026-01-01", "2099-12-31")
+	s.addHiddenPromo("TEST10", "9")
+	_, body := s.second().getAsking("/", "en")
+	strip := priceStrip(t, body, "Simple yearly prices")
+	expectInOrder(t, strip, "Pro Plan", "<strong>RM89</strong>", "<s>", "RM249", "Use code <strong>CAVE89</strong>")
+	expectNone(t, strip, "CAVE99", "TEST10", "RM99", "RM9 ", "RM9<")
 }

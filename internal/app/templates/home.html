@@ -173,9 +173,11 @@
             {{- if .Best}}
             <span class="home-plan-flag">{{t $.Lang "home.price.best"}}</span>
             {{- end}}
+            {{- if .Promo}}
+            <p class="home-plan-price"><strong>{{.Promo}}</strong> <small>{{t $.Lang "home.price.year"}}</small> <s><span class="sr">{{t $.Lang "offers.normal"}} </span>{{.Price}}</s></p>
+            <p class="promo-chip">{{t $.Lang "offers.use-code"}} <strong>{{.PromoCode}}</strong></p>
+            {{- else}}
             <p class="home-plan-price"><strong>{{.Price}}</strong> <small>{{t $.Lang "home.price.year"}}</small>{{with .Normal}} <s><span class="sr">{{t $.Lang "offers.normal"}} </span>{{.}}</s>{{end}}</p>
-            {{- with .Promo}}
-            <p class="home-plan-promo">{{t $.Lang "offers.promo" .}}</p>
             {{- end}}
             <ul class="home-plan-points">
               {{- range .Highlights}}

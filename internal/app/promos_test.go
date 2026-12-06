@@ -189,24 +189,26 @@ func TestAPromoThatHasNotStartedOrIsOverDoesNotCount(t *testing.T) {
 	}
 }
 
-func TestOffersShowTheRunningPromoPriceButNeverItsCode(t *testing.T) {
+func TestOffersShowTheRunningPromoPriceAndItsCode(t *testing.T) {
 	t.Parallel()
 	s := promoSite(t)
+	s.addPromo("LAB79", "lab-plan", "79", "2026-01-01", "2099-12-31")
+	s.addHiddenPromo("TEST10", "9")
 	visitor := s.second()
 	_, body := visitor.getAsking("/pricing", "en")
 	main := content(body)
-	expectNone(t, main, "CAVE99")
-	// The cards carry no promo line: the COMBO Pro Plan card shows the promo price. The comparison still notes it.
+	expectNone(t, main, "TEST10", "RM9 ", "RM9<", "with a promo code")
+	// The cards: a product other than the Pro Plan shows its promo price and code under its own price; the Pro Plan card
+	// keeps its price, and the COMBO Pro Plan card shows the promo price, the Pro Plan's struck through, and the code.
 	cards, comparison, _ := strings.Cut(main, `id="comparison"`)
-	expectInOrder(t, cards, "Pro Plan", "RM249 a year")
-	expectNone(t, cards, "with a promo code")
-	expectAll(t, comparison, "RM99 with a promo code")
+	expectInOrder(t, cards, "Lab Plan", "RM89 a year", "RM79 a year", "Use code <strong>LAB79</strong>", "Pro Plan", "RM249 a year")
 	// A fourth card sells the Pro Plan at its promo price, with the Ebooks and 1 GB the Pro Plan card leaves out.
 	// It is the COMBO Pro Plan, tagged Promo at its top right, with the Snippets and characters CaveText Pro gives.
 	expectInOrder(t, cards, "Pro Plan", "0.5 GB of storage", `<li class="offer offer-combo">`, `<span class="offer-tag">Promo</span>`,
-		`<h3 class="offer-combo-name">COMBO Pro Plan</h3>`, "RM99 a year",
+		`<h3 class="offer-combo-name">COMBO Pro Plan</h3>`, "RM99 a year", "<s>", "Normal price", "RM249", "Use code <strong>CAVE99</strong>",
 		"Everything in CaveText Pro", "Up to 2,000 Snippets", "Unlimited characters", "Everything in the Lab Plan", "Ebooks",
 		"Your own Dashboard deployment", "1 GB of storage", "One payment a year for both")
+	expectAll(t, comparison, "RM99 with code CAVE99")
 	expectNone(t, cards, "Promo Pro Plan")
 	if n := strings.Count(cards, "1 GB of storage"); n != 1 {
 		t.Errorf("%d cards list 1 GB, want 1: the COMBO Pro Plan's; the Pro Plan card lists 0.5 GB", n)
@@ -216,11 +218,22 @@ func TestOffersShowTheRunningPromoPriceButNeverItsCode(t *testing.T) {
 	_, body = ada.getAsking("/pricing", "en")
 	expectAll(t, content(body), `href="`+proPlanFormURL+`">Buy COMBO Pro Plan</a>`)
 	_, body = visitor.getAsking("/pricing", "ms")
-	expectAll(t, content(body), "RM99 dengan kod promosi", "Pelan Pro COMBO", "Aksara tanpa had", "Had storan 1 GB")
+	expectAll(t, content(body), "RM99 dengan kod CAVE99", "Guna kod <strong>CAVE99</strong>", "Guna kod <strong>LAB79</strong>",
+		"Harga biasa", "Pelan Pro COMBO", "Aksara tanpa had", "Had storan 1 GB")
 
 	s.endPromo("CAVE99")
+	s.endPromo("LAB79")
 	_, body = visitor.getAsking("/pricing", "en")
-	expectNone(t, content(body), "with a promo code", "COMBO Pro Plan")
+	expectNone(t, content(body), "Use code", "CAVE99", "LAB79", "COMBO Pro Plan")
+}
+
+func TestOffersNameTheCodeOfTheLowestPublicPromo(t *testing.T) {
+	t.Parallel()
+	s := promoSite(t)
+	s.addPromo("CAVE89", "pro-plan", "89", "2026-01-01", "2099-12-31")
+	_, body := s.second().getAsking("/pricing", "en")
+	expectAll(t, content(body), "Use code <strong>CAVE89</strong>", "RM89 a year")
+	expectNone(t, content(body), "CAVE99", "RM99")
 }
 
 // couponProPlan is a paid Pro Plan order as BCL sends one with a coupon: the subtotal before it, the discount apart.

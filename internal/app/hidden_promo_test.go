@@ -26,8 +26,8 @@ func TestAHiddenPromoIsPaidAndGivesEbooksButNeverChangesThePricesShown(t *testin
 	expectAll(t, body, "TEST10", "Hidden")
 
 	_, body = s.second().getAsking("/pricing", "en")
-	expectAll(t, content(body), "RM99 a year", "RM99 with a promo code")
-	expectNone(t, content(body), "RM9 ")
+	expectAll(t, content(body), "RM99 a year", "RM99 with code CAVE99")
+	expectNone(t, content(body), "RM9 ", "TEST10")
 
 	ada, token := s.newCaveTextLearner("Ada Lovelace", "ada@example.com")
 	pay := couponProPlan("LINK-1", "ada@example.com", "249.00", "240.00")
@@ -50,7 +50,7 @@ func TestAHiddenPromoAloneDoesNotMakeTheComboAppear(t *testing.T) {
 	visitor := s.second()
 	visitor.logOut()
 	_, body = visitor.getAsking("/pricing", "en")
-	expectNone(t, content(body), "COMBO Pro Plan", "with a promo code", "RM9 ")
+	expectNone(t, content(body), "COMBO Pro Plan", "Use code", "TEST10", "RM9 ")
 	_, body = visitor.get(ebook)
 	expectAll(t, content(body), "Ebooks come with the COMBO Pro Plan")
 	expectNone(t, content(body), "Get the COMBO Pro Plan")
