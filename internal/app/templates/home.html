@@ -109,11 +109,22 @@
           <h2>{{t .Lang "home.video.title"}}</h2>
           <p>{{t .Lang "home.video.p"}}</p>
         </div>
-        <a class="home-player" href="{{static "home-demo.mp4"}}" data-video="{{static "home-demo.mp4"}}" aria-label="{{t .Lang "home.video.play"}}">
-          <img src="{{static "home-demo.webp"}}" alt="" width="1280" height="720" loading="lazy">
-          <span class="home-play" aria-hidden="true"></span>
-          <small>{{t .Lang "home.video.tag"}}</small>
-        </a>
+        <div class="home-demos">
+          <div class="home-tabs" role="tablist" hidden>
+            {{- range $i, $d := .Demos}}
+            <button type="button" class="home-tab" role="tab" id="home-tab-{{$d.Key}}" aria-selected="{{if eq $i 0}}true{{else}}false{{end}}" aria-controls="home-panel-{{$d.Key}}">{{t $.Lang (printf "home.video.%s.tab" $d.Key)}}</button>
+            {{- end}}
+          </div>
+          {{- range $d := .Demos}}
+          <div role="tabpanel" id="home-panel-{{$d.Key}}" aria-labelledby="home-tab-{{$d.Key}}">
+            <a class="home-player" href="{{static (printf "home-demo-%s.mp4" $d.Key)}}" data-video="{{static (printf "home-demo-%s.mp4" $d.Key)}}" aria-label="{{t $.Lang (printf "home.video.%s.play" $d.Key)}}">
+              <img src="{{static (printf "home-demo-%s.webp" $d.Key)}}" alt="" width="1280" height="720" loading="lazy">
+              <span class="home-play" aria-hidden="true"></span>
+              <small>{{t $.Lang (printf "home.video.%s.tag" $d.Key)}}</small>
+            </a>
+          </div>
+          {{- end}}
+        </div>
       </div>
       <script src="{{static "home-video.js"}}"></script>
     </section>

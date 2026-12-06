@@ -1292,6 +1292,14 @@ a.msg-quote:hover { background: color-mix(in srgb, var(--brand-gold) 20%, transp
 .home-play::after { content: ""; position: absolute; inset: 0; margin: auto; width: 0; height: 0; transform: translateX(.2rem); border-left: 1.5rem solid var(--brand-ink); border-block: .95rem solid transparent; }
 .home-player small { position: absolute; left: var(--space-3); bottom: var(--space-3); padding: var(--space-1) var(--space-2); border-radius: var(--radius); background: color-mix(in srgb, var(--brand-ink) 70%, transparent); color: var(--surface); font-weight: 600; }
 .home-player:focus-visible { outline: 3px solid var(--brand-gold); outline-offset: 3px; }
+/* The tabs over the player: shown only with scripts, which hide all but the selected panel. */
+.home-tabs { display: flex; gap: var(--space-2); margin-bottom: var(--space-3); border-bottom: 1px solid var(--line); overflow-x: auto; }
+.home-tabs[hidden], .home-demos [role="tabpanel"][hidden] { display: none; }
+.home-tab { padding: var(--space-2) var(--space-4); border: 0; border-bottom: 3px solid transparent; margin-bottom: -1px; background: none; font: inherit; font-weight: 600; color: var(--muted); white-space: nowrap; cursor: pointer; }
+.home-tab:hover { color: var(--brand-ink); }
+.home-tab[aria-selected="true"] { color: var(--brand-ink); border-bottom-color: var(--brand-gold); }
+.home-tab:focus-visible { outline: 3px solid var(--brand-gold); outline-offset: -3px; }
+.home-demos [role="tabpanel"] + [role="tabpanel"] { margin-top: var(--space-4); }
 
 /* /pricing: the full comparison, from the client's picture. Wide, so it scrolls in its box with the features held. */
 .cost-compare { margin-block: var(--space-8) var(--space-6); }
