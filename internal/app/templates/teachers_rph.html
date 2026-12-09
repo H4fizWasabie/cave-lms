@@ -38,7 +38,7 @@
           </select>
         </div>
         <noscript><button class="btn btn-ghost">{{t .Lang "teachers.rph.open"}}</button></noscript>
-        <small><a href="#dskps">{{t .Lang "teachers.rph.upload-link"}}</a></small>
+        <small><a href="{{.DSKPs.UploadTarget}}">{{t .Lang "teachers.rph.upload-link"}}</a></small>
       </form>
       <form class="form" method="post" action="/teachers/dskps/{{.DSKP.ID}}/rph" data-sk-picked="{{t .Lang "teachers.rph.sk-picked"}}">
         <div class="rph-step">
@@ -110,7 +110,7 @@
       <script src="{{static "rph.js"}}" defer></script>
       {{- else}}
       <p>{{t .Lang "teachers.dskps.none"}}</p>
-      <p><a href="#dskps">{{t .Lang "teachers.rph.upload-link"}}</a></p>
+      <p><a href="{{.DSKPs.UploadTarget}}">{{t .Lang "teachers.rph.upload-link"}}</a></p>
       {{- end}}
       <section id="dskps" class="rph-step">
         <h2>{{t .Lang "teachers.dskps.title"}}</h2>

@@ -19,7 +19,7 @@ func TestTheUploadPageIsGoneAndItsAddressLeadsToTheYourDSKPsSection(t *testing.T
 	}
 	_, body := teacher.get("/teachers")
 	expectNone(t, body, `href="/teachers/upload"`)
-	expectAll(t, body, `id="dskps"`, `href="#dskps"`) // the picker's link to the section
+	expectAll(t, body, `id="dskps"`, `href="#dskp-subject"`) // the picker's link to the section's form
 }
 
 func TestARefusedUploadComesBackAsTheRPHPageWithTheSectionSayingWhyAndTheFormAsPosted(t *testing.T) {
