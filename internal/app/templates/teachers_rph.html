@@ -131,7 +131,7 @@
         {{- if and .CanUpload (not .Off)}}
         <p>{{t $.Lang "teachers.dskps.upload-lede"}} {{if $.Access.Admin}}{{t $.Lang "teachers.dskps.not-kept"}}{{else}}{{t $.Lang "teachers.dskps.kept"}}{{end}}</p>
         <p role="status">{{t $.Lang "teachers.dskps.left" .Left .Max}}{{if not .Left}} {{t $.Lang "teachers.dskps.resets" (.ResetsOn $.Lang)}}{{end}}</p>
-        {{- if .Left}}
+        {{- if .Left}}{{/* dskpsSection.UploadTarget mirrors when this form shows */}}
         <form class="form" method="post" action="/teachers/upload" enctype="multipart/form-data">
           <div class="field-grid field-grid-2">
             <div class="field"><label for="dskp-subject">{{t $.Lang "dskps.subject"}}</label><input id="dskp-subject" type="text" name="subject" value="{{.Subject}}" maxlength="100" required></div>
