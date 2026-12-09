@@ -10,10 +10,10 @@ import (
 // myMembershipPage is what the logged-in Learner holds: their Plan, CaveText Pro and Snippet cap.
 type myMembershipPage struct {
 	pageBase
-	PlanUntil string // the end of the last queued Plan period; empty when the Learner has no active Plan period
-	CaveText  bool   // has a CaveText account, so a Snippet cap
-	Cap       snippetCap
-	ProUntil  string
+	PlanUntil   string // the end of the last queued Plan period; empty when the Learner has no active Plan period
+	HasCaveText bool   // has a CaveText account, so a Snippet cap; not CaveText, which would shadow the layout's chrome.CaveText
+	Cap         snippetCap
+	ProUntil    string
 
 	// A Teacher's Teachers Portal standing (ADR 0029), kept to accounts with a Teacher profile or Teachers Portal Pro.
 	TrialUntil       string // the Teacher trial's end, while it has not ended
@@ -59,11 +59,11 @@ func (a *App) myMembership(w http.ResponseWriter, r *http.Request) {
 		}
 		p.PlanUntil = text.Date(lang, until.In(malaysia))
 	}
-	if err := a.db.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM cavetext_accounts WHERE learner_id = $1)`, learner.ID).Scan(&p.CaveText); err != nil {
+	if err := a.db.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM cavetext_accounts WHERE learner_id = $1)`, learner.ID).Scan(&p.HasCaveText); err != nil {
 		a.serverError(w, r, err)
 		return
 	}
-	if p.CaveText {
+	if p.HasCaveText {
 		if p.Cap, err = learnerSnippetCap(ctx, a.db, learner.ID); err != nil {
 			a.serverError(w, r, err)
 			return
