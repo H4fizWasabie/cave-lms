@@ -328,3 +328,23 @@ func TestUploadingAtThePortalIsRefusedWhileDSKPReadingIsOff(t *testing.T) {
 		t.Fatalf("an upload while reading is off was read: %d requests", len(got))
 	}
 }
+
+// The "Can't find your DSKP? Upload it" link sits just above the Your DSKPs section, so jumping to the section barely
+// moves the page and looks like a dead click (#656). With the form there, it goes to the form's first field, which the
+// browser focuses; without it, to the section that says why.
+func TestTheUploadItLinkGoesToTheFormsFirstFieldWhenThereIsAForm(t *testing.T) {
+	t.Parallel()
+	s := newDSKPAdmin(t)
+	teacher := newProDSKPTeacher(s)
+	_, body := teacher.get("/teachers")
+	expectAll(t, body, `href="#dskp-subject"`, `id="dskp-subject"`)
+	expectNone(t, body, `href="#dskps"`)
+
+	trial := s.second()
+	trial.loginAsNewLearner("Bob", "bob@example.com", teachersPassword)
+	res, body := trial.saveTeacherProfile("Sejarah", "Y4")
+	expectRedirect(t, res, body, "/teachers")
+	_, body = trial.get("/teachers")
+	expectAll(t, body, `href="#dskps"`)
+	expectNone(t, body, `href="#dskp-subject"`, `id="dskp-subject"`)
+}

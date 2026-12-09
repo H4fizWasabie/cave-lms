@@ -56,6 +56,15 @@ type dskpsSection struct {
 	Resets    time.Time // when the month ends
 }
 
+// UploadTarget is where the "Upload it" link goes: the form's first field, which the browser focuses, when the section
+// shows the form, else the section, which says why it does not (#656).
+func (s dskpsSection) UploadTarget() string {
+	if s.CanUpload && !s.Off && s.Left > 0 {
+		return "#dskp-subject"
+	}
+	return "#dskps"
+}
+
 // dskpForm is an upload as the section shows it again after a refusal: the form as posted, and why it was refused.
 type dskpForm struct {
 	Subject, Year, Language string
