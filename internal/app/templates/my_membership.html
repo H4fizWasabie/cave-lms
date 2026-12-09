@@ -17,7 +17,7 @@
         <div><dt>{{t .Lang "my-membership.cap"}}</dt><dd><strong>{{t .Lang "my-membership.unlimited"}}</strong></dd></div>
         {{- else}}
         <div><dt>CaveText Pro</dt><dd><strong>{{t .Lang "cavetext.free"}}</strong></dd></div>
-        <div><dt>{{t .Lang "my-membership.cap"}}</dt><dd>{{if .CaveText}}<strong>{{tn .Lang "cavetext.snippet-count" .Cap.Cap}}</strong>{{else}}<span>{{t .Lang "my-membership.cap-later"}}</span>{{end}}</dd></div>
+        <div><dt>{{t .Lang "my-membership.cap"}}</dt><dd>{{if .HasCaveText}}<strong>{{tn .Lang "cavetext.snippet-count" .Cap.Cap}}</strong>{{else}}<span>{{t .Lang "my-membership.cap-later"}}</span>{{end}}</dd></div>
         {{- end}}
         {{- end}}
         {{- if .TrialUntil}}

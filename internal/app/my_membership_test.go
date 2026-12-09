@@ -104,3 +104,14 @@ func TestMyMembershipShowsCaveTextProAndTheSnippetCapButNoPlanFromCaveTextProAlo
 	_, body = ada.getAsking("/my-membership", "ms")
 	expectInOrder(t, content(body), "CaveText Pro", "Hingga "+text.Date("ms", until.In(malaysiaTime)), "Had Snippet", "2,000 Snippet")
 }
+
+// The page's own CaveText field (has a CaveText account) once shadowed the layout's CaveText (on the CaveText site), so a
+// Learner with a CaveText account saw My membership on CAVELMS in the CaveText site's layout, its stylesheet missing.
+func TestMyMembershipOfALearnerWithACaveTextAccountKeepsTheCAVELMSLayout(t *testing.T) {
+	t.Parallel()
+	s := caveTextAdminSite(t)
+	ada, _ := s.newCaveTextLearner("Ada", "ada@example.com")
+	_, body := ada.getAsking("/my-membership", "en")
+	expectAll(t, body, "cavelms.css", "10 Snippets")
+	expectNone(t, body, `href="/style.css"`)
+}
