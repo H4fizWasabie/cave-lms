@@ -348,3 +348,12 @@ func TestTheUploadItLinkGoesToTheFormsFirstFieldWhenThereIsAForm(t *testing.T) {
 	expectAll(t, body, `href="#dskps"`)
 	expectNone(t, body, `href="#dskp-subject"`, `id="dskp-subject"`)
 }
+
+// The Teachers Portal's DSKP upload form sits in a box, the site's card, so it reads as one thing to fill in (#655).
+func TestTheDSKPUploadFormSitsInACard(t *testing.T) {
+	t.Parallel()
+	s := newDSKPAdmin(t)
+	teacher := newProDSKPTeacher(s)
+	_, body := teacher.get("/teachers")
+	expectAll(t, body, `<form class="form card" method="post" action="/teachers/upload"`)
+}
