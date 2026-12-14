@@ -110,6 +110,25 @@ func (a *App) WaitForMail() { a.mailingLater.Wait() }
 // SetClock makes the app read the time from now, for tests.
 func (a *App) SetClock(now func() time.Time) { a.now = now }
 
+// ScheduleOfWeek lists the Slots in force in the School week starting on start ("2026-03-02") in the Learner's My schedule,
+// each as "Mon 07:30-08:30 Sains Y4 5 Bestari, 5 Cemerlang 32", for tests.
+func (a *App) ScheduleOfWeek(ctx context.Context, learnerID int64, start string) ([]string, error) {
+	d, err := time.Parse(time.DateOnly, start)
+	if err != nil {
+		return nil, err
+	}
+	slots, err := a.slotsOfWeek(ctx, a.db, learnerID, d)
+	var out []string
+	for _, s := range slots {
+		line := fmt.Sprintf("%s %s-%s %s %s %s", s.Day.String()[:3], minutesText(s.Start), minutesText(s.End), s.Subject, s.Year, s.Classes)
+		if s.Murid > 0 {
+			line += fmt.Sprintf(" %d", s.Murid)
+		}
+		out = append(out, line)
+	}
+	return out, err
+}
+
 // SyncCaveHostDeployments runs the hourly CaveHost Sync now, for tests.
 func (a *App) SyncCaveHostDeployments(ctx context.Context) { a.syncCaveHostDeployments(ctx) }
 

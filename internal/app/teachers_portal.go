@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/H4fizWasabie/cave-lms/internal/takwim"
 	"github.com/H4fizWasabie/cave-lms/internal/text"
 )
 
@@ -61,10 +62,12 @@ func (t teacherAccess) Pro() bool    { return t.State == teacherPro }
 func (t teacherAccess) Lapsed() bool { return t.State == teacherLapsed }
 func (t teacherAccess) Admin() bool  { return t.State == teacherAdmin }
 
-// teacherProfile is a Teacher's subjects (typed names joined by ", ") and years (codes in teacherYears order).
+// teacherProfile is a Teacher's subjects (typed names joined by ", "), years (codes in teacherYears order) and state (a
+// takwim state key, "" before they choose one).
 type teacherProfile struct {
 	Subjects string
 	Years    []string
+	State    string
 }
 
 // teacherAccessOf is the check every portal page goes through. The Admin passes without a profile or trial. An account
@@ -81,8 +84,8 @@ func (a *App) teacherAccessOf(ctx context.Context, l *learner) (teacherAccess, e
 	)
 	err := a.db.QueryRowContext(ctx, `
 		SELECT subjects, years, ceil(extract(epoch FROM trial_started_at + make_interval(days => $2) - now()) / 86400)::int,
-			trial_started_at + make_interval(days => $2)
-		FROM teacher_profiles WHERE learner_id = $1`, l.ID, teacherTrialDays).Scan(&p.Subjects, &years, &days, &acc.TrialEnds)
+			trial_started_at + make_interval(days => $2), COALESCE(state, '')
+		FROM teacher_profiles WHERE learner_id = $1`, l.ID, teacherTrialDays).Scan(&p.Subjects, &years, &days, &acc.TrialEnds, &p.State)
 	switch {
 	case errors.Is(err, sql.ErrNoRows):
 		acc.State = teacherNone
@@ -168,6 +171,9 @@ type portalPage struct {
 	YearOptions   []yearOption // and its years
 	SubjectsError string
 	YearsError    string
+	State         string         // the Teacher profile form's state as saved or typed: a takwim state key, "" for none
+	States        []takwim.State // the states it offers
+	StateError    string
 }
 
 // teachersHome is the portal's address: the public page for a Visitor, the Teacher profile form for an Account holder
@@ -205,16 +211,6 @@ func (a *App) teachersHome(w http.ResponseWriter, r *http.Request) {
 	a.rphHome(w, r, acc)
 }
 
-// teacherSchedule is My schedule, a placeholder until #667 builds it, in the Admin's preview of the redesigned portal (#665).
-// A Teacher has no such page yet, so it is a 404; #676 opens it with the redesign.
-func (a *App) teacherSchedule(w http.ResponseWriter, r *http.Request, acc teacherAccess) {
-	if !acc.Admin() {
-		a.notFound(w, r)
-		return
-	}
-	a.render(w, r, http.StatusOK, "teachers_schedule", &portalPage{Section: "schedule", Access: acc})
-}
-
 // teacherProfileForm is the Teacher profile form, filled in with the saved profile.
 func (a *App) teacherProfileForm(w http.ResponseWriter, r *http.Request) {
 	l, err := a.currentLearner(r)
@@ -231,9 +227,9 @@ func (a *App) teacherProfileForm(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, portalPath, http.StatusSeeOther)
 		return
 	}
-	p := &portalPage{Section: "profile", Access: acc}
+	p := &portalPage{Section: "profile", Access: acc, States: teacherStates()}
 	if acc.Profile != nil {
-		p.Subjects, p.YearOptions = acc.Profile.Subjects, yearOptions(acc.Profile.Years)
+		p.Subjects, p.YearOptions, p.State = acc.Profile.Subjects, yearOptions(acc.Profile.Years), acc.Profile.State
 	} else {
 		p.YearOptions = yearOptions(nil)
 	}
@@ -277,21 +273,34 @@ func (a *App) saveTeacherProfile(w http.ResponseWriter, r *http.Request) {
 			years = append(years, code)
 		}
 	}
-	if !subjectsOK || len(years) == 0 {
-		p := &portalPage{Section: "profile", Access: acc, Subjects: r.PostFormValue("subjects"), YearOptions: yearOptions(years)}
+	// A form that does not name a state leaves the saved one as it is; one that names none clears it.
+	state := ""
+	if acc.Profile != nil {
+		state = acc.Profile.State
+	}
+	if r.PostForm.Has("state") {
+		state = r.PostFormValue("state")
+	}
+	_, stateOK := stateByKey(state)
+	stateOK = stateOK || state == ""
+	if !subjectsOK || len(years) == 0 || !stateOK {
+		p := &portalPage{Section: "profile", Access: acc, Subjects: r.PostFormValue("subjects"), YearOptions: yearOptions(years), State: state, States: teacherStates()}
 		if !subjectsOK {
 			p.SubjectsError = text.T(lang, "teachers.err.subjects")
 		}
 		if len(years) == 0 {
 			p.YearsError = text.T(lang, "teachers.err.years")
 		}
+		if !stateOK {
+			p.StateError = text.T(lang, "teachers.err.state")
+		}
 		a.render(w, r, http.StatusUnprocessableEntity, "teachers_profile", p)
 		return
 	}
 	if _, err := a.db.ExecContext(r.Context(), `
-		INSERT INTO teacher_profiles (learner_id, subjects, years) VALUES ($1, $2, $3)
-		ON CONFLICT (learner_id) DO UPDATE SET subjects = EXCLUDED.subjects, years = EXCLUDED.years`,
-		l.ID, subjects, strings.Join(years, ",")); err != nil {
+		INSERT INTO teacher_profiles (learner_id, subjects, years, state) VALUES ($1, $2, $3, NULLIF($4, ''))
+		ON CONFLICT (learner_id) DO UPDATE SET subjects = EXCLUDED.subjects, years = EXCLUDED.years, state = EXCLUDED.state`,
+		l.ID, subjects, strings.Join(years, ","), state); err != nil {
 		a.serverError(w, r, fmt.Errorf("save Teacher profile: %w", err))
 		return
 	}

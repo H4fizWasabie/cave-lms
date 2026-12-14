@@ -28,6 +28,24 @@ func (g Group) firstDay() time.Weekday {
 	return time.Monday
 }
 
+// SchoolDays are the weekdays of a School week in order: Sunday to Thursday in Group A, Monday to Friday in Group B.
+func (g Group) SchoolDays() []time.Weekday {
+	days := make([]time.Weekday, schoolDays)
+	for i := range days {
+		days[i] = (g.firstDay() + time.Weekday(i)) % 7
+	}
+	return days
+}
+
+// WeekStart is the first school day of the School week d falls in, or of the next one when d is on a weekend.
+func (g Group) WeekStart(d time.Time) time.Time {
+	offset := (int(d.Weekday()) - int(g.firstDay()) + 7) % 7
+	if offset >= schoolDays {
+		return d.AddDate(0, 0, 7-offset)
+	}
+	return d.AddDate(0, 0, -offset)
+}
+
 // Range is a run of days, both ends included.
 type Range struct{ Start, End time.Time }
 
@@ -73,13 +91,7 @@ func Weeks(t Takwim) []Week {
 }
 
 // schoolWeekFrom is the first day of the School week d falls in, or of the next one when d is on a weekend.
-func (t Takwim) schoolWeekFrom(d time.Time) time.Time {
-	offset := (int(d.Weekday()) - int(t.Group.firstDay()) + 7) % 7
-	if offset >= schoolDays {
-		return d.AddDate(0, 0, 7-offset)
-	}
-	return d.AddDate(0, 0, -offset)
-}
+func (t Takwim) schoolWeekFrom(d time.Time) time.Time { return t.Group.WeekStart(d) }
 
 // onSchoolHoliday reports whether every day of w is within a school holiday.
 func (t Takwim) onSchoolHoliday(w Week) bool {

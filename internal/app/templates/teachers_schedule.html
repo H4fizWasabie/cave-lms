@@ -3,7 +3,91 @@
     <div class="wrap wrap-narrow page-pad">
       <div class="page-head">
         <h1>{{t .Lang "teachers.side.schedule"}}</h1>
-        <p>{{t .Lang "teachers.schedule.soon"}}</p>
+        {{- if .NeedState}}
+        <p>{{t .Lang "teachers.schedule.need-state"}}</p>
+        <p><a class="btn btn-solid" href="/teachers/profile">{{t .Lang "teachers.schedule.to-profile"}}</a></p>
+        {{- else}}
+        <p>{{t .Lang "teachers.schedule.intro" .From}}</p>
+        {{- end}}
       </div>
     </div>
+    {{- if not .NeedState}}
+    <div class="sched">
+      {{- range .Days}}
+      <section class="sched-day" aria-labelledby="day-{{.Day}}">
+        <h2 id="day-{{.Day}}">{{t $.Lang (print "teachers.day." .Day)}}</h2>
+        {{- if .Others}}<p class="sched-note">{{t $.Lang "teachers.schedule.off-day"}}</p>{{end}}
+        {{- range .Slots}}
+        <a class="sched-slot s{{.Hue}}" href="/teachers/schedule/{{.Ref}}"><span class="sched-time">{{.When}}</span><h3>{{.Subject}} · {{t $.Lang (print "teachers.year." .Year)}}</h3><p>{{.Classes}}</p>{{if .Murid}}<p>{{t $.Lang "teachers.schedule.murid" .Murid}}</p>{{end}}</a>
+        {{- else}}
+        {{- if not .Others}}<p class="sched-none">{{t $.Lang "teachers.schedule.none"}}</p>{{end}}
+        {{- end}}
+      </section>
+      {{- end}}
+    </div>
+    <form class="sched-form" id="slot" method="post" action="/teachers/schedule{{if .Ref}}/{{.Ref}}{{end}}">
+      <h2>{{if .Ref}}{{t .Lang "teachers.schedule.edit"}}{{else}}{{t .Lang "teachers.schedule.add"}}{{end}}</h2>
+      <div class="sched-fields">
+        <div class="field">
+          <label for="day">{{t .Lang "teachers.schedule.day"}}</label>
+          <select id="day" name="day"{{if .Errs.Day}} aria-invalid="true" aria-describedby="day-err"{{end}}>
+            {{- range .DayOptions}}
+            <option value="{{.}}"{{if eq (print .) $.Form.Day}} selected{{end}}>{{t $.Lang (print "teachers.day." .)}}</option>
+            {{- end}}
+          </select>
+          {{with .Errs.Day}}<p class="field-err" id="day-err" role="alert">{{.}}</p>{{end}}
+        </div>
+        <div class="field">
+          <label for="start">{{t .Lang "teachers.schedule.start"}}</label>
+          <input id="start" type="time" name="start" value="{{.Form.Start}}" required{{if .Errs.Start}} aria-invalid="true" aria-describedby="start-err"{{end}}>
+          {{with .Errs.Start}}<p class="field-err" id="start-err" role="alert">{{.}}</p>{{end}}
+        </div>
+        <div class="field">
+          <label for="end">{{t .Lang "teachers.schedule.end"}}</label>
+          <input id="end" type="time" name="end" value="{{.Form.End}}" required{{if .Errs.End}} aria-invalid="true" aria-describedby="end-err"{{end}}>
+          {{with .Errs.End}}<p class="field-err" id="end-err" role="alert">{{.}}</p>{{end}}
+        </div>
+        <div class="field">
+          <label for="subject">{{t .Lang "teachers.profile.subjects"}}</label>
+          <select id="subject" name="subject"{{if .Errs.Subject}} aria-invalid="true" aria-describedby="subject-err"{{end}}>
+            {{- range .Subjects}}
+            <option value="{{.}}"{{if eq . $.Form.Subject}} selected{{end}}>{{.}}</option>
+            {{- end}}
+          </select>
+          {{with .Errs.Subject}}<p class="field-err" id="subject-err" role="alert">{{.}}</p>{{end}}
+        </div>
+        <div class="field">
+          <label for="year">{{t .Lang "teachers.schedule.year"}}</label>
+          <select id="year" name="year"{{if .Errs.Year}} aria-invalid="true" aria-describedby="year-err"{{end}}>
+            {{- range .Years}}
+            <option value="{{.}}"{{if eq . $.Form.Year}} selected{{end}}>{{t $.Lang (print "teachers.year." .)}}</option>
+            {{- end}}
+          </select>
+          {{with .Errs.Year}}<p class="field-err" id="year-err" role="alert">{{.}}</p>{{end}}
+        </div>
+        <div class="field">
+          <label for="murid">{{t .Lang "teachers.schedule.murid-label"}} <span class="opt">{{t .Lang "teachers.schedule.optional"}}</span></label>
+          <input id="murid" type="text" inputmode="numeric" name="murid" value="{{.Form.Murid}}" autocomplete="off"{{if .Errs.Murid}} aria-invalid="true" aria-describedby="murid-err"{{end}}>
+          {{with .Errs.Murid}}<p class="field-err" id="murid-err" role="alert">{{.}}</p>{{end}}
+        </div>
+        <div class="field sched-wide">
+          <label for="classes">{{t .Lang "teachers.schedule.classes"}}</label>
+          <input id="classes" type="text" name="classes" value="{{.Form.Classes}}" autocomplete="off" required{{if .Errs.Classes}} aria-invalid="true" aria-describedby="classes-err"{{end}}>
+          {{with .Errs.Classes}}<p class="field-err" id="classes-err" role="alert">{{.}}</p>{{end}}
+          <small>{{t .Lang "teachers.schedule.classes-hint"}}</small>
+        </div>
+      </div>
+      <p class="sched-actions">
+        <button class="btn btn-solid"><svg class="i" aria-hidden="true"><use href="/static/icons.svg#{{if .Ref}}i-pencil-simple{{else}}i-plus{{end}}"/></svg>{{if .Ref}}{{t .Lang "teachers.schedule.save"}}{{else}}{{t .Lang "teachers.schedule.add"}}{{end}}</button>
+        {{- if .Ref}}
+        <a class="btn btn-quiet" href="/teachers/schedule">{{t .Lang "teachers.schedule.cancel"}}</a>
+        {{- end}}
+      </p>
+    </form>
+    {{- if .Ref}}
+    <form class="sched-remove" method="post" action="/teachers/schedule/{{.Ref}}/delete">
+      <button class="btn btn-danger btn-sm"><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-trash"/></svg>{{t .Lang "teachers.schedule.remove"}}</button>
+    </form>
+    {{- end}}
+    {{- end}}
 {{end}}

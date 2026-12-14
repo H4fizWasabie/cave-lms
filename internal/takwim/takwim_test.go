@@ -131,3 +131,25 @@ func TestCheckRefusesWhatWeeksCannotCount(t *testing.T) {
 		t.Errorf("a valid Takwim: %v", err)
 	}
 }
+
+func TestSchoolDaysAreSundayToThursdayInGroupAAndMondayToFridayInGroupB(t *testing.T) {
+	a, b := GroupA.SchoolDays(), GroupB.SchoolDays()
+	if fmt.Sprint(a) != "[Sunday Monday Tuesday Wednesday Thursday]" || fmt.Sprint(b) != "[Monday Tuesday Wednesday Thursday Friday]" {
+		t.Errorf("school days A %v, B %v", a, b)
+	}
+}
+
+func TestWeekStartIsTheFirstSchoolDayOfTheWeekAndTheNextWeeksOnAWeekend(t *testing.T) {
+	// 2026-03-01 is a Sunday; 03-02 a Monday.
+	for _, c := range []struct {
+		g          Group
+		date, want string
+	}{
+		{GroupB, "2026-03-02", "2026-03-02"}, {GroupB, "2026-03-06", "2026-03-02"}, {GroupB, "2026-03-07", "2026-03-09"}, {GroupB, "2026-03-08", "2026-03-09"},
+		{GroupA, "2026-03-01", "2026-03-01"}, {GroupA, "2026-03-05", "2026-03-01"}, {GroupA, "2026-03-06", "2026-03-08"}, {GroupA, "2026-03-07", "2026-03-08"},
+	} {
+		if got := c.g.WeekStart(day(c.date)); !got.Equal(day(c.want)) {
+			t.Errorf("Group %s, %s: week starts %s, want %s", c.g, c.date, got.Format(time.DateOnly), c.want)
+		}
+	}
+}
