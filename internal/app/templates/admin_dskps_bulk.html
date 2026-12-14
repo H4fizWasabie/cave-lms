@@ -53,8 +53,10 @@
         {{- end}}
         {{- if .Failed}}
         <div class="card card-flush">
-          <h2>{{t .Lang "dskps.bulk.failed"}}</h2>
-          <p>{{t .Lang "dskps.bulk.failed.lede"}} <a href="/admin/dskps">{{t .Lang "dskps.title"}}</a></p>
+          <div class="card-head card-head-pad"><div>
+            <h2>{{t .Lang "dskps.bulk.failed"}}</h2>
+            <p>{{t .Lang "dskps.bulk.failed.lede"}} <a href="/admin/dskps">{{t .Lang "dskps.title"}}</a></p>
+          </div></div>
           <div class="table-wrap">
             <table class="table">
               <tr><th>{{t .Lang "dskps.bulk.file"}}</th><th>{{t .Lang "dskps.bulk.why"}}</th></tr>
