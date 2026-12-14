@@ -243,6 +243,43 @@ func (o OpenRouter) ReadDSKP(ctx context.Context, r DSKPRequest) ([]SK, error) {
 	return out.Standards, nil
 }
 
+//go:embed read_cover.txt
+var readCoverInstructions string
+
+// maxCoverTokens caps a cover's reply: three short fields, with room for a model that reasons first.
+const maxCoverTokens = 4000
+
+var coverSchema = json.RawMessage(`{
+	"type": "object",
+	"properties": {
+		"subject": {"type": "string"},
+		"year": {"type": "string", "enum": ["Y1", "Y2", "Y3", "Y4", "Y5", "Y6", "F1", "F2", "F3", "F4", "F5"]},
+		"language": {"type": "string", "enum": ["ms", "en"]}},
+	"required": ["subject", "year", "language"], "additionalProperties": false}`)
+
+// ReadCover sends the PDF as ReadDSKP does, with the DSKP model, and asks only for what its cover says. Models do not
+// read part of a PDF, so the whole file goes out.
+func (o OpenRouter) ReadCover(ctx context.Context, r CoverRequest) (Cover, error) {
+	if o.DSKPModel == "" {
+		return Cover{}, ErrNotConfigured
+	}
+	o.HTTP = dskpClient
+	req := map[string]any{
+		"model":      o.DSKPModel,
+		"max_tokens": maxCoverTokens,
+		"messages": []map[string]any{
+			{"role": "system", "content": readCoverInstructions},
+			{"role": "user", "content": []map[string]any{
+				{"type": "file", "file": map[string]string{"filename": "dskp.pdf", "file_data": "data:application/pdf;base64," + base64.StdEncoding.EncodeToString(r.PDF)}},
+			}},
+		},
+		"response_format": map[string]any{"type": "json_schema", "json_schema": map[string]any{"name": "cover", "strict": true, "schema": coverSchema}},
+	}
+	var cover Cover
+	err := o.chat(ctx, req, &cover)
+	return cover, err
+}
+
 // chat sends req and decodes the first reply's JSON content into v. Content that is not v's JSON is ErrBadShape.
 func (o OpenRouter) chat(ctx context.Context, req map[string]any, v any) error {
 	var reply struct {

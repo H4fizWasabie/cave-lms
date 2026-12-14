@@ -40,6 +40,7 @@ func (f dskpFunc) MarkAnswer(context.Context, MarkRequest) (Marking, error)    {
 func (f dskpFunc) WriteLesson(context.Context, LessonRequest) (string, error)  { return "", nil }
 func (f dskpFunc) ReadsDSKP() bool                                             { return true }
 func (f dskpFunc) ReadDSKP(_ context.Context, r DSKPRequest) ([]SK, error)     { return f(r) }
+func (f dskpFunc) ReadCover(context.Context, CoverRequest) (Cover, error)      { return Cover{}, nil }
 
 func TestOpenRouterSendsTheDSKPAsAPDFFilePartToTheDSKPModelAndReadsTheStandards(t *testing.T) {
 	var got struct {
