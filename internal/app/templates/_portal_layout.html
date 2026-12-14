@@ -33,7 +33,7 @@ price crossed out, its Promo price, and for a logged-in account Buy to the payme
         <a href="/teachers/profile"{{if eq .Section "profile"}} aria-current="page"{{end}}><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-user-circle"/></svg>{{t .Lang "teachers.nav.profile"}}</a>
         <a href="/my-membership"{{if eq .Section "membership"}} aria-current="page"{{end}}><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-seal-percent"/></svg>{{t .Lang "nav.my-membership"}}</a>
         <hr>
-        <a class="tp-to" href="/"><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-arrow-square-out"/></svg>{{t .Lang "teachers.to-cavelms"}}</a>
+        <a class="portal-to" href="/"><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-arrow-square-out"/></svg>{{t .Lang "teachers.to-cavelms"}}</a>
 {{end}}
 
 {{define "portal-layout"}}<!doctype html>
@@ -79,10 +79,10 @@ price crossed out, its Promo price, and for a logged-in account Buy to the payme
     </div>
   </header>
   {{- if .PortalSide}}
-  <details class="tp-menu"><summary><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-list"/></svg>{{t .Lang "header.menu"}}</summary><nav aria-label="{{t .Lang "teachers.nav"}}">{{template "portal-side-links" .}}</nav></details>
-  <div class="tp">
-    <aside class="tp-side"><nav aria-label="{{t .Lang "teachers.nav"}}">{{template "portal-side-links" .}}</nav></aside>
-    <main id="main" class="tp-main">
+  <details class="portal-menu"><summary><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-list"/></svg>{{t .Lang "header.menu"}}</summary><nav aria-label="{{t .Lang "teachers.nav"}}">{{template "portal-side-links" .}}</nav></details>
+  <div class="portal">
+    <aside class="portal-side"><nav aria-label="{{t .Lang "teachers.nav"}}">{{template "portal-side-links" .}}</nav></aside>
+    <main id="main" class="portal-main">
       {{template "content" .}}
     </main>
   </div>

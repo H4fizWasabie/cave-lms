@@ -1844,33 +1844,33 @@ button.folder-live { background: none; border: 0; padding: 0; color: inherit; fo
 /* === Page: Teachers Portal shell (#665) ===
    The redesigned portal layout, an Admin-only preview until #676: a left sidebar with the portal's sections, which folds
    into a Menu under the header on a phone. Ported from the approved #664 mock. */
-.tp { display: grid; grid-template-columns: 15rem minmax(0, 1fr); min-height: calc(100vh - 4.5rem); }
-.tp-side { border-right: 1px solid var(--line); background: var(--surface); padding: var(--space-5) var(--space-4); }
-.tp-side nav { display: grid; gap: var(--space-1); position: sticky; top: 6rem; }
-.tp-side a { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); border-radius: var(--radius); color: var(--ink-2); text-decoration: none; font-size: var(--fs-ui); font-weight: 600; }
-.tp-side a .i { width: 1.25rem; height: 1.25rem; }
-.tp-side a:hover { background: color-mix(in srgb, var(--brand-ink) 6%, transparent); color: var(--text); }
-.tp-side a[aria-current="page"] { background: var(--brand-ink); color: var(--surface); }
-.tp-side hr { border: 0; border-top: 1px solid var(--line); margin: var(--space-3) 0; }
-.tp-side .tp-to { color: var(--muted); font-weight: 400; }
-.tp-menu { display: none; }
-.tp-main { padding: var(--space-6) var(--gutter) var(--space-8); max-width: 72rem; width: 100%; }
+.portal { display: grid; grid-template-columns: 15rem minmax(0, 1fr); }
+.portal-side { border-right: 1px solid var(--line); background: var(--surface); padding: var(--space-5) var(--space-4); }
+.portal-side nav { display: grid; gap: var(--space-1); position: sticky; top: 6rem; }
+.portal-side a { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); border-radius: var(--radius); color: var(--ink-2); text-decoration: none; font-size: var(--fs-ui); font-weight: 600; }
+.portal-side a .i { width: 1.25rem; height: 1.25rem; }
+.portal-side a:hover { background: color-mix(in srgb, var(--brand-ink) 6%, transparent); color: var(--text); }
+.portal-side a[aria-current="page"] { background: var(--brand-ink); color: var(--surface); }
+.portal-side hr { border: 0; border-top: 1px solid var(--line); margin: var(--space-3) 0; }
+.portal-side .portal-to { color: var(--muted); font-weight: 400; }
+.portal-menu { display: none; }
+.portal-main { padding: var(--space-6) var(--gutter) var(--space-8); max-width: 72rem; width: 100%; }
 /* The portal's existing pages bring their own centring and spacing; the shell's main gives them theirs. */
-.tp-main .wrap { margin-inline: 0; padding-inline: 0; }
-.tp-main .page-pad { padding-block: 0; }
+.portal-main .wrap { margin-inline: 0; padding-inline: 0; }
+.portal-main .page-pad { padding-block: 0; }
 @media (max-width: 999px) {
-  .tp { grid-template-columns: minmax(0, 1fr); }
-  .tp-side { display: none; }
-  .tp-menu { display: block; border-bottom: 1px solid var(--line); background: var(--surface); }
-  .tp-menu summary { list-style: none; display: flex; align-items: center; gap: var(--space-2); padding: var(--space-3) var(--gutter); font-weight: 600; font-size: var(--fs-ui); cursor: pointer; }
-  .tp-menu summary::-webkit-details-marker { display: none; }
-  .tp-menu summary .i { width: 1.25rem; height: 1.25rem; }
-  .tp-menu nav { display: grid; padding: 0 var(--gutter) var(--space-3); }
-  .tp-menu nav a { padding: var(--space-3) 0; border-top: 1px solid var(--line); color: var(--text); text-decoration: none; font-weight: 600; }
-  .tp-menu nav a .i, .tp-menu nav hr { display: none; }
-  .tp-menu nav a[aria-current="page"] { text-decoration: underline; text-underline-offset: 4px; }
+  .portal { grid-template-columns: minmax(0, 1fr); }
+  .portal-side { display: none; }
+  .portal-menu { display: block; border-bottom: 1px solid var(--line); background: var(--surface); }
+  .portal-menu summary { list-style: none; display: flex; align-items: center; gap: var(--space-2); padding: var(--space-3) var(--gutter); font-weight: 600; font-size: var(--fs-ui); cursor: pointer; }
+  .portal-menu summary::-webkit-details-marker { display: none; }
+  .portal-menu summary .i { width: 1.25rem; height: 1.25rem; }
+  .portal-menu nav { display: grid; padding: 0 var(--gutter) var(--space-3); }
+  .portal-menu nav a { padding: var(--space-3) 0; border-top: 1px solid var(--line); color: var(--text); text-decoration: none; font-weight: 600; }
+  .portal-menu nav a .i, .portal-menu nav hr { display: none; }
+  .portal-menu nav a[aria-current="page"] { text-decoration: underline; text-underline-offset: .2em; }
 }
-@media (max-width: 720px) { .tp-main { padding-top: var(--space-5); } }
+@media (max-width: 720px) { .portal-main { padding-top: var(--space-5); } }
 /* === Lab: as on main (QA, #307) ===
    The Lab is out of the refresh, so it keeps the look it had on main: these are main's rules for every class the Lab
    pages use, scoped to .lab-page (the Lab templates' wrapper) so the refreshed components elsewhere stay as they are.
