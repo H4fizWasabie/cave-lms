@@ -1,5 +1,5 @@
 // Package aiwriter asks an AI to write Exam questions, mark Written answers, write Lesson text and read a DSKP's
-// standards from its PDF. Only the topic,
+// standards, or its cover's subject, year and language, from its PDF. Only the topic,
 // format, language, count, Difficulty, the Admin's key points and the Question bank's existing prompts on the topic
 // go out for questions; only the question, model answer and answer for a mark; and only the Course title, the
 // Lesson title, its Objectives, the other Lessons' titles and the language for a Lesson, and only the DSKP's PDF and its language for a DSKP. No Learner data goes out.
@@ -8,6 +8,7 @@ package aiwriter
 import (
 	"context"
 	"errors"
+	"slices"
 	"strings"
 	"unicode/utf8"
 )
@@ -73,6 +74,22 @@ type DSKPRequest struct {
 	Language string // "ms" or "en"
 }
 
+// CoverRequest is everything the AI is told to read a DSKP's cover: the PDF, nothing about the Admin.
+type CoverRequest struct {
+	PDF []byte
+}
+
+// Cover is what a DSKP's cover says: its subject as the cover names it, its year ("Y1" to "Y6", "F1" to "F5") and the
+// language it is written in ("ms" or "en").
+type Cover struct {
+	Subject  string `json:"subject"`
+	Year     string `json:"year"`
+	Language string `json:"language"`
+}
+
+// coverYears are the years a Cover may name: the years a Teacher teaches.
+var coverYears = []string{"Y1", "Y2", "Y3", "Y4", "Y5", "Y6", "F1", "F2", "F3", "F4", "F5"}
+
 // SK is one Standard Kandungan as the DSKP groups it: under a Grouping (tema or bidang) and a Topic (tajuk), with the
 // Standard Pembelajaran that belong to it.
 type SK struct {
@@ -102,6 +119,9 @@ type Writer interface {
 	ReadsDSKP() bool
 	// ReadDSKP reads the standards from r's PDF. A reply that cannot be read is ErrBadShape.
 	ReadDSKP(context.Context, DSKPRequest) ([]SK, error)
+	// ReadCover reads the subject, year and language from r's PDF's cover, with the DSKP model. A reply that cannot be
+	// read is ErrBadShape.
+	ReadCover(context.Context, CoverRequest) (Cover, error)
 }
 
 // Unconfigured is the Writer when no AI is set up: every call is ErrNotConfigured.
@@ -123,6 +143,18 @@ func (Unconfigured) ReadsDSKP() bool { return false }
 
 func (Unconfigured) ReadDSKP(context.Context, DSKPRequest) ([]SK, error) {
 	return nil, ErrNotConfigured
+}
+
+func (Unconfigured) ReadCover(context.Context, CoverRequest) (Cover, error) {
+	return Cover{}, ErrNotConfigured
+}
+
+// ReadCover asks w for r's cover, asking once more when it has no subject, or a year or language that is none of the
+// ones a DSKP has. A second wrong shape is ErrBadShape.
+func ReadCover(ctx context.Context, w Writer, r CoverRequest) (Cover, error) {
+	return askTwice(func() (Cover, error) { return w.ReadCover(ctx, r) }, func(c Cover) bool {
+		return strings.TrimSpace(c.Subject) != "" && slices.Contains(coverYears, c.Year) && (c.Language == "ms" || c.Language == "en")
+	})
 }
 
 // ReadDSKP asks w for r's standards, asking once more when no SK has an SP or any SK or SP lacks its code or text. A

@@ -24,6 +24,7 @@ type FakeWriter struct {
 	lessons       []aiwriter.LessonRequest
 	lessonReplies []FakeLesson
 	dskp          fakeDSKP
+	cover         fakeCover
 }
 
 // FakeLessonText is the fake writer's Lesson text when none is queued: 400 words, starting "AI lesson text".

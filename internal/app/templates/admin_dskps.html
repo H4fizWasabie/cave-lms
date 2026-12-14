@@ -36,6 +36,14 @@
             </div>
             <div class="form-actions"><button class="btn btn-solid"><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-upload-simple"/></svg>{{t .Lang "dskps.read"}}</button></div>
           </form>
+        </div>
+        <div class="card">
+          <h2>{{t .Lang "dskps.bulk.upload"}}</h2>
+          <p>{{t .Lang "dskps.bulk.lede" .MaxBulk}}</p>
+          <form class="form" method="post" action="/admin/dskps-bulk" enctype="multipart/form-data">
+            <div class="field"><label for="bulk-files">{{t .Lang "dskps.bulk.files"}}</label><input id="bulk-files" type="file" name="file" accept="application/pdf" multiple required></div>
+            <div class="form-actions"><button class="btn btn-solid"><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-upload-simple"/></svg>{{t .Lang "dskps.bulk.read"}}</button></div>
+          </form>
           {{- end}}
         </div>
         <div class="card card-flush">
