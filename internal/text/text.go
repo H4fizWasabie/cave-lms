@@ -72,6 +72,15 @@ func ShortDate(lang string, day time.Time) string {
 	return fmt.Sprintf("%d %s %d", day.Day(), names[day.Month()-1], day.Year())
 }
 
+// DayMonth writes day as "22 Okt" or "22 Oct", for dates whose year is plain from the page.
+func DayMonth(lang string, day time.Time) string {
+	names, ok := shortMonths[lang]
+	if !ok {
+		names = shortMonths[Languages[0]]
+	}
+	return fmt.Sprintf("%d %s", day.Day(), names[day.Month()-1])
+}
+
 // Date writes day as "22 Oktober 2026" or "22 October 2026".
 func Date(lang string, day time.Time) string {
 	names, ok := months[lang]

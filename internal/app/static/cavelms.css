@@ -1903,6 +1903,60 @@ button.folder-live { background: none; border: 0; padding: 0; color: inherit; fo
   .sched-wide { grid-column: auto; }
   .sched-form { padding: var(--space-4); }
 }
+/* === Page: Teachers Portal, school year and week (#668) ===
+   The portal's home: the year as a grid of numbered School weeks by term with the school holidays between them, and a week
+   as its days of Slots. Ported from the approved #664 mock; on a phone a week shows one day at a time, picked from the day
+   tabs by the address's #fragment, with no script. */
+.wk-head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-4); flex-wrap: wrap; }
+.wk-head h1 { font-size: var(--fs-page); line-height: 1.1; }
+.wk-head p { color: var(--muted); font-size: var(--fs-ui); margin-top: var(--space-1); }
+.wk-nav { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; }
+.wk-step { width: 2.5rem; height: 2.5rem; display: grid; place-items: center; border: 1px solid var(--line-strong); border-radius: var(--radius); color: var(--text); }
+.wk-step:hover { border-color: var(--brand-ink); }
+.wk-step .i { width: 1.1rem; height: 1.1rem; }
+.wk-count { margin-top: var(--space-5); font-size: var(--fs-ui); color: var(--ink-2); }
+.wk-count strong { font-family: var(--font-display); font-size: var(--fs-heading); color: var(--text); font-variant-numeric: tabular-nums; }
+.wk-holiday { margin-top: var(--space-5); border-radius: var(--radius-lg); padding: var(--space-3) var(--space-4); background: var(--brand-gold-soft); font-size: var(--fs-ui); }
+.wk-days { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-4); margin-top: var(--space-5); }
+.wk-day h2 { font-size: var(--fs-ui); font-weight: 700; display: flex; justify-content: space-between; padding-bottom: var(--space-2); border-bottom: 1px solid var(--line); margin-bottom: var(--space-3); }
+.wk-day h2 span { font-weight: 400; color: var(--muted); }
+.day-tabs { display: none; }
+.yr-years { display: flex; gap: var(--space-2); flex-wrap: wrap; margin-top: var(--space-4); }
+.yr-years a { padding: var(--space-1) var(--space-3); border: 1px solid var(--line-strong); border-radius: var(--radius-pill); color: var(--text); text-decoration: none; font-size: var(--fs-ui); font-variant-numeric: tabular-nums; }
+.yr-years a:hover { border-color: var(--brand-ink); }
+.yr-years a[aria-current="page"] { background: var(--brand-ink); border-color: var(--brand-ink); color: var(--surface); }
+.yr-plain { margin-top: var(--space-4); border-radius: var(--radius-lg); padding: var(--space-3) var(--space-4); background: var(--brand-gold-soft); font-size: var(--fs-ui); }
+.yr-term { margin-top: var(--space-6); }
+.yr-term h2 { font-family: var(--font-display); font-size: var(--fs-title); margin-bottom: var(--space-3); }
+.yr-weeks { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: var(--space-3); }
+.yr-week { display: block; border: 1px solid var(--line); border-radius: var(--radius-lg); padding: var(--space-3); text-decoration: none; color: var(--text); background: var(--surface); }
+.yr-week:hover { border-color: var(--brand-ink); }
+.yr-week b { font-family: var(--font-display); font-size: var(--fs-lede); }
+.yr-week small { display: block; font-size: var(--fs-meta); color: var(--muted); }
+.yr-week progress { display: block; width: 100%; height: .375rem; margin-top: var(--space-2); accent-color: var(--ok); }
+.yr-week.now { border: 2px solid var(--brand-ink); }
+.yr-week .yr-now { color: var(--text); font-weight: 700; }
+.yr-holiday { grid-column: 1 / -1; border-radius: var(--radius-lg); padding: var(--space-3) var(--space-4); background: var(--brand-gold-soft); font-size: var(--fs-ui); display: flex; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
+.yr-holiday span { color: var(--ink-2); }
+@media (max-width: 999px) { .wk-days { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 720px) {
+  .wk-head h1 { font-size: var(--fs-heading); }
+  .day-tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-2); margin-top: var(--space-5); }
+  .day-tabs a { border: 1px solid var(--line); border-radius: var(--radius-lg); padding: var(--space-2) 0; text-align: center; text-decoration: none; color: var(--text); background: var(--surface); font-size: var(--fs-meta); }
+  .day-tabs a b { display: block; font-size: var(--fs-ui); }
+  .day-tabs a.on { background: var(--brand-ink); border-color: var(--brand-ink); color: var(--surface); }
+  .pips { display: flex; justify-content: center; gap: var(--space-1); margin-top: var(--space-1); }
+  .pips i { width: .375rem; height: .375rem; border-radius: 50%; background: var(--ok); }
+  .pips i.o { background: none; border: 2px solid var(--line-strong); }
+  .day-tabs a.on .pips i.o { border-color: var(--on-dark-muted); }
+  .wk-days { display: block; margin-top: var(--space-4); }
+  .wk-day { display: none; }
+  .wk-day.shown { display: block; }
+  .wk-days:has(.wk-day:target) .wk-day.shown { display: none; }
+  .wk-days .wk-day:target { display: block; }
+  .wk-day h2 { font-size: var(--fs-lede); }
+  .yr-weeks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 /* === Lab: as on main (QA, #307) ===
    The Lab is out of the refresh, so it keeps the look it had on main: these are main's rules for every class the Lab
    pages use, scoped to .lab-page (the Lab templates' wrapper) so the refreshed components elsewhere stay as they are.

@@ -1,0 +1,46 @@
+{{define "title"}}{{t .Lang "teachers.side.rph"}} · {{t .Lang "teachers.title"}}{{end}}
+{{define "content"}}
+    {{- if .NeedState}}
+    <div class="wrap wrap-narrow page-pad">
+      <div class="page-head">
+        <h1>{{t .Lang "teachers.side.rph"}}</h1>
+        <p>{{t .Lang "teachers.schedule.need-state"}}</p>
+        <p><a class="btn btn-solid" href="/teachers/profile">{{t .Lang "teachers.schedule.to-profile"}}</a></p>
+      </div>
+    </div>
+    {{- else}}
+    <div class="wk-head">
+      <div>
+        <h1>{{t .Lang "teachers.home.title" .Year}}</h1>
+        <p>{{.Sub}}</p>
+      </div>
+      <div class="wk-nav"><a class="btn btn-ghost" href="/teachers/week/{{.ThisWeek}}">{{t .Lang "teachers.week.current"}}</a></div>
+    </div>
+    <nav class="yr-years" aria-label="{{t .Lang "teachers.home.years"}}">
+      {{- range .Years}}
+      <a href="/teachers/year/{{.Year}}"{{if .Current}} aria-current="page"{{end}}>{{.Year}}</a>
+      {{- end}}
+    </nav>
+    {{- if .Plain}}
+    <p class="yr-plain">{{t .Lang "teachers.home.plain" .Year}}</p>
+    {{- end}}
+    {{- range .Terms}}
+    <section class="yr-term"{{if .Term}} aria-labelledby="term-{{.Term}}"{{end}}>
+      {{- if .Term}}
+      <h2 id="term-{{.Term}}">{{t $.Lang "teachers.home.term" .Term}}</h2>
+      {{- end}}
+      <div class="yr-weeks">
+        {{- range .Items}}
+        {{- if .Band}}
+        <p class="yr-holiday"><b>{{t $.Lang "teachers.home.holiday"}}</b><span>{{.Range}}</span></p>
+        {{- else}}
+        <a class="yr-week{{if .Now}} now{{end}}" href="/teachers/week/{{.Date}}"{{if .Now}} aria-current="date"{{end}}>{{if .Label}}<b>{{.Label}}</b>{{end}}<small>{{.Range}}</small>{{if .Now}}<small class="yr-now">{{t $.Lang "teachers.home.now"}}</small>{{end}}
+          {{- if .Slots}}<small>{{t $.Lang "teachers.home.count" .RPHs .Slots}}</small><progress aria-hidden="true" max="{{.Slots}}" value="{{.RPHs}}"></progress>
+          {{- else}}<small>{{t $.Lang "teachers.schedule.none"}}</small>{{end}}</a>
+        {{- end}}
+        {{- end}}
+      </div>
+    </section>
+    {{- end}}
+    {{- end}}
+{{end}}
