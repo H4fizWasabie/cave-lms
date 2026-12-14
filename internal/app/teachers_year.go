@@ -70,37 +70,49 @@ func schoolWeeks(t takwim.Takwim, saved bool) []schoolWeek {
 }
 
 // weekDay is one day of a School week on the page: Off says why there is no school on it, "" when there is, and Slots are the
-// Teacher's, none on a day off.
+// Teacher's, none on a day with no school. DayOff is the Teacher's own Day off: a school day whose Slots stay listed but need
+// no RPH and are not counted.
 type weekDay struct {
-	Day   int // the weekday, 0 for Sunday
-	Num   int // the day of the month
-	Date  string
-	Short string // the first three letters of the day's name, for the phone's day tabs
-	Off   string
-	Slots []slotView
-	Shown bool // the day a phone opens on
+	Day    int    // the weekday, 0 for Sunday
+	Num    int    // the day of the month
+	Key    string // the date as 2026-03-02, the day's address
+	DayOff bool
+	Date   string
+	Short  string // the first three letters of the day's name, for the phone's day tabs
+	Off    string
+	Slots  []slotView
+	Shown  bool // the day a phone opens on
 }
 
 // weekOfTeacher is the days of the School week starting on start for a Teacher in state, with how many Slots there are on
-// them in all. A Slot on a day with no school is not counted: the Takwim's holidays and the state's public holidays take it.
+// them that need an RPH. A Slot on a day with no school is not counted: the Takwim's holidays and the state's public holidays
+// take it. Nor is one on a Day off. Whatever asks which days of a week need RPHs (Write my week) asks here: a day with no Off
+// and no DayOff.
 func (a *App) weekOfTeacher(ctx context.Context, lang string, learnerID int64, t takwim.Takwim, state string, subjects []string, start time.Time) (days []weekDay, slots int, err error) {
 	all, err := a.slotsOfWeek(ctx, a.db, learnerID, start)
 	if err != nil {
 		return nil, 0, err
 	}
+	off, err := a.daysOffOfWeek(ctx, learnerID, start)
+	if err != nil {
+		return nil, 0, err
+	}
 	for _, d := range t.WeekDays(state, start) {
 		name := text.T(lang, "teachers.day."+strconv.Itoa(int(d.Date.Weekday())))
-		day := weekDay{Day: int(d.Date.Weekday()), Num: d.Date.Day(), Date: text.DayMonth(lang, d.Date), Short: string([]rune(name)[:3])}
+		day := weekDay{Day: int(d.Date.Weekday()), Num: d.Date.Day(), Key: d.Date.Format(time.DateOnly), Date: text.DayMonth(lang, d.Date), Short: string([]rune(name)[:3])}
 		switch {
 		case d.Holiday != "":
 			day.Off = text.T(lang, "teachers.week.public", d.Holiday)
 		case d.Closed:
 			day.Off = text.T(lang, "teachers.home.holiday")
 		default:
+			day.DayOff = off[day.Key]
 			for _, s := range all {
 				if s.Day == d.Date.Weekday() {
 					day.Slots = append(day.Slots, slotView{s, subjectHue(subjects, s.Subject)})
-					slots++
+					if !day.DayOff {
+						slots++
+					}
 				}
 			}
 		}
