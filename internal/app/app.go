@@ -585,6 +585,7 @@ func New(ctx context.Context, cfg config.Config, mailer mailer.Mailer, writer ai
 	mux.HandleFunc("POST "+portalPath+"/dskps/{id}/rph", a.teacherPage(a.makeRPHPrompt))
 	mux.HandleFunc("POST "+portalPath+"/rph/snippet", a.teacherPage(rphSnippet.saveSnippet(a)))
 	mux.HandleFunc("POST "+portalPath+"/opr/snippet", a.teacherPage(oprSnippet.saveSnippet(a)))
+	mux.HandleFunc("GET "+portalPath+"/schedule", a.teacherPage(a.teacherSchedule))
 	mux.HandleFunc("GET "+portalPath+"/opr", a.teacherPage(a.oprForm))
 	mux.HandleFunc("POST "+portalPath+"/opr", a.teacherPage(a.makeOPRPrompt))
 	mux.HandleFunc("GET "+portalPath, a.teachersHome)
@@ -909,6 +910,8 @@ func (a *App) render(w http.ResponseWriter, r *http.Request, status int, name st
 			portal = p.inPortal()
 		}
 		c.chromeField().Portal = !c.chromeField().CaveText && portal
+		// The redesigned portal layout is an Admin-only preview (#665). #676 releases it by changing this one condition.
+		c.chromeField().PortalSide = c.chromeField().Portal && l != nil && l.IsAdmin
 		if l != nil {
 			acc, err := a.labAccessOf(r.Context(), l)
 			if err != nil {

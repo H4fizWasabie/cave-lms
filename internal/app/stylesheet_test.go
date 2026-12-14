@@ -62,8 +62,19 @@ func TestTheStylesheetsColoursAreAllTokensDefinedAtTheTop(t *testing.T) {
 	for _, block := range regexp.MustCompile(`(?s):root\s*\{([^}]*)\}`).FindAllStringSubmatch(all, -1) {
 		hexes = append(hexes, regexp.MustCompile(`#[0-9a-fA-F]{3,8}\b`).FindAllString(block[1], -1)...)
 	}
-	if len(hexes) > 11 {
-		t.Errorf(":root defines %d colours (%v), want at most 11", len(hexes), hexes)
+	// The Subject palette (DESIGN.md) is the one named set allowed beyond the eleven: these six hues, under these names.
+	subjects := map[string]string{"--subj-1": "#2f7d5b", "--subj-2": "#3d6fb0", "--subj-3": "#b5562c", "--subj-4": "#7a4fa0", "--subj-5": "#1f7a82", "--subj-6": "#a63d6b"}
+	found := 0
+	for name, hex := range subjects {
+		if regexp.MustCompile(`(?s):root\s*\{[^}]*` + name + `\s*:\s*` + hex + `\b`).MatchString(all) {
+			found++
+		}
+	}
+	if found != len(subjects) {
+		t.Errorf(":root defines %d of the %d Subject palette colours, want all of them as %v", found, len(subjects), subjects)
+	}
+	if len(hexes) > 11+found {
+		t.Errorf(":root defines %d colours (%v), want at most 11 and the %d of the Subject palette", len(hexes), hexes, len(subjects))
 	}
 }
 
