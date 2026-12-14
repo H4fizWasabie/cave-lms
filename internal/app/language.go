@@ -27,6 +27,10 @@ type chrome struct {
 	Shell    bool   // the page is in the admin shell: an Admin's admin page, with the sidebar in place of the header and footer
 	Lab      bool   // the Lab is open to the logged-in Learner, so the header, footer and home page link to it, and to Pricing for anyone else (ADR 0018)
 	CaveHost bool   // CaveHost is open to the logged-in Learner, so the header, footer and home page link to it, and to Pricing for anyone else
+
+	// PortalSide puts a Teachers Portal page in the redesigned layout: a sidebar in place of the header's section links (#665).
+	// It is an Admin-only preview; the release ticket (#676) turns it on for everyone by changing the one condition in render.
+	PortalSide bool
 }
 
 func (c *chrome) chromeField() *chrome { return c }

@@ -24,6 +24,18 @@ price crossed out, its Promo price, and for a logged-in account Buy to the payme
       </ul>
 {{end}}
 
+{{/* portal-side-links is the redesigned portal's sidebar entries, which the phone's Menu lists again (#665): .Section marks the current one. */}}
+{{define "portal-side-links"}}
+        <a href="/teachers"{{if eq .Section "rph"}} aria-current="page"{{end}}><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-calendar-dots"/></svg>{{t .Lang "teachers.side.rph"}}</a>
+        <a href="/teachers/schedule"{{if eq .Section "schedule"}} aria-current="page"{{end}}><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-clock"/></svg>{{t .Lang "teachers.side.schedule"}}</a>
+        <a href="/teachers/opr"{{if eq .Section "opr"}} aria-current="page"{{end}}><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-file-pdf"/></svg>{{t .Lang "teachers.side.opr"}}</a>
+        <a href="/teachers#dskps"><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-book-open"/></svg>{{t .Lang "teachers.dskps.title"}}</a>
+        <a href="/teachers/profile"{{if eq .Section "profile"}} aria-current="page"{{end}}><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-user-circle"/></svg>{{t .Lang "teachers.nav.profile"}}</a>
+        <a href="/my-membership"{{if eq .Section "membership"}} aria-current="page"{{end}}><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-seal-percent"/></svg>{{t .Lang "nav.my-membership"}}</a>
+        <hr>
+        <a class="portal-to" href="/"><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-arrow-square-out"/></svg>{{t .Lang "teachers.to-cavelms"}}</a>
+{{end}}
+
 {{define "portal-layout"}}<!doctype html>
 <html lang="{{.Lang}}">
 <head>
@@ -38,6 +50,7 @@ price crossed out, its Promo price, and for a logged-in account Buy to the payme
   <header class="site-header">
     <div class="wrap site-header-in">
       <a class="brand" href="/teachers"><img src="{{static "cavelms-logo.webp"}}" alt="{{t .Lang "teachers.brand-alt"}}" class="brand-logo" width="922" height="160"></a>
+      {{- if not .PortalSide}}
       <nav class="site-nav" aria-label="{{t .Lang "teachers.nav"}}">
         {{- if and .Learner (not .Access.Lapsed)}}
         <a class="hdr-link" href="/teachers"{{if eq .Section "rph"}} aria-current="page"{{end}}>{{t .Lang "teachers.nav.rph"}}</a>
@@ -47,6 +60,7 @@ price crossed out, its Promo price, and for a logged-in account Buy to the payme
         {{- end}}
         <a class="hdr-link" href="/">{{t .Lang "teachers.to-cavelms"}}</a>
       </nav>
+      {{- end}}
       <div class="site-header-right">
         <form class="lang-switch" method="post" action="/language" aria-label="{{t .Lang "header.language"}}">
           <input type="hidden" name="next" value="{{.Here}}">
@@ -64,9 +78,19 @@ price crossed out, its Promo price, and for a logged-in account Buy to the payme
       </div>
     </div>
   </header>
+  {{- if .PortalSide}}
+  <details class="portal-menu"><summary><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-list"/></svg>{{t .Lang "header.menu"}}</summary><nav aria-label="{{t .Lang "teachers.nav"}}">{{template "portal-side-links" .}}</nav></details>
+  <div class="portal">
+    <aside class="portal-side"><nav aria-label="{{t .Lang "teachers.nav"}}">{{template "portal-side-links" .}}</nav></aside>
+    <main id="main" class="portal-main">
+      {{template "content" .}}
+    </main>
+  </div>
+  {{- else}}
   <main id="main">
     {{template "content" .}}
   </main>
+  {{- end}}
   <footer class="site-footer">
     <div class="wrap footer-base">© 2026 The Cave Consult · <a href="/privacy">{{t .Lang "privacy.link"}}</a></div>
   </footer>

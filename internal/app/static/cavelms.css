@@ -36,6 +36,15 @@
   --on-dark-muted: color-mix(in srgb, var(--line-strong) 72%, var(--brand-ink)); /* meta on charcoal: 5.6:1 */
   --on-dark-line: color-mix(in srgb, var(--surface) 14%, var(--brand-ink));      /* hairlines on charcoal */
 
+  /* Subject palette (DESIGN.md, Subject): six hues, only for telling one school subject from another. Fills and text are
+     mixed from them. They are in addition to the eleven values above; stylesheet_test.go allows exactly these six. */
+  --subj-1: #2f7d5b;           /* green */
+  --subj-2: #3d6fb0;           /* blue */
+  --subj-3: #b5562c;           /* rust */
+  --subj-4: #7a4fa0;           /* purple */
+  --subj-5: #1f7a82;           /* teal */
+  --subj-6: #a63d6b;           /* plum */
+
   /* Type: eight roles. Display and page titles are Source Serif; everything else Public Sans. */
   --fs-meta: .8125rem;         /* 13px: badges, table heads, captions, footnotes */
   --fs-ui: .9375rem;           /* 15px: buttons, nav, labels, table cells, secondary copy */
@@ -1832,6 +1841,36 @@ button.folder-live { background: none; border: 0; padding: 0; color: inherit; fo
 .rph-count { font-weight: 600; }
 .rph-bar small { color: var(--muted); flex-basis: 100%; }
 @media (max-width: 720px) { .rph-grid { grid-template-columns: 1fr; } }
+/* === Page: Teachers Portal shell (#665) ===
+   The redesigned portal layout, an Admin-only preview until #676: a left sidebar with the portal's sections, which folds
+   into a Menu under the header on a phone. Ported from the approved #664 mock. */
+.portal { display: grid; grid-template-columns: 15rem minmax(0, 1fr); }
+.portal-side { border-right: 1px solid var(--line); background: var(--surface); padding: var(--space-5) var(--space-4); }
+.portal-side nav { display: grid; gap: var(--space-1); position: sticky; top: 6rem; }
+.portal-side a { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); border-radius: var(--radius); color: var(--ink-2); text-decoration: none; font-size: var(--fs-ui); font-weight: 600; }
+.portal-side a .i { width: 1.25rem; height: 1.25rem; }
+.portal-side a:hover { background: color-mix(in srgb, var(--brand-ink) 6%, transparent); color: var(--text); }
+.portal-side a[aria-current="page"] { background: var(--brand-ink); color: var(--surface); }
+.portal-side hr { border: 0; border-top: 1px solid var(--line); margin: var(--space-3) 0; }
+.portal-side .portal-to { color: var(--muted); font-weight: 400; }
+.portal-menu { display: none; }
+.portal-main { padding: var(--space-6) var(--gutter) var(--space-8); max-width: 72rem; width: 100%; }
+/* The portal's existing pages bring their own centring and spacing; the shell's main gives them theirs. */
+.portal-main .wrap { margin-inline: 0; padding-inline: 0; }
+.portal-main .page-pad { padding-block: 0; }
+@media (max-width: 999px) {
+  .portal { grid-template-columns: minmax(0, 1fr); }
+  .portal-side { display: none; }
+  .portal-menu { display: block; border-bottom: 1px solid var(--line); background: var(--surface); }
+  .portal-menu summary { list-style: none; display: flex; align-items: center; gap: var(--space-2); padding: var(--space-3) var(--gutter); font-weight: 600; font-size: var(--fs-ui); cursor: pointer; }
+  .portal-menu summary::-webkit-details-marker { display: none; }
+  .portal-menu summary .i { width: 1.25rem; height: 1.25rem; }
+  .portal-menu nav { display: grid; padding: 0 var(--gutter) var(--space-3); }
+  .portal-menu nav a { padding: var(--space-3) 0; border-top: 1px solid var(--line); color: var(--text); text-decoration: none; font-weight: 600; }
+  .portal-menu nav a .i, .portal-menu nav hr { display: none; }
+  .portal-menu nav a[aria-current="page"] { text-decoration: underline; text-underline-offset: .2em; }
+}
+@media (max-width: 720px) { .portal-main { padding-top: var(--space-5); } }
 /* === Lab: as on main (QA, #307) ===
    The Lab is out of the refresh, so it keeps the look it had on main: these are main's rules for every class the Lab
    pages use, scoped to .lab-page (the Lab templates' wrapper) so the refreshed components elsewhere stay as they are.

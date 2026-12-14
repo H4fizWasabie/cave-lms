@@ -161,7 +161,7 @@ type yearOption struct {
 // portalPage is the data of every page in the Teachers Portal.
 type portalPage struct {
 	pageBase
-	Section       string // "rph" or "profile": the current one in the portal's navigation
+	Section       string // "rph", "schedule", "opr", "profile" or "membership": the current one in the portal's navigation
 	Access        teacherAccess
 	Offers        []offer      // Teachers Portal Pro by the month and by the year, on the public page and the pay page
 	Subjects      string       // the Teacher profile form's subjects as typed or saved
@@ -203,6 +203,16 @@ func (a *App) teachersHome(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	a.rphHome(w, r, acc)
+}
+
+// teacherSchedule is My schedule, a placeholder until #667 builds it, in the Admin's preview of the redesigned portal (#665).
+// A Teacher has no such page yet, so it is a 404; #676 opens it with the redesign.
+func (a *App) teacherSchedule(w http.ResponseWriter, r *http.Request, acc teacherAccess) {
+	if !acc.Admin() {
+		a.notFound(w, r)
+		return
+	}
+	a.render(w, r, http.StatusOK, "teachers_schedule", &portalPage{Section: "schedule", Access: acc})
 }
 
 // teacherProfileForm is the Teacher profile form, filled in with the saved profile.
