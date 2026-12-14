@@ -1,0 +1,94 @@
+{{define "title"}}{{t .Lang "takwim.heading" .Year (print .Group)}} · {{t .Lang "admin.common.admin"}} · CAVELMS{{end}}
+{{define "content"}}
+    <div class="adm">
+      {{template "admin-side" (side "takwim" $.Learner $.Lang $.Here)}}
+      <div class="adm-main">
+        <p class="crumbs"><a href="/admin/takwim">{{t .Lang "takwim.back"}}</a></p>
+        <div class="adm-head">
+          <div>
+            <h1>{{t .Lang "takwim.heading" .Year (print .Group)}}</h1>
+            <p>{{t .Lang (print "takwim.days." .Group)}}</p>
+          </div>
+        </div>
+        {{with .Message}}<p class="callout" role="status"><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-check-circle"/></svg><span>{{.}}</span></p>{{end}}
+        <form class="form" method="post" action="/admin/takwim/{{.Year}}/{{.Group}}">
+          <button class="sr" name="do" value="preview" tabindex="-1" aria-hidden="true">{{t .Lang "takwim.preview"}}</button>
+          {{with .Error}}<p class="field-err" role="alert">{{.}}</p>{{end}}
+          <div class="card card-flush">
+            <div class="card-head card-head-pad"><h2>{{t .Lang "takwim.terms"}}</h2></div>
+            <p class="note card-head-pad">{{t .Lang "takwim.terms.hint"}}</p>
+            <div class="table-wrap">
+              <table class="table">
+                <tr><th>{{t .Lang "takwim.terms"}}</th><th>{{t .Lang "takwim.starts"}}</th><th>{{t .Lang "takwim.ends"}}</th></tr>
+                {{range $i, $r := .Terms}}
+                <tr>
+                  <td>{{t $.Lang "takwim.term" (inc $i)}}</td>
+                  <td><input type="date" name="term_start" value="{{$r.Start}}" aria-label="{{t $.Lang "takwim.term" (inc $i)}}: {{t $.Lang "takwim.starts"}}"></td>
+                  <td><input type="date" name="term_end" value="{{$r.End}}" aria-label="{{t $.Lang "takwim.term" (inc $i)}}: {{t $.Lang "takwim.ends"}}"></td>
+                </tr>
+                {{end}}
+              </table>
+            </div>
+            <p class="card-head-pad"><button class="btn btn-quiet btn-sm" name="do" value="add-term">{{t .Lang "takwim.add-term"}}</button></p>
+          </div>
+          <div class="card card-flush">
+            <div class="card-head card-head-pad"><h2>{{t .Lang "takwim.holidays"}}</h2></div>
+            <p class="note card-head-pad">{{t .Lang "takwim.holidays.hint"}}</p>
+            <div class="table-wrap">
+              <table class="table">
+                <tr><th>{{t .Lang "takwim.holidays"}}</th><th>{{t .Lang "takwim.starts"}}</th><th>{{t .Lang "takwim.ends"}}</th></tr>
+                {{range $i, $r := .Holidays}}
+                <tr>
+                  <td>{{t $.Lang "takwim.holiday" (inc $i)}}</td>
+                  <td><input type="date" name="holiday_start" value="{{$r.Start}}" aria-label="{{t $.Lang "takwim.holiday" (inc $i)}}: {{t $.Lang "takwim.starts"}}"></td>
+                  <td><input type="date" name="holiday_end" value="{{$r.End}}" aria-label="{{t $.Lang "takwim.holiday" (inc $i)}}: {{t $.Lang "takwim.ends"}}"></td>
+                </tr>
+                {{end}}
+              </table>
+            </div>
+            <p class="card-head-pad"><button class="btn btn-quiet btn-sm" name="do" value="add-holiday">{{t .Lang "takwim.add-holiday"}}</button></p>
+          </div>
+          <div class="card card-flush">
+            <div class="card-head card-head-pad"><h2>{{t .Lang "takwim.public"}}</h2></div>
+            <p class="note card-head-pad">{{t .Lang "takwim.public.hint"}}</p>
+            <div class="table-wrap">
+              <table class="table">
+                <tr><th>{{t .Lang "takwim.public.date"}}</th><th>{{t .Lang "takwim.public.name"}}</th><th>{{t .Lang "takwim.public.states"}}</th></tr>
+                {{range $i, $h := .Public}}
+                <tr>
+                  <td><input type="date" name="public_date" value="{{$h.Date}}" aria-label="{{t $.Lang "takwim.public.date"}}"></td>
+                  <td><input type="text" name="public_name" value="{{$h.Name}}" maxlength="200" aria-label="{{t $.Lang "takwim.public.name"}}"></td>
+                  <td>{{range $h.States}}<label class="check"><input type="checkbox" name="public_states_{{$i}}" value="{{.Key}}"{{if .On}} checked{{end}}> {{.Name}}</label> {{end}}</td>
+                </tr>
+                {{end}}
+              </table>
+            </div>
+            <p class="card-head-pad"><button class="btn btn-quiet btn-sm" name="do" value="add-public">{{t .Lang "takwim.add-public"}}</button></p>
+          </div>
+          <div class="form-foot">
+            <a class="btn btn-quiet" href="/admin/takwim">{{t .Lang "admin.common.cancel"}}</a>
+            <button class="btn btn-ghost" name="do" value="preview">{{t .Lang "takwim.preview"}}</button>
+            <button class="btn btn-solid" name="do" value="save">{{t .Lang "admin.common.save"}}</button>
+          </div>
+        </form>
+        {{if .ByTerm}}
+        <div class="card card-flush">
+          <div class="card-head card-head-pad"><h2>{{t .Lang "takwim.weeks"}}</h2></div>
+          <p class="note card-head-pad">{{t .Lang "takwim.weeks.lede" (t .Lang (print "takwim.days." .Group))}}</p>
+          {{if .Unsaved}}<p class="callout card-head-pad" role="status"><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-warning-circle"/></svg><span>{{t .Lang "takwim.unsaved"}}</span></p>{{end}}
+          {{range .ByTerm}}
+          <div class="table-wrap">
+            <table class="table">
+              <caption>{{t $.Lang "takwim.term" .Term}}</caption>
+              <tr><th>{{t $.Lang "takwim.weeks.week"}}</th><th>{{t $.Lang "takwim.weeks.from"}}</th><th>{{t $.Lang "takwim.weeks.to"}}</th></tr>
+              {{range .Weeks}}
+              <tr><td><strong>{{.Label}}</strong></td><td>{{.Start}}</td><td>{{.End}}</td></tr>
+              {{end}}
+            </table>
+          </div>
+          {{end}}
+        </div>
+        {{end}}
+      </div>
+    </div>
+{{end}}

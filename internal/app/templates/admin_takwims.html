@@ -1,0 +1,28 @@
+{{define "title"}}{{t .Lang "takwim.title"}} · {{t .Lang "admin.common.admin"}} · CAVELMS{{end}}
+{{define "content"}}
+    <div class="adm">
+      {{template "admin-side" (side "takwim" $.Learner $.Lang $.Here)}}
+      <div class="adm-main">
+        <div class="adm-head">
+          <div>
+            <h1>{{t .Lang "takwim.title"}}</h1>
+            <p>{{t .Lang "takwim.intro"}}</p>
+          </div>
+        </div>
+        <div class="card card-flush">
+          <div class="table-wrap">
+            <table class="table">
+              <tr><th>{{t .Lang "takwim.year"}}</th><th>{{t .Lang "takwim.group" "A"}}</th><th>{{t .Lang "takwim.group" "B"}}</th></tr>
+              {{range .Years}}
+              <tr>
+                <td>{{.Year}}</td>
+                <td>{{if .A}}<span class="badge badge-open">{{t $.Lang "takwim.list.saved"}}</span> <a class="btn btn-quiet btn-sm" href="/admin/takwim/{{.Year}}/A">{{t $.Lang "admin.common.edit"}}</a>{{else}}<span class="muted">{{t $.Lang "takwim.list.none"}}</span> <a class="btn btn-quiet btn-sm" href="/admin/takwim/{{.Year}}/A">{{t $.Lang "takwim.list.enter"}}</a>{{end}}</td>
+                <td>{{if .B}}<span class="badge badge-open">{{t $.Lang "takwim.list.saved"}}</span> <a class="btn btn-quiet btn-sm" href="/admin/takwim/{{.Year}}/B">{{t $.Lang "admin.common.edit"}}</a>{{else}}<span class="muted">{{t $.Lang "takwim.list.none"}}</span> <a class="btn btn-quiet btn-sm" href="/admin/takwim/{{.Year}}/B">{{t $.Lang "takwim.list.enter"}}</a>{{end}}</td>
+              </tr>
+              {{end}}
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+{{end}}
