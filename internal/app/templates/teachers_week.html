@@ -1,0 +1,51 @@
+{{define "title"}}{{.Heading}} · {{t .Lang "teachers.title"}}{{end}}
+{{define "content"}}
+    {{- if .NeedState}}
+    <div class="wrap wrap-narrow page-pad">
+      <div class="page-head">
+        <h1>{{.Heading}}</h1>
+        <p>{{t .Lang "teachers.schedule.need-state"}}</p>
+        <p><a class="btn btn-solid" href="/teachers/profile">{{t .Lang "teachers.schedule.to-profile"}}</a></p>
+      </div>
+    </div>
+    {{- else}}
+    <div class="wk-head">
+      <div>
+        <h1>{{.Heading}}</h1>
+        <p>{{.Sub}}</p>
+      </div>
+      <div class="wk-nav">
+        <a class="wk-step" href="/teachers/week/{{.Prev}}" aria-label="{{t .Lang "teachers.week.prev"}}"><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-caret-left"/></svg></a>
+        <a class="wk-step" href="/teachers/week/{{.Next}}" aria-label="{{t .Lang "teachers.week.next"}}"><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-caret-right"/></svg></a>
+        <a class="btn btn-quiet" href="/teachers/week/{{.ThisWeek}}">{{t .Lang "teachers.week.current"}}</a>
+        <a class="btn btn-quiet" href="/teachers/year/{{.Year}}"><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-calendar-dots"/></svg>{{t .Lang "teachers.week.year"}}</a>
+      </div>
+    </div>
+    {{- if .Holiday}}
+    <p class="wk-holiday">{{t .Lang "teachers.week.holiday"}}</p>
+    {{- else}}
+    <p class="wk-count">{{if .Slots}}<strong>{{t .Lang "teachers.home.count" .RPHs .Slots}}</strong>{{else}}{{t .Lang "teachers.schedule.none"}}{{end}}</p>
+    <nav class="day-tabs" aria-label="{{t .Lang "teachers.week.days"}}">
+      {{- range .Days}}
+      <a href="#d-{{.Day}}"{{if .Shown}} class="on"{{end}}><b>{{.Short}}</b>{{.Num}}<span class="pips">{{range .Slots}}<i class="o"></i>{{end}}</span></a>
+      {{- end}}
+    </nav>
+    <div class="wk-days">
+      {{- range .Days}}
+      <section class="wk-day{{if .Shown}} shown{{end}}" id="d-{{.Day}}" aria-labelledby="day-{{.Day}}">
+        <h2 id="day-{{.Day}}">{{t $.Lang (print "teachers.day." .Day)}} <span>{{.Date}}</span></h2>
+        {{- if .Off}}
+        <p class="sched-note">{{.Off}}</p>
+        {{- else}}
+        {{- range .Slots}}
+        <div class="sched-slot s{{.Hue}}"><span class="sched-time">{{.When}}</span><h3>{{.Subject}} · {{t $.Lang (print "teachers.year." .Year)}}</h3><p>{{.Classes}}</p>{{if .Murid}}<p>{{t $.Lang "teachers.schedule.murid" .Murid}}</p>{{end}}</div>
+        {{- else}}
+        <p class="sched-none">{{t $.Lang "teachers.schedule.none"}}</p>
+        {{- end}}
+        {{- end}}
+      </section>
+      {{- end}}
+    </div>
+    {{- end}}
+    {{- end}}
+{{end}}

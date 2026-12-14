@@ -192,8 +192,7 @@ func (a *App) newSchedulePage(acc teacherAccess) *schedulePage {
 func (p *schedulePage) showSlots(slots []slot) {
 	byDay := map[int][]slotView{}
 	for _, s := range slots {
-		hue := slices.IndexFunc(p.Subjects, func(x string) bool { return strings.EqualFold(x, s.Subject) })
-		byDay[int(s.Day)] = append(byDay[int(s.Day)], slotView{s, max(hue, 0)%6 + 1})
+		byDay[int(s.Day)] = append(byDay[int(s.Day)], slotView{s, subjectHue(p.Subjects, s.Subject)})
 	}
 	p.Days = nil
 	for _, d := range p.DayOptions {
