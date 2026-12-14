@@ -89,6 +89,9 @@ type App struct {
 	reading     sync.WaitGroup
 	readCtx     context.Context
 	stopReading context.CancelFunc
+	// bulks holds the Admin's bulk DSKP uploads (uploadDSKPs) by token until they are confirmed, with their PDFs in memory.
+	bulkMu sync.Mutex
+	bulks  map[string]*bulkBatch
 	// uploading holds the IDs of Learners with a Submission upload in flight, so each sends one at a time and holds
 	// at most one request's files (5 x 20 MB) in memory.
 	// ponytail: per process; many Learners at once still each hold up to 100 MB. Streaming files to storage instead of
@@ -556,6 +559,9 @@ func New(ctx context.Context, cfg config.Config, mailer mailer.Mailer, writer ai
 	mux.HandleFunc("POST /admin/opr-styles/{position}/show", a.admin(a.setOPRStyleHidden(false)))
 	mux.HandleFunc("GET /admin/dskps", a.admin(a.adminDSKPs))
 	mux.HandleFunc("POST /admin/dskps", a.admin(a.uploadDSKP))
+	mux.HandleFunc("POST /admin/dskps-bulk", a.admin(a.uploadDSKPs))
+	mux.HandleFunc("GET /admin/dskps-bulk/{token}", a.admin(a.adminDSKPBulk))
+	mux.HandleFunc("POST /admin/dskps-bulk/{token}", a.admin(a.confirmDSKPs))
 	mux.HandleFunc("GET /admin/dskps/teacher-uploads", a.admin(a.adminTeacherUploads))
 	mux.HandleFunc("GET /admin/dskps/{id}", a.admin(a.adminDSKP))
 	mux.HandleFunc("POST /admin/dskps/{id}/publish", a.admin(a.publishDSKP))

@@ -1,0 +1,70 @@
+{{define "title"}}{{t .Lang "dskps.bulk.title"}} · {{t .Lang "dskps.title"}} · {{t .Lang "admin.common.admin"}} · CAVELMS{{end}}
+{{define "content"}}
+    <div class="adm">
+      {{template "admin-side" (side "dskps" $.Learner $.Lang $.Here)}}
+      <div class="adm-main">
+        <p class="crumbs"><a href="/admin/dskps">{{t .Lang "dskps.back"}}</a></p>
+        <div class="adm-head">
+          <div>
+            <h1>{{t .Lang "dskps.bulk.title"}}</h1>
+            <p>{{t .Lang "dskps.bulk.check-lede"}}</p>
+          </div>
+        </div>
+        {{with .Error}}<p class="up-err" role="alert"><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-warning-circle"/></svg>{{.}}</p>{{end}}
+        {{- if .Waiting}}
+        <form class="form" method="post" action="/admin/dskps-bulk/{{.Token}}">
+          <div class="card card-flush">
+            <div class="table-wrap">
+              <table class="table">
+                <tr><th>{{t .Lang "dskps.bulk.file"}}</th><th>{{t .Lang "dskps.subject"}}</th><th>{{t .Lang "dskps.year"}}</th><th>{{t .Lang "dskps.language"}}</th><th>{{t .Lang "dskps.bulk.skip"}}</th></tr>
+                {{range .Waiting}}{{$row := .}}
+                <tr>
+                  <td>{{.Name}}</td>
+                  {{- if .Reading}}
+                  <td colspan="4" role="status">{{t $.Lang "dskps.bulk.cover-reading"}}</td>
+                  {{- else}}
+                  <td><label class="sr" for="subject-{{.ID}}">{{t $.Lang "dskps.subject"}}: {{.Name}}</label><input id="subject-{{.ID}}" type="text" name="subject-{{.ID}}" value="{{.Subject}}" maxlength="100" required></td>
+                  <td><label class="sr" for="year-{{.ID}}">{{t $.Lang "dskps.year"}}: {{.Name}}</label>
+                    <select id="year-{{.ID}}" name="year-{{.ID}}" required>
+                      {{- range $.Years}}
+                      <option value="{{.}}"{{if eq . $row.Year}} selected{{end}}>{{t $.Lang (print "teachers.year." .)}}</option>
+                      {{- end}}
+                    </select>
+                  </td>
+                  <td><label class="sr" for="language-{{.ID}}">{{t $.Lang "dskps.language"}}: {{.Name}}</label>
+                    <select id="language-{{.ID}}" name="language-{{.ID}}" required>
+                      <option value="ms"{{if eq .Language "ms"}} selected{{end}}>{{t $.Lang "dskps.language.ms"}}</option>
+                      <option value="en"{{if eq .Language "en"}} selected{{end}}>{{t $.Lang "dskps.language.en"}}</option>
+                    </select>
+                  </td>
+                  <td><label class="sr" for="skip-{{.ID}}">{{t $.Lang "dskps.bulk.skip"}}: {{.Name}}</label><input id="skip-{{.ID}}" type="checkbox" name="skip-{{.ID}}"{{if .Skip}} checked{{end}}></td>
+                  {{- end}}
+                </tr>
+                {{end}}
+              </table>
+            </div>
+          </div>
+          {{- if .Ready}}
+          <div class="form-actions"><button class="btn btn-solid">{{t .Lang "dskps.bulk.confirm"}}</button></div>
+          {{- end}}
+        </form>
+        {{- else if not .Failed}}
+        <p role="status">{{t .Lang "dskps.bulk.none"}}</p>
+        {{- end}}
+        {{- if .Failed}}
+        <div class="card card-flush">
+          <h2>{{t .Lang "dskps.bulk.failed"}}</h2>
+          <p>{{t .Lang "dskps.bulk.failed.lede"}} <a href="/admin/dskps">{{t .Lang "dskps.title"}}</a></p>
+          <div class="table-wrap">
+            <table class="table">
+              <tr><th>{{t .Lang "dskps.bulk.file"}}</th><th>{{t .Lang "dskps.bulk.why"}}</th></tr>
+              {{range .Failed}}
+              <tr><td>{{.Name}}</td><td>{{t $.Lang .Failure}}</td></tr>
+              {{end}}
+            </table>
+          </div>
+        </div>
+        {{- end}}
+      </div>
+    </div>
+{{end}}

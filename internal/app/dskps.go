@@ -163,6 +163,7 @@ type dskpsPage struct {
 	DSKPs                   []dskp
 	Years                   []string
 	Subject, Year, Language string // the upload form as posted
+	MaxBulk                 int    // PDFs a bulk upload may have
 }
 
 func (a *App) adminDSKPs(w http.ResponseWriter, r *http.Request) {
@@ -175,7 +176,7 @@ func (a *App) renderDSKPs(w http.ResponseWriter, r *http.Request, status int, p 
 		a.serverError(w, r, err)
 		return
 	}
-	p.Off, p.DSKPs, p.Years = !a.writer.ReadsDSKP(), list, teacherYears
+	p.Off, p.DSKPs, p.Years, p.MaxBulk = !a.writer.ReadsDSKP(), list, teacherYears, maxBulkFiles
 	a.render(w, r, status, "admin_dskps", p)
 }
 
@@ -185,28 +186,47 @@ type dskpUpload struct {
 	PDF                     []byte
 }
 
-// readDSKPUpload reads and checks a posted DSKP upload form, the Admin's and a Teacher's alike. When it is refused, key
-// names the error text and status the answer; the fields read so far come back to fill the form again.
-func readDSKPUpload(w http.ResponseWriter, r *http.Request) (u dskpUpload, status int, key string, err error) {
-	r.Body = http.MaxBytesReader(w, r.Body, maxDSKPBytes+64<<10)
+// parseDSKPForm reads a posted upload form of up to body bytes, its files held in memory; when it cannot, status and
+// key name the answer and the error text.
+func parseDSKPForm(w http.ResponseWriter, r *http.Request, body int64) (status int, key string) {
+	r.Body = http.MaxBytesReader(w, r.Body, body)
 	if err := r.ParseMultipartForm(maxDSKPBytes + 1<<20); err != nil && !errors.Is(err, http.ErrNotMultipart) { // held in memory
 		var tooLarge *http.MaxBytesError
 		if errors.As(err, &tooLarge) {
-			return u, http.StatusRequestEntityTooLarge, "dskps.err.too-large", nil
+			return http.StatusRequestEntityTooLarge, "dskps.err.too-large"
 		}
-		return u, http.StatusBadRequest, "dskps.err.unread", nil
+		return http.StatusBadRequest, "dskps.err.unread"
+	}
+	return 0, ""
+}
+
+// checkDSKPFields tidies a DSKP's subject and checks it with its year and language, as the upload form and the bulk
+// confirmation both need; key names the error text, empty when they are fine.
+func checkDSKPFields(subject, year, language string) (tidy, key string) {
+	subject = strings.Join(strings.Fields(subject), " ")
+	switch {
+	case subject == "" || utf8.RuneCountInString(subject) > maxDSKPSubject:
+		return subject, "dskps.err.subject"
+	case !slices.Contains(teacherYears, year):
+		return subject, "dskps.err.year"
+	case language != "ms" && language != "en":
+		return subject, "dskps.err.language"
+	}
+	return subject, ""
+}
+
+// readDSKPUpload reads and checks a posted DSKP upload form, the Admin's and a Teacher's alike. When it is refused, key
+// names the error text and status the answer; the fields read so far come back to fill the form again.
+func readDSKPUpload(w http.ResponseWriter, r *http.Request) (u dskpUpload, status int, key string, err error) {
+	if status, key := parseDSKPForm(w, r, maxDSKPBytes+64<<10); key != "" {
+		return u, status, key, nil
 	}
 	if r.MultipartForm != nil {
 		defer r.MultipartForm.RemoveAll()
 	}
-	u.Subject, u.Year, u.Language = strings.Join(strings.Fields(r.FormValue("subject")), " "), r.FormValue("year"), r.FormValue("language")
-	switch {
-	case u.Subject == "" || utf8.RuneCountInString(u.Subject) > maxDSKPSubject:
-		return u, http.StatusUnprocessableEntity, "dskps.err.subject", nil
-	case !slices.Contains(teacherYears, u.Year):
-		return u, http.StatusUnprocessableEntity, "dskps.err.year", nil
-	case u.Language != "ms" && u.Language != "en":
-		return u, http.StatusUnprocessableEntity, "dskps.err.language", nil
+	u.Year, u.Language = r.FormValue("year"), r.FormValue("language")
+	if u.Subject, key = checkDSKPFields(r.FormValue("subject"), u.Year, u.Language); key != "" {
+		return u, http.StatusUnprocessableEntity, key, nil
 	}
 	file, header, err := r.FormFile("file")
 	if err != nil {
