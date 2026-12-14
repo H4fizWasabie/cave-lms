@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ms"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/static/cavelms.css"><link rel="stylesheet" href="/mock.css"><title>Jadual saya · Teachers Portal (mock)</title></head>
+<body>
+<header class="site-header"><div class="wrap site-header-in">
+ <a class="brand" href="index.html"><img src="/static/cavelms-logo.webp" alt="CAVELMS Teachers Portal" class="brand-logo" width="922" height="160"></a>
+ <div class="site-header-right" style="margin-left:auto"><span class="lang-switch"><b>BM</b> <span aria-hidden="true">|</span> EN</span><span class="hdr-who">Cikgu Nurul</span></div>
+</div></header>
+<details class="tp-menu"><summary><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-list"/></svg>Menu</summary><nav aria-label="Teachers Portal"><a href="index.html">RPH</a><a href="schedule.html" aria-current="page">Jadual saya</a><a href="opr.html">OPR</a><a href="dskps.html">DSKP anda</a><a href="profile.html">Profil guru</a><a href="membership.html">Keahlian saya</a><a href="#">CAVELMS</a></nav></details>
+<div class="tp">
+ <aside class="tp-side"><nav aria-label="Teachers Portal"><a href="index.html"><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-calendar-dots"/></svg>RPH</a><a href="schedule.html" aria-current="page"><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-clock"/></svg>Jadual saya</a><a href="opr.html"><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-file-pdf"/></svg>OPR</a><a href="dskps.html"><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-book-open"/></svg>DSKP anda</a><a href="profile.html"><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-user-circle"/></svg>Profil guru</a><a href="membership.html"><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-seal-percent"/></svg>Keahlian saya</a><hr><a class="tp-to" href="#"><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-arrow-square-out"/></svg>Ke CAVELMS</a></nav></aside>
+ <main class="tp-main" id="main">
+
+ <div class="wk-head"><div><h1>Jadual saya</h1><p>Diisi sekali. Perubahan berkuat kuasa mulai Minggu 5.</p></div></div>
+ <div class="sched"><section class="day"><h2>Isnin <span>3</span></h2><a class="slot s1" href="#"><span class="t">8:30 – 9:30</span><h3>Sains</h3><p>5 Bestari</p></a><a class="slot s2" href="#"><span class="t">10:30 – 11:30</span><h3>Matematik</h3><p>4 Cemerlang</p></a><a class="slot s3" href="#"><span class="t">11:30 – 12:30</span><h3>B. Inggeris</h3><p>4 Amanah</p></a></section><section class="day"><h2>Selasa <span>3</span></h2><a class="slot s2" href="#"><span class="t">7:30 – 8:30</span><h3>Matematik</h3><p>5 Dinamik</p></a><a class="slot s1" href="#"><span class="t">8:30 – 9:30</span><h3>Sains</h3><p>4 Amanah</p></a><a class="slot s2" href="#"><span class="t">12:30 – 13:30</span><h3>Matematik</h3><p>4 Cemerlang</p></a></section><section class="day"><h2>Rabu <span>3</span></h2><a class="slot s1" href="#"><span class="t">7:30 – 8:30</span><h3>Sains</h3><p>4 Amanah</p></a><a class="slot s2" href="#"><span class="t">11:30 – 12:30</span><h3>Matematik</h3><p>5 Dinamik</p></a><a class="slot s1" href="#"><span class="t">12:30 – 13:30</span><h3>Sains</h3><p>5 Bestari</p></a></section><section class="day"><h2>Khamis <span>3</span></h2><a class="slot s3" href="#"><span class="t">8:30 – 9:30</span><h3>B. Inggeris</h3><p>5 Bestari, 5 Cemerlang</p></a><a class="slot s1" href="#"><span class="t">11:00 – 12:00</span><h3>Sains</h3><p>4 Amanah</p></a><a class="slot s6" href="#"><span class="t">12:30 – 13:30</span><h3>Pendidikan Moral</h3><p>4 Amanah</p></a></section><section class="day"><h2>Jumaat <span>2</span></h2><a class="slot s2" href="#"><span class="t">7:30 – 8:30</span><h3>Matematik</h3><p>4 Cemerlang</p></a><a class="slot s1" href="#"><span class="t">8:30 – 9:30</span><h3>Sains</h3><p>5 Bestari</p></a></section></div>
+ <form class="sched-add"><h2>Tambah Slot</h2><div class="fields">
+  <div><label for="d">Hari</label><select id="d"><option>Isnin</option></select></div>
+  <div><label for="m">Mula</label><input id="m" type="time" value="07:30"></div>
+  <div><label for="tm">Tamat</label><input id="tm" type="time" value="08:30"></div>
+  <div><label for="su">Subjek</label><select id="su"><option>Sains</option><option>Matematik</option></select></div>
+  <div><label for="ta">Tahun</label><select id="ta"><option>Tahun 5</option></select></div>
+  <div><label for="mu">Bilangan murid</label><input id="mu" inputmode="numeric" placeholder="Pilihan"></div>
+  <div class="wide"><label>Kelas</label><div class="classes"><label><input type="checkbox" checked> Bestari</label><label><input type="checkbox"> Cemerlang</label><label><input type="checkbox"> Dinamik</label></div></div>
+ </div><p style="margin-top:var(--space-4)"><button class="btn btn-solid" type="button"><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-plus"/></svg>Tambah Slot</button></p></form>
+ <p class="tp-sample">Mock dengan data contoh (#664). Tiada yang disimpan.</p>
+ </main>
+</div>
+</body></html>

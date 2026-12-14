@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ms"><head><meta charset="utf-8"><meta name="viewport" content="width=390">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:390px;height:844px;overflow:hidden;background:#fdfdfb;color:#1f2124;font:15px/1.45 "Public Sans",sans-serif;position:relative}
+.hdr{height:56px;background:#1f2124;display:flex;align-items:center;justify-content:space-between;padding:0 16px;border-bottom:3px solid #d2a649}
+.logo{font:700 19px "Source Serif 4",serif;color:#fff;letter-spacing:.02em}.logo b{color:#d2a649}
+.wk{padding:18px 16px 0;display:flex;justify-content:space-between;align-items:flex-end}
+.wk h1{font:700 24px/1.2 "Source Serif 4",serif}.wk p{color:#5d6066;font-size:13px}
+.wk .n{font-size:13px;color:#393c41;text-align:right}.wk .n strong{font:700 22px "Source Serif 4",serif;display:block}
+.days{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding:16px}
+.day{border:1px solid #e3e3dd;border-radius:8px;padding:8px 0 9px;text-align:center;background:#fff}
+.day b{display:block;font-size:13px}.day small{font-size:12px;color:#5d6066}
+.day.on{background:#1f2124;border-color:#1f2124;color:#fff}.day.on small{color:#e3e3dd}
+.pips{display:flex;justify-content:center;gap:3px;margin-top:5px}
+.pips i{width:6px;height:6px;border-radius:50%;background:#1d6a43}.pips i.o{background:none;border:1.5px solid #c9c9c1}
+.day.on .pips i.o{border-color:#8d8f93}
+.today{padding:0 16px}
+.today h2{font:600 16px "Public Sans",sans-serif;margin:4px 0 10px;display:flex;justify-content:space-between}
+.today h2 span{font-weight:400;font-size:13px;color:#5d6066}
+.slot{display:grid;grid-template-columns:58px 1fr;gap:10px;margin-bottom:10px}
+.time{font-size:13px;font-weight:600;padding-top:12px;text-align:right;font-variant-numeric:tabular-nums}
+.time small{display:block;font-weight:400;color:#5d6066}
+.blk{border-radius:8px;padding:12px}
+.blk h3{font:600 15px "Public Sans",sans-serif}.blk p{font-size:13px}
+.blk.sains{background:#e3f1ea;color:#1f5a40;border:1px solid #bcdccb}
+.blk.mat{background:#e5edf8;color:#2b4f80;border:1px solid #c3d3ec}
+.blk.empty{background:#fdfdfb;border:1.5px dashed #c9c9c1;color:#1f2124;display:flex;justify-content:space-between;align-items:center}
+.blk.empty p{color:#5d6066}
+.blk .w{height:36px;padding:0 14px;border-radius:8px;background:#1f2124;color:#fff;font-weight:700;font-size:14px;display:flex;align-items:center}
+.rest{margin:4px 0 10px 68px;font-size:12px;color:#5d6066;border-top:1px solid #e3e3dd;padding-top:4px}
+.cta{position:absolute;left:16px;right:16px;bottom:34px;height:48px;border-radius:8px;border:1px solid #1f2124;background:#fff;font-weight:700;display:flex;align-items:center;justify-content:center}
+.sample{position:absolute;bottom:10px;left:16px;font-size:11px;color:#5d6066}
+</style></head><body>
+<header class="hdr"><span class="logo">CAVE<b>LMS</b></span>
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg></header>
+<section class="wk"><div><h1>Minggu 5</h1><p>1 – 5 Februari · Penggal 1</p></div><div class="n"><strong>9 / 14</strong>RPH ditulis</div></section>
+<div class="days">
+ <div class="day"><b>Isn</b><small>1</small><div class="pips"><i></i><i></i><i></i></div></div>
+ <div class="day"><b>Sel</b><small>2</small><div class="pips"><i></i><i></i><i></i></div></div>
+ <div class="day on"><b>Rab</b><small>3</small><div class="pips"><i></i><i class="o"></i><i class="o"></i></div></div>
+ <div class="day"><b>Kha</b><small>4</small><div class="pips"><i></i><i class="o"></i><i class="o"></i></div></div>
+ <div class="day"><b>Jum</b><small>5</small><div class="pips"><i></i><i class="o"></i></div></div>
+</div>
+<section class="today"><h2>Rabu, 3 Februari <span>1 daripada 3 ditulis</span></h2>
+ <div class="slot"><div class="time">7:30<small>8:30</small></div><div class="blk sains"><h3>Sains · 4 Amanah</h3><p>SP 1.1.1 Kemahiran saintifik · ditulis</p></div></div>
+ <div class="rest">Rehat 10:00 – 10:30</div>
+ <div class="slot"><div class="time">11:30<small>12:30</small></div><div class="blk empty"><div><h3>Matematik · 5 Dinamik</h3><p>SP 3.2.1 seterusnya</p></div><span class="w">Tulis</span></div></div>
+ <div class="slot"><div class="time">12:30<small>13:30</small></div><div class="blk empty"><div><h3>Sains · 5 Bestari</h3><p>SP 2.1.3 seterusnya</p></div><span class="w">Tulis</span></div></div>
+</section>
+<div class="cta">Tulis minggu saya · 5 lagi</div>
+<p class="sample">Data contoh</p>
+</body></html>
