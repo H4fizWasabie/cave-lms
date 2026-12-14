@@ -27,21 +27,27 @@
     <p class="wk-count">{{if .Slots}}<strong>{{t .Lang "teachers.home.count" .RPHs .Slots}}</strong>{{else}}{{t .Lang "teachers.schedule.none"}}{{end}}</p>
     <nav class="day-tabs" aria-label="{{t .Lang "teachers.week.days"}}">
       {{- range .Days}}
-      <a href="#d-{{.Day}}"{{if .Shown}} class="on"{{end}}><b>{{.Short}}</b>{{.Num}}<span class="pips">{{range .Slots}}<i class="o"></i>{{end}}</span></a>
+      <a href="#d-{{.Day}}"{{if .Shown}} class="on"{{end}}><b>{{.Short}}</b>{{.Num}}<span class="pips">{{if not .DayOff}}{{range .Slots}}<i class="o"></i>{{end}}{{end}}</span></a>
       {{- end}}
     </nav>
     <div class="wk-days">
-      {{- range .Days}}
+      {{- range $day := .Days}}
       <section class="wk-day{{if .Shown}} shown{{end}}" id="d-{{.Day}}" aria-labelledby="day-{{.Day}}">
         <h2 id="day-{{.Day}}">{{t $.Lang (print "teachers.day." .Day)}} <span>{{.Date}}</span></h2>
         {{- if .Off}}
         <p class="sched-note">{{.Off}}</p>
         {{- else}}
+        {{- if .DayOff}}
+        <p class="sched-note">{{t $.Lang "teachers.dayoff.note"}}</p>
+        {{- end}}
         {{- range .Slots}}
-        <div class="sched-slot s{{.Hue}}"><span class="sched-time">{{.When}}</span><h3>{{.Subject}} · {{t $.Lang (print "teachers.year." .Year)}}</h3><p>{{.Classes}}</p>{{if .Murid}}<p>{{t $.Lang "teachers.schedule.murid" .Murid}}</p>{{end}}</div>
+        <div class="sched-slot s{{.Hue}}{{if $day.DayOff}} off{{end}}"><span class="sched-time">{{.When}}</span><h3>{{.Subject}} · {{t $.Lang (print "teachers.year." .Year)}}</h3><p>{{.Classes}}</p>{{if .Murid}}<p>{{t $.Lang "teachers.schedule.murid" .Murid}}</p>{{end}}</div>
         {{- else}}
         <p class="sched-none">{{t $.Lang "teachers.schedule.none"}}</p>
         {{- end}}
+        <form class="wk-off" method="post" action="/teachers/day-off/{{.Key}}{{if .DayOff}}/delete{{end}}">
+          <button class="btn btn-quiet btn-sm">{{if .DayOff}}{{t $.Lang "teachers.dayoff.undo"}}{{else}}{{t $.Lang "teachers.dayoff.mark"}}{{end}}</button>
+        </form>
         {{- end}}
       </section>
       {{- end}}
