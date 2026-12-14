@@ -1921,6 +1921,8 @@ button.folder-live { background: none; border: 0; padding: 0; color: inherit; fo
 .wk-day h2 { font-size: var(--fs-ui); font-weight: 700; display: flex; justify-content: space-between; padding-bottom: var(--space-2); border-bottom: 1px solid var(--line); margin-bottom: var(--space-3); }
 .wk-day h2 span { font-weight: 400; color: var(--muted); }
 .day-tabs { display: none; }
+.sched-slot.off { opacity: .6; border-style: dashed; }
+.wk-off { margin-top: var(--space-3); }
 .yr-years { display: flex; gap: var(--space-2); flex-wrap: wrap; margin-top: var(--space-4); }
 .yr-years a { padding: var(--space-1) var(--space-3); border: 1px solid var(--line-strong); border-radius: var(--radius-pill); color: var(--text); text-decoration: none; font-size: var(--fs-ui); font-variant-numeric: tabular-nums; }
 .yr-years a:hover { border-color: var(--brand-ink); }
