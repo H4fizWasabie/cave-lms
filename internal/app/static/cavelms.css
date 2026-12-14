@@ -518,8 +518,12 @@ input, select, textarea, .search { transition: border-color var(--duration-quick
 
 @media (max-width: 720px) {
   .site-header-in { gap: var(--space-3); min-height: 3.6rem; }
-  .brand-logo { height: 1.9rem; }
+  /* The logo gives way before the header overflows: it scales down in its box rather than push the account off screen. */
+  .brand { flex-shrink: 1; min-width: 0; }
+  .brand-logo { height: 1.9rem; min-width: 0; max-width: 100%; object-fit: contain; object-position: left; }
   .site-header-right { gap: var(--space-3); }
+  /* The Teachers Portal header has no Menu to fold its account name into, so on a phone it gives way to Log out. */
+  .site-header-right > .hdr-who { display: none; }
   
   .footer-in { grid-template-columns: 1fr; }
   
