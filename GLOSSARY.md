@@ -281,7 +281,7 @@ _Malay_: Harga biasa
 _Avoid_: Original price, list price, RRP
 
 **Promo**:
-A lower price for one product between two dates, which a Learner gets by entering the Promo's code on that product's payment form. The code itself lives in BCL, which limits how many times it is used in all (it cannot limit one person to one use) and which payment forms take it; CAVELMS only accepts a Payment of at least the Promo's price while the Promo runs. Several Promos may run at once; the lowest running price counts. Ending a Promo early keeps it listed. An Admin gives products by hand, but may pay with a Hidden Promo's code from a Learner account to check payments. A Pro Plan Promo may come with Ebooks: paying with its code gives Ebook access too, which the COMBO Pro Plan card advertises.
+A lower price for one product between two dates, which a Learner gets by entering the Promo's code on that product's payment form. The code itself lives in BCL, which limits how many times it is used in all (it cannot limit one person to one use) and which payment forms take it; CAVELMS only accepts a Payment of at least the Promo's price while the Promo runs. Several Promos may run at once; the lowest running price counts. Ending a Promo early keeps it listed. An Admin gives products by hand, but may pay with a Hidden Promo's code from a Learner account to check payments. A Pro Plan Promo may come with Ebooks: paying with its code gives Ebook access too, which the COMBO Pro Plan card advertises. A Pro Plan Promo may instead or also come with Teachers Portal Pro: paying with its code gives a year of Teachers Portal Pro too. Such a Promo is for Teachers, so it is shown only in the Teachers Portal, never to visitors; nobody checks that its payer is a Teacher.
 _Malay_: Promosi
 _Avoid_: Coupon, voucher, discount
 
@@ -433,7 +433,7 @@ _Avoid_: Refresh, import, upload, Part
 ### Teachers Portal
 
 **Teachers Portal**:
-The area of CAVELMS for Teachers, at its own path with its own navigation, where a Teacher picks a DSKP and gets an RPH prompt, or fills in an OPR's details and gets an OPR prompt, to paste into their own AI chatbot. A Teacher who is not a Learner logs in to it and sees only it, with one link to the rest of CAVELMS; a Learner sees one link to it in the header; a Visitor sees its public page and prices. It calls the account a Teachers Portal account and never calls anyone Pelajar.
+The area of CAVELMS for Teachers, at its own path with its own navigation, where a Teacher keeps My schedule and has CAVELMS write an RPH for each lesson in it, week by week through the Takwim, or fills in an OPR's details and gets an OPR prompt to paste into their own AI chatbot. A Teacher who is not a Learner logs in to it and sees only it, with one link to the rest of CAVELMS; a Learner sees one link to it in the header; a Visitor sees its public page and prices. It calls the account a Teachers Portal account and never calls anyone Pelajar.
 _Malay_: Teachers Portal (kept in English)
 _Avoid_: Teacher dashboard, guru app, RPH generator
 
@@ -443,12 +443,12 @@ _Malay_: Guru
 _Avoid_: Instructor, educator, cikgu (in the site's words)
 
 **Teacher profile**:
-The subjects and years a Teacher teaches, which the Teachers Portal uses to put their DSKPs first, and the details they last typed (kelas, masa and number of murid for an RPH prompt; institution and reporting teacher for an OPR prompt; whether they use their School logo) to fill in the next one.
+The subjects and years a Teacher teaches, which the Teachers Portal uses to put their DSKPs first, their state, which picks their Takwim, their School logo, and the details they last typed for an OPR prompt (institution and reporting teacher) to fill in the next one.
 _Malay_: Profil guru
 _Avoid_: Teacher account, school profile
 
 **Teachers Portal Pro**:
-A paid month or year of the Teachers Portal, RPH prompts and OPR prompts alike, sold on its own with a price for each that the Admin sets. Each Payment starts when the current month or year ends. Without it or a running Teacher trial, a Teacher can only pay. It does not include CaveText Pro or the Lab.
+A paid month or year of the Teachers Portal, RPHs and OPR prompts alike, sold on its own with a price for each that the Admin sets. Each Payment starts when the current month or year ends. Without it or a running Teacher trial, a Teacher can only pay. It does not include CaveText Pro or the Lab.
 _Malay_: Teachers Portal Pro (kept in English)
 _Avoid_: Subscription, Teacher plan, Plan (which means the Lab)
 
@@ -458,7 +458,7 @@ _Malay_: Percubaan percuma
 _Avoid_: Free plan, free tier, demo
 
 **School logo**:
-The Teacher's school logo, which the Teacher attaches in their AI chatbot when they tick it on an RPH prompt or an OPR prompt; the prompt then says where to place it (beside the institution in an OPR's header, or at the top of an RPH, which the RPH prompt then asks for as a downloadable document). Unticked on an OPR prompt, the prompt says to draw no logo at all, never a made-up one. CAVELMS never holds the picture.
+The Teacher's school logo, which they upload once to their Teacher profile and CAVELMS keeps in their Folder. It prints at the top of every RPH. For an OPR, the Teacher still attaches it in their AI chatbot when they tick it on the OPR prompt, which then says to place it beside the institution in the OPR's header; unticked, the prompt says to draw no logo at all, never a made-up one.
 _Malay_: Logo sekolah
 _Avoid_: Profile picture (which is the Account holder's own), badge, crest
 
@@ -478,9 +478,14 @@ _Malay_: Prompt OPR
 _Avoid_: Image prompt, generated OPR
 
 **Daily prompt limit**:
-At most 3 RPH prompts, and apart from them at most 3 OPR prompts, a Teacher can make in one day, Malaysia time (each one made counts, the same lesson again included; copying or saving one does not), during the Teacher trial and with Teachers Portal Pro alike, so that one account is not shared by a staffroom.
+At most 3 OPR prompts a Teacher can make in one day, Malaysia time (each one made counts, the same OPR again included; copying or saving one does not), during the Teacher trial and with Teachers Portal Pro alike, so that one account is not shared by a staffroom.
 _Malay_: Had prompt harian
 _Avoid_: Quota, credits, rate limit
+
+**Weekly RPH limit**:
+At most 40 RPHs CAVELMS writes for a Teacher with Teachers Portal Pro in one School week, and 10 in all during the Teacher trial. Each RPH written counts, a rewrite included; editing one by hand does not.
+_Malay_: Had RPH mingguan
+_Avoid_: Quota, credits, rate limit, Daily prompt limit (which is the OPR prompt's)
 
 **DSKP**:
 A Dokumen Standard Kurikulum dan Pentaksiran: KPM's public curriculum document for one subject and year, listing its Standard Kandungan and Standard Pembelajaran. The Admin uploads each one once, checks and edits the standards the AI read from it and publishes it; Teachers see only published ones. The Admin may unpublish it, or upload a new edition, which stays a draft while Teachers keep the old one and takes its place when published. A Teacher with Teachers Portal Pro may upload a missing one, up to 5 a month, which only they see, unchecked, and which the Admin is shown as missing. Never during the Teacher trial. The Admin's own file is never kept, only the standards read from it; a Teacher's uploaded PDF is kept in their Folder, as a backup they can download, until they delete the DSKP, and does not count toward their Storage allowance.
@@ -488,11 +493,32 @@ _Malay_: DSKP
 _Avoid_: Syllabus, curriculum file, sukatan
 
 **RPH**:
-A Rancangan Pelajaran Harian: a teacher's plan for one lesson on one day, which schools require. CAVELMS does not write it; the teacher's AI chatbot does, from the RPH prompt.
+A Rancangan Pelajaran Harian: a Teacher's plan for one Slot on one day of a School week, which schools require: for one class, or several taught together. CAVELMS writes it with its AI, in its DSKP's language, from the Standard Pembelajaran picked for it (by default the next one after the last this Teacher used for that class and subject), and the Teacher edits it and keeps it in the Teachers Portal; the Teacher types its reflection after the lesson. It can be copied to another Slot (ADR 0035).
 _Malay_: RPH
-_Avoid_: Lesson plan (alone), lesson (which means a Course's Lesson)
+_Avoid_: Lesson plan (alone), lesson (which means a Course's Lesson), RPH prompt (retired)
 
-**RPH prompt**:
-The prompt CAVELMS builds from the standards a teacher picks in a DSKP, which the teacher pastes into their AI chatbot or saves as a Snippet to write an RPH.
-_Malay_: Prompt RPH
-_Avoid_: Template, generated RPH
+**My schedule**:
+A Teacher's weekly timetable, entered once: each Slot's day, start and end time, subject, year, class or classes and, if they like, number of murid. Every School week shows its Slots, each waiting for its RPH. A change applies from the current School week on; past weeks keep the Slots they had, and an RPH whose Slot is removed stays on its day.
+_Malay_: Jadual saya
+_Avoid_: Timetable (alone), calendar, Takwim
+
+**Slot**:
+One lesson in My schedule: a day of the week, a start and end time, a subject, a year and one class or several taught together. In a School week, each Slot is a place for one RPH.
+_Malay_: Slot
+_Avoid_: Period, waktu, lesson (which means a Course's Lesson)
+
+**Takwim**:
+KPM's calendar of one school year for one state group, which the Admin enters each year: its term dates and school holidays, from which its School weeks are counted, and the public holidays, each with the states it applies to. Group A is Kedah, Kelantan and Terengganu, whose weekend is Friday and Saturday; Group B is every other state. A Teacher's state picks theirs.
+_Malay_: Takwim
+_Avoid_: Calendar (alone), schedule, My schedule
+
+**School week**:
+One numbered week of a Takwim (M1, M2 and on), Monday to Friday, or Sunday to Thursday in Group A, in which a Teacher's Slots fall on school days and none on holidays or their Days off. Before the Admin enters a year's Takwim, a Teacher sees plain unnumbered weeks with no holidays.
+_Malay_: Minggu persekolahan
+_Avoid_: Week (alone, for a calendar week)
+
+**Day off**:
+A school day a Teacher marks as having no classes, for any reason they keep to themselves: its Slots need no RPH.
+_Malay_: Hari tidak mengajar
+_Avoid_: Absence, MC, leave, cuti (which the Takwim's holidays are)
+
