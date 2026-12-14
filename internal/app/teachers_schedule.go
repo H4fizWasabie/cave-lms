@@ -158,7 +158,7 @@ type schedulePage struct {
 // previewPage is teacherPage for a page of the redesigned portal, which is a 404 for anyone but the Admin until #676.
 func (a *App) previewPage(h func(http.ResponseWriter, *http.Request, teacherAccess)) http.HandlerFunc {
 	return a.teacherPage(func(w http.ResponseWriter, r *http.Request, acc teacherAccess) {
-		if !acc.Admin() {
+		if !acc.Admin() && !a.previewOpen {
 			a.notFound(w, r)
 			return
 		}
