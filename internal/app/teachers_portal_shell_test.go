@@ -80,12 +80,11 @@ func TestATeacherKeepsTodaysPortalHeaderAndGetsNoSidebar(t *testing.T) {
 	expectNone(t, body, `class="portal-side"`, `class="portal-menu"`)
 }
 
-func TestTheAdminSeesTheSchedulePlaceholderAndATeacherGets404(t *testing.T) {
+func TestTheAdminSeesMySchedulePageInTheNewPortalAndATeacherGets404(t *testing.T) {
 	t.Parallel()
 	admin := newDSKPAdmin(t)
 	res, body := admin.getAsking("/teachers/schedule", "en")
 	expectStatus(t, res, body, http.StatusOK, "My schedule")
-	expectAll(t, body, "coming soon")
 	expectAll(t, portalSide.FindString(body), `href="/teachers/schedule" aria-current="page"`)
 	expectNone(t, portalSide.FindString(body), `href="/teachers" aria-current="page"`)
 
@@ -108,5 +107,5 @@ func TestThePortalSidebarIsInMalayWhenTheLanguageIsMalay(t *testing.T) {
 		"RPH|/teachers|current", "Jadual saya|/teachers/schedule", "OPR|/teachers/opr", "DSKP anda|/teachers#dskps",
 		"Profil guru|/teachers/profile", "Keahlian saya|/my-membership", "CAVELMS|/")
 	_, body = s.getAsking("/teachers/schedule", "ms")
-	expectAll(t, body, "tidak lama lagi")
+	expectAll(t, body, "Pilih negeri anda")
 }

@@ -19,6 +19,17 @@
           {{- end}}
           {{with .YearsError}}<p class="field-err" id="years-err" role="alert">{{.}}</p>{{end}}
         </fieldset>
+        <div class="field">
+          <label for="state">{{t .Lang "teachers.profile.state"}}</label>
+          <select id="state" name="state"{{if .StateError}} aria-invalid="true" aria-describedby="state-err"{{end}}>
+            <option value=""{{if not .State}} selected{{end}}>{{t .Lang "teachers.profile.state-none"}}</option>
+            {{- range .States}}
+            <option value="{{.Key}}"{{if eq .Key $.State}} selected{{end}}>{{.Name}}</option>
+            {{- end}}
+          </select>
+          {{with .StateError}}<p class="field-err" id="state-err" role="alert">{{.}}</p>{{end}}
+          <small>{{t .Lang "teachers.profile.state-hint"}}</small>
+        </div>
         <button class="btn btn-solid">{{if .Access.Profile}}{{t .Lang "teachers.profile.save"}}{{else}}{{t .Lang "teachers.profile.start"}}{{end}}</button>
       </form>
     </div>
