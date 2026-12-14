@@ -1,5 +1,6 @@
-// Package aiwriter asks an AI to write Exam questions, mark Written answers, write Lesson text and read a DSKP's
-// standards, or its cover's subject, year and language, from its PDF. Only the topic,
+// Package aiwriter asks an AI to write Exam questions, mark Written answers, write Lesson text, write an RPH and read a
+// DSKP's standards, or its cover's subject, year and language, from its PDF. For an RPH only the language, subject, year,
+// the lesson's length in minutes and the picked standards go out: no class, murid or Teacher. Only the topic,
 // format, language, count, Difficulty, the Admin's key points and the Question bank's existing prompts on the topic
 // go out for questions; only the question, model answer and answer for a mark; and only the Course title, the
 // Lesson title, its Objectives, the other Lessons' titles and the language for a Lesson, and only the DSKP's PDF and its language for a DSKP. No Learner data goes out.
@@ -122,6 +123,8 @@ type Writer interface {
 	// ReadCover reads the subject, year and language from r's PDF's cover, with the DSKP model. A reply that cannot be
 	// read is ErrBadShape.
 	ReadCover(context.Context, CoverRequest) (Cover, error)
+	// WriteRPH writes the headings of one RPH, with the writing model. A reply that cannot be read is ErrBadShape.
+	WriteRPH(context.Context, RPHRequest) (RPH, error)
 }
 
 // Unconfigured is the Writer when no AI is set up: every call is ErrNotConfigured.
@@ -147,6 +150,10 @@ func (Unconfigured) ReadDSKP(context.Context, DSKPRequest) ([]SK, error) {
 
 func (Unconfigured) ReadCover(context.Context, CoverRequest) (Cover, error) {
 	return Cover{}, ErrNotConfigured
+}
+
+func (Unconfigured) WriteRPH(context.Context, RPHRequest) (RPH, error) {
+	return RPH{}, ErrNotConfigured
 }
 
 // ReadCover asks w for r's cover, asking once more when it has no subject, or a year or language that is none of the
