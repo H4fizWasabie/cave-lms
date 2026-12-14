@@ -149,10 +149,15 @@ A warm-neutral paper palette with one metal: logo gold, used sparingly against c
 ### On charcoal
 - `--on-dark` (text and links on charcoal), `--on-dark-muted` (meta on charcoal, 5.6:1), `--on-dark-line` (hairlines on charcoal).
 
+### Subject (Teachers Portal)
+- **Subject palette** (`--subj-1` to `--subj-6`: green, blue, rust, purple, teal, plum): tells a Teacher's subjects apart on Slots, RPHs, chips and DSKP route lines, each subject keeping one hue. A written Slot is a 12% tint with a 35% border; an empty one a dashed 55% border; text on a tint is the hue mixed 72% with Charcoal. Never for status, buttons or anything outside the Teachers Portal. Approved in the #664 mock (branch `prototype/664-teachers-portal`); it enters the stylesheet with #665.
+
 ### Named Rules
 **The Eleven Rule.** The stylesheet has eleven colour values, all in `:root`. A new shade is mixed from them in the rule (`color-mix(in srgb, var(--brand-ink) 6%, transparent)` for a hover tint), never typed as hex, rgb or hsl. The stylesheet test enforces it.
 
-The one exception is the Certificate's print palette: its metallic gold, ink and the orange of the Certificate No., after the client's sample, are set in Go (`certificate_artwork.go`) for the PDF and passed to the preview as `--cert-*` properties on its `<svg>`, so the stylesheet's `.cert-art` rules only reference them.
+The Subject palette above is the second set: six hues in `:root`, used only by the Teachers Portal.
+
+The one other exception is the Certificate's print palette: its metallic gold, ink and the orange of the Certificate No., after the client's sample, are set in Go (`certificate_artwork.go`) for the PDF and passed to the preview as `--cert-*` properties on its `<svg>`, so the stylesheet's `.cert-art` rules only reference them.
 
 **The Gold Is Not Text Rule.** Logo Gold never sets text on paper or surface. Use Deep Gold for gold text.
 
