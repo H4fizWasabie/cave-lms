@@ -45,7 +45,13 @@ func (f dskpFunc) WriteRPH(context.Context, RPHRequest) (RPH, error)           {
 
 func TestOpenRouterSendsTheDSKPAsAPDFFilePartToTheDSKPModelAndReadsTheStandards(t *testing.T) {
 	var got struct {
-		Model    string `json:"model"`
+		Model   string `json:"model"`
+		Plugins []struct {
+			ID  string `json:"id"`
+			PDF struct {
+				Engine string `json:"engine"`
+			} `json:"pdf"`
+		} `json:"plugins"`
 		Messages []struct {
 			Role    string          `json:"role"`
 			Content json.RawMessage `json:"content"`
@@ -66,6 +72,9 @@ func TestOpenRouterSendsTheDSKPAsAPDFFilePartToTheDSKPModelAndReadsTheStandards(
 	}
 	if got.Model != "dskp-model" || len(got.Messages) != 2 {
 		t.Fatalf("model = %q, messages = %d", got.Model, len(got.Messages))
+	}
+	if len(got.Plugins) != 1 || got.Plugins[0].ID != "file-parser" || got.Plugins[0].PDF.Engine != "cloudflare-ai" {
+		t.Errorf("plugins = %+v, want the free cloudflare-ai PDF parser, so the model reads text and not page images", got.Plugins)
 	}
 	var parts []struct {
 		Type string `json:"type"`

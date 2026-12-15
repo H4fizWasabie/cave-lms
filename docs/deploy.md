@@ -137,7 +137,7 @@ On the Lesson form, Generate text has the AI write the Lesson's text, about 500 
    OPENROUTER_API_KEY=sk-or-...
    OPENROUTER_MODEL=...          # an OpenRouter model slug with structured outputs, e.g. openai/gpt-4o-mini
    OPENROUTER_WEB_SEARCH=true    # optional: true (the default) or false
-   OPENROUTER_DSKP_MODEL=...     # optional: the model that reads DSKP PDFs (Teachers Portal); it must take PDFs
+   OPENROUTER_DSKP_MODEL=...     # optional: the model that reads DSKPs (Teachers Portal), sent as text by OpenRouter's free PDF parser
    ```
 
 There is no built-in model: with the key or model unset the app starts, the Exam page and the Lesson form say the AI writer is not configured, and Written attempts with non-blank answers wait for the Admin to mark them on Admin > Results; the start-up log says which. `OPENROUTER_WEB_SEARCH` turns OpenRouter's web search on each request, which costs extra; anything but `true` or `false` stops the app at start. Failed AI calls go to the System log with OpenRouter's reason. The instructions sent with each request are `internal/aiwriter/write_questions.txt` for questions, `internal/aiwriter/mark_answer.txt` for marks and `internal/aiwriter/write_lesson.txt` for Lesson text, built into the binary: edit them and deploy to change the wording.

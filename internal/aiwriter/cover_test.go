@@ -44,7 +44,13 @@ func (f coverFunc) WriteRPH(context.Context, RPHRequest) (RPH, error)           
 
 func TestOpenRouterSendsTheCoverAsAPDFFilePartToTheDSKPModelAndReadsSubjectYearAndLanguage(t *testing.T) {
 	var got struct {
-		Model    string `json:"model"`
+		Model   string `json:"model"`
+		Plugins []struct {
+			ID  string `json:"id"`
+			PDF struct {
+				Engine string `json:"engine"`
+			} `json:"pdf"`
+		} `json:"plugins"`
 		Messages []struct {
 			Role    string          `json:"role"`
 			Content json.RawMessage `json:"content"`
@@ -65,6 +71,9 @@ func TestOpenRouterSendsTheCoverAsAPDFFilePartToTheDSKPModelAndReadsSubjectYearA
 	}
 	if got.Model != "dskp-model" || len(got.Messages) != 2 || !strings.Contains(string(got.Messages[1].Content), "data:application/pdf;base64,JVBERi0xLjQgZmFrZQ==") {
 		t.Fatalf("model = %q, messages = %v", got.Model, got.Messages)
+	}
+	if len(got.Plugins) != 1 || got.Plugins[0].ID != "file-parser" || got.Plugins[0].PDF.Engine != "cloudflare-ai" {
+		t.Errorf("plugins = %+v, want the free cloudflare-ai PDF parser, so the model reads text and not page images", got.Plugins)
 	}
 	if _, err := (OpenRouter{APIKey: "sk-or-test", Model: "exam-model"}).ReadCover(context.Background(), CoverRequest{}); !errors.Is(err, ErrNotConfigured) {
 		t.Errorf("ReadCover() with no DSKP model = %v, want ErrNotConfigured", err)

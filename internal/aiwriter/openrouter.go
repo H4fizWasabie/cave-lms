@@ -214,9 +214,13 @@ var dskpSchema = json.RawMessage(`{
 
 func (o OpenRouter) ReadsDSKP() bool { return o.DSKPModel != "" }
 
-// ReadDSKP sends the PDF as a file content part (https://openrouter.ai/docs/guides/overview/multimodal/pdfs); with no
-// file-parser engine named, OpenRouter reads it natively when the model can and otherwise with OCR. Web search is off:
-// the standards are only what the PDF says.
+// pdfAsText has OpenRouter turn a PDF into text with its free cloudflare-ai parser before the model reads it
+// (https://openrouter.ai/docs/guides/overview/multimodal/pdfs). With no engine named it would hand the PDF to the model
+// natively, billing every page, images and all, as input tokens: a DSKP's standards are text, so text is all it needs.
+var pdfAsText = []map[string]any{{"id": "file-parser", "pdf": map[string]string{"engine": "cloudflare-ai"}}}
+
+// ReadDSKP sends the PDF as a file content part, read as text (pdfAsText). Web search is off: the standards are only
+// what the PDF says.
 func (o OpenRouter) ReadDSKP(ctx context.Context, r DSKPRequest) ([]SK, error) {
 	if o.DSKPModel == "" {
 		return nil, ErrNotConfigured
@@ -225,6 +229,7 @@ func (o OpenRouter) ReadDSKP(ctx context.Context, r DSKPRequest) ([]SK, error) {
 	req := map[string]any{
 		"model":      o.DSKPModel,
 		"max_tokens": maxDSKPTokens,
+		"plugins":    pdfAsText,
 		"messages": []map[string]any{
 			{"role": "system", "content": readDSKPInstructions},
 			{"role": "user", "content": []map[string]any{
@@ -257,8 +262,8 @@ var coverSchema = json.RawMessage(`{
 		"language": {"type": "string", "enum": ["ms", "en"]}},
 	"required": ["subject", "year", "language"], "additionalProperties": false}`)
 
-// ReadCover sends the PDF as ReadDSKP does, with the DSKP model, and asks only for what its cover says. Models do not
-// read part of a PDF, so the whole file goes out.
+// ReadCover sends the PDF as ReadDSKP does, as text with the DSKP model, and asks only for what its cover says. Models
+// do not read part of a PDF, so the whole file goes out.
 func (o OpenRouter) ReadCover(ctx context.Context, r CoverRequest) (Cover, error) {
 	if o.DSKPModel == "" {
 		return Cover{}, ErrNotConfigured
@@ -267,6 +272,7 @@ func (o OpenRouter) ReadCover(ctx context.Context, r CoverRequest) (Cover, error
 	req := map[string]any{
 		"model":      o.DSKPModel,
 		"max_tokens": maxCoverTokens,
+		"plugins":    pdfAsText,
 		"messages": []map[string]any{
 			{"role": "system", "content": readCoverInstructions},
 			{"role": "user", "content": []map[string]any{
