@@ -243,6 +243,8 @@ func errKey(err error) string {
 		return "takwim.err.order"
 	case errors.Is(err, takwim.ErrTermsOverlap):
 		return "takwim.err.overlap"
+	case errors.Is(err, takwim.ErrTermYear):
+		return "takwim.err.term-year"
 	}
 	return "takwim.err.date"
 }

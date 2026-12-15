@@ -3012,6 +3012,7 @@ var catalog = map[string]entry{
 	"takwim.err.no-term":       {en: "Enter at least one term.", ms: "Masukkan sekurang-kurangnya satu penggal."},
 	"takwim.err.order":         {en: "A term or school holiday ends before it starts.", ms: "Satu penggal atau cuti sekolah tamat sebelum ia bermula."},
 	"takwim.err.overlap":       {en: "Two terms overlap.", ms: "Dua penggal bertindih."},
+	"takwim.err.term-year":     {en: "Every term must start in the Takwim's year or the year before, and end in its year or the year after.", ms: "Setiap penggal mesti bermula pada tahun Takwim atau setahun sebelumnya, dan tamat pada tahunnya atau setahun selepasnya."},
 	"takwim.err.public-name":   {en: "Name every public holiday.", ms: "Namakan setiap cuti umum."},
 	"takwim.err.public-states": {en: "Tick at least one state for every public holiday.", ms: "Tanda sekurang-kurangnya satu negeri bagi setiap cuti umum."},
 	"takwim.not-found.title":   {en: "Takwim not found", ms: "Takwim tidak dijumpai"},
