@@ -173,6 +173,7 @@ func (a *App) teacherLogo(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Content-Type", contentType)
+	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("Cache-Control", "private, no-store") // a replaced logo shows at once
 	_, _ = w.Write(data)
 }
