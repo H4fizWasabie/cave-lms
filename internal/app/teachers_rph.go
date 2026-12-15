@@ -432,6 +432,70 @@ func appendNew(lines []string, line string) []string {
 // column that holds it.
 var rphFields = []string{"topic", "standard_kandungan", "standard_pembelajaran", "objectives", "success_criteria", "activity_start", "activity_development", "activity_closing", "bbm", "emk", "assessment", "reflection"}
 
+// standardsOf lists the Standard Pembelajaran of a DSKP's standards in its order, with the index in sks of the SK each belongs to.
+func standardsOf(sks []rphSK) (all []rphSP, owner []int) {
+	for i, sk := range sks {
+		for _, sp := range sk.SPs {
+			all, owner = append(all, sp), append(owner, i)
+		}
+	}
+	return all, owner
+}
+
+// rphPick is a Standard Pembelajaran an RPH is written from, with the Standard Kandungan it belongs to.
+type rphPick struct {
+	SK rphSK
+	SP rphSP
+}
+
+// errRPHWrite is writeSlotRPH's failure when the AI could not write the RPH, with the AI's own error joined.
+var errRPHWrite = errors.New("the AI could not write the RPH")
+
+// writeSlotRPH is the one step Write and Write my week share: it reserves a place under the Weekly RPH limit (errRPHLimit when
+// there is none, before any AI cost), has the AI write the RPH for the Slot s on date from the picked standards of the DSKP d, in
+// the DSKP's language, and stores it with a copy of the Slot's details. A failed write (errRPHWrite) stores nothing and gives its
+// place back. Another write that stored this Slot's RPH first leaves that one and counts nothing here.
+func (a *App) writeSlotRPH(ctx context.Context, acc teacherAccess, learnerID int64, date time.Time, s slot, d dskp, picks []rphPick) error {
+	req := aiwriter.RPHRequest{Language: d.Language, Subject: s.Subject, Year: s.Year, Minutes: s.End - s.Start}
+	var topics, kandungan, pembelajaran, codes []string
+	for _, pk := range picks {
+		sk, sp := pk.SK, pk.SP
+		req.Standards = append(req.Standards, aiwriter.RPHStandard{Theme: sk.Group, Topic: sk.Topic, SKCode: sk.Code, SKText: sk.Text, SPCode: sp.Code, SPText: sp.Text})
+		topics = appendNew(topics, strings.Join(slices.DeleteFunc([]string{sk.Group, sk.Topic}, func(x string) bool { return x == "" }), " · "))
+		kandungan = appendNew(kandungan, sk.Code+" "+sk.Text)
+		pembelajaran, codes = append(pembelajaran, sp.Code+" "+sp.Text), append(codes, sp.Code)
+	}
+	release, err := a.mayWriteRPH(ctx, acc, learnerID)
+	if err != nil {
+		return err
+	}
+	kept := false
+	defer func() { // a write that stores nothing gives its place back
+		if !kept {
+			release()
+		}
+	}()
+	h, err := aiwriter.WriteRPH(ctx, a.writer, req)
+	if err != nil {
+		return fmt.Errorf("write RPH: %w: %w", errRPHWrite, err)
+	}
+	saved, err := a.db.ExecContext(ctx, `
+		INSERT INTO rphs (learner_id, on_date, slot_ref, start_min, end_min, subject, year, classes, murid, dskp_id, language, sp_codes,
+			topic, standard_kandungan, standard_pembelajaran, objectives, success_criteria, activity_start, activity_development,
+			activity_closing, bbm, emk, assessment)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NULLIF($9, 0), $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23)
+		ON CONFLICT DO NOTHING`, learnerID, date, s.Ref, s.Start, s.End, s.Subject, s.Year, s.Classes, s.Murid, d.ID, d.Language, strings.Join(codes, ","),
+		strings.Join(topics, "\n"), strings.Join(kandungan, "\n"), strings.Join(pembelajaran, "\n"),
+		strings.TrimSpace(h.Objectives), strings.TrimSpace(h.SuccessCriteria), strings.TrimSpace(h.ActivityStart), strings.TrimSpace(h.ActivityDevelopment),
+		strings.TrimSpace(h.ActivityClosing), strings.TrimSpace(h.BBM), strings.TrimSpace(h.EMK), strings.TrimSpace(h.Assessment))
+	if err != nil {
+		return fmt.Errorf("save RPH: %w", err)
+	}
+	n, _ := saved.RowsAffected()
+	kept = n > 0
+	return nil
+}
+
 // rphWritePage is the page where a Teacher presses Write: the Slot, the DSKP's standards with the suggestion ticked, or why
 // there is no DSKP to write from.
 type rphWritePage struct {
@@ -512,13 +576,7 @@ func (a *App) teacherWrite(w http.ResponseWriter, r *http.Request, acc teacherAc
 		a.render(w, r, map[bool]int{false: http.StatusOK, true: http.StatusUnprocessableEntity}[post], "teachers_rph_write", p)
 		return
 	}
-	var all []rphSP // the standards in the DSKP's order, with the SK each belongs to
-	var owner []int
-	for i, sk := range sks {
-		for _, sp := range sk.SPs {
-			all, owner = append(all, sp), append(owner, i)
-		}
-	}
+	all, owner := standardsOf(sks) // the standards in the DSKP's order, with the SK each belongs to
 	used, err := a.usedStandards(r.Context(), l.ID, s)
 	if err != nil {
 		a.serverError(w, r, err)
@@ -563,58 +621,28 @@ func (a *App) teacherWrite(w http.ResponseWriter, r *http.Request, acc teacherAc
 		return
 	}
 	var ids []int64
-	req := aiwriter.RPHRequest{Language: d.Language, Subject: s.Subject, Year: s.Year, Minutes: s.End - s.Start}
-	var topics, kandungan, pembelajaran, codes []string
+	var picks []rphPick
 	for _, i := range picked {
-		sp, sk := all[i], p.SKs[owner[i]]
-		ids = append(ids, sp.ID)
-		req.Standards = append(req.Standards, aiwriter.RPHStandard{Theme: sk.Group, Topic: sk.Topic, SKCode: sk.Code, SKText: sk.Text, SPCode: sp.Code, SPText: sp.Text})
-		topics = appendNew(topics, strings.Join(slices.DeleteFunc([]string{sk.Group, sk.Topic}, func(x string) bool { return x == "" }), " · "))
-		kandungan = appendNew(kandungan, sk.Code+" "+sk.Text)
-		pembelajaran, codes = append(pembelajaran, sp.Code+" "+sp.Text), append(codes, sp.Code)
+		ids, picks = append(ids, all[i].ID), append(picks, rphPick{p.SKs[owner[i]], all[i]})
 	}
-	release, err := a.mayWriteRPH(r.Context(), acc, l.ID) // the Weekly RPH limit refuses here, before any AI cost
-	if errors.Is(err, errRPHLimit) {                      // used up since the page was read, or by a write still in progress
+	err = a.writeSlotRPH(r.Context(), acc, l.ID, date, s, d, picks) // the Weekly RPH limit refuses in it, before any AI cost
+	switch {
+	case errors.Is(err, errRPHLimit): // used up since the page was read, or by a write still in progress
 		left.Left = 0
 		p.Spent, p.Error, p.Left = true, left.limitText(lang), left.leftText(lang)
 		a.render(w, r, http.StatusUnprocessableEntity, "teachers_rph_write", p)
 		return
-	}
-	if err != nil {
-		a.serverError(w, r, err)
-		return
-	}
-	kept := false
-	defer func() { // a write that stores nothing gives its place back
-		if !kept {
-			release()
-		}
-	}()
-	h, err := aiwriter.WriteRPH(r.Context(), a.writer, req)
-	if err != nil {
+	case errors.Is(err, errRPHWrite):
 		if !errors.Is(err, context.Canceled) {
-			a.logError(r, fmt.Errorf("write RPH: %w", err))
+			a.logError(r, err)
 		}
 		p.Error = text.T(lang, "rph.err.write")
 		tick(ids...)
 		a.render(w, r, http.StatusServiceUnavailable, "teachers_rph_write", p)
 		return
-	}
-	saved, err := a.db.ExecContext(r.Context(), `
-		INSERT INTO rphs (learner_id, on_date, slot_ref, start_min, end_min, subject, year, classes, murid, dskp_id, language, sp_codes,
-			topic, standard_kandungan, standard_pembelajaran, objectives, success_criteria, activity_start, activity_development,
-			activity_closing, bbm, emk, assessment)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NULLIF($9, 0), $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23)
-		ON CONFLICT DO NOTHING`, l.ID, date, ref, s.Start, s.End, s.Subject, s.Year, s.Classes, s.Murid, d.ID, d.Language, strings.Join(codes, ","),
-		strings.Join(topics, "\n"), strings.Join(kandungan, "\n"), strings.Join(pembelajaran, "\n"),
-		strings.TrimSpace(h.Objectives), strings.TrimSpace(h.SuccessCriteria), strings.TrimSpace(h.ActivityStart), strings.TrimSpace(h.ActivityDevelopment),
-		strings.TrimSpace(h.ActivityClosing), strings.TrimSpace(h.BBM), strings.TrimSpace(h.EMK), strings.TrimSpace(h.Assessment))
-	if err != nil {
-		a.serverError(w, r, fmt.Errorf("save RPH: %w", err))
+	case err != nil:
+		a.serverError(w, r, err)
 		return
 	}
-	// Another press of Write for this Slot may have stored its RPH first: then nothing was stored here, and nothing is counted.
-	n, _ := saved.RowsAffected()
-	kept = n > 0
 	http.Redirect(w, r, address, http.StatusSeeOther)
 }

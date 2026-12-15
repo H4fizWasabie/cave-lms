@@ -31,6 +31,17 @@
     {{- with .Ended}}
     <p class="wk-left" role="status">{{.}}</p>
     {{- end}}
+    {{- with .RunText}}
+    <p class="wk-left" role="status">{{.}}</p>
+    {{- end}}
+    {{- if .CanWriteWeek}}
+    <form class="wk-write" method="post" action="/teachers/week/{{.Start}}/write">
+      <button class="btn btn-solid btn-sm">{{t .Lang "rph.week.write"}}</button>
+      {{- with .WriteNote}}
+      <p class="sched-lack">{{.}}</p>
+      {{- end}}
+    </form>
+    {{- end}}
     <nav class="day-tabs" aria-label="{{t .Lang "teachers.week.days"}}">
       {{- range $day := .Days}}
       <a href="#d-{{.Day}}"{{if .Shown}} class="on"{{end}}><b>{{.Short}}</b>{{.Num}}<span class="pips">{{if not .DayOff}}{{range .Slots}}<i{{if not (index $day.Written .Ref)}} class="o"{{end}}></i>{{end}}{{end}}</span></a>
@@ -57,7 +68,12 @@
           {{- else if $day.DayOff}}
           {{- else if index $.NoDSKPs .Ref}}
           <p class="sched-lack"><strong>{{t $.Lang "rph.no-dskp"}}</strong> {{if $.CanUpload}}<a href="/teachers#dskps">{{t $.Lang "rph.upload"}}</a>{{else}}{{$.Notice}}{{end}}</p>
+          {{- else if index $.RunPending .Ref}}
+          <p class="sched-lack" role="status">{{t $.Lang "rph.week.pending"}}</p>
           {{- else}}
+          {{- if index $.RunFailed .Ref}}
+          <p class="sched-lack">{{t $.Lang "rph.week.slot-failed"}}</p>
+          {{- end}}
           <a class="btn btn-ghost btn-sm sched-act" href="{{if $.Access.Lapsed}}/teachers{{else}}/teachers/rph/{{$day.ISO}}/{{.Ref}}/write{{end}}">{{t $.Lang "rph.write"}}</a>
           {{- end}}
         </div>
