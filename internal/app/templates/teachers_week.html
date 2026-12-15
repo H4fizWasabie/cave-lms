@@ -19,6 +19,9 @@
         <a class="wk-step" href="/teachers/week/{{.Next}}" aria-label="{{t .Lang "teachers.week.next"}}"><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-caret-right"/></svg></a>
         <a class="btn btn-quiet" href="/teachers/week/{{.ThisWeek}}">{{t .Lang "teachers.week.current"}}</a>
         <a class="btn btn-quiet" href="/teachers/year/{{.Year}}"><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-calendar-dots"/></svg>{{t .Lang "teachers.week.year"}}</a>
+        {{- with .Days}}
+        <a class="btn btn-quiet" href="/teachers/week/{{(index . 0).Key}}/print"><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-printer"/></svg>{{t $.Lang "rph.print.week"}}</a>
+        {{- end}}
       </div>
     </div>
     {{- if .Holiday}}

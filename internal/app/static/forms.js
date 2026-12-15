@@ -2,6 +2,7 @@
 // when the form field it names is not empty. A form with data-busy is sent once: its buttons are disabled and
 // its cave-loader shows, rotating the lines in its data-lines. A form with data-upload sends as soon as a file is chosen;
 // the file field hides behind its button, or covers the drop area it holds. Without JavaScript all of these send as they are.
+// A button with data-print prints the page.
 (function () {
   document.addEventListener("submit", function (e) {
     var form = e.target, asker = e.submitter && e.submitter.dataset.confirm ? e.submitter : form;
@@ -65,6 +66,10 @@
       clearTimeout(b.copiedTimer);
       b.copiedTimer = setTimeout(function () { b.textContent = b.dataset.label; }, 2000);
     });
+  });
+  // A button with data-print opens the browser's print window, where the page can also be saved as a PDF.
+  document.addEventListener("click", function (e) {
+    if (e.target.closest("[data-print]")) window.print();
   });
   // Coming back to the page from the history shows the form ready again.
   window.addEventListener("pageshow", function (e) {

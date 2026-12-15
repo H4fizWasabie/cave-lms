@@ -610,6 +610,8 @@ func New(ctx context.Context, cfg config.Config, mailer mailer.Mailer, writer ai
 	mux.HandleFunc("POST "+portalPath+"/day-off/{date}", a.previewPage(a.setDayOff(true)))
 	mux.HandleFunc("POST "+portalPath+"/day-off/{date}/delete", a.previewPage(a.setDayOff(false)))
 	mux.HandleFunc("GET "+portalPath+"/rph/{date}/{ref}", a.previewReadPage(a.teacherRPH))
+	mux.HandleFunc("GET "+portalPath+"/rph/{date}/{ref}/print", a.previewReadPage(a.printRPHPage))
+	mux.HandleFunc("GET "+portalPath+"/week/{date}/print", a.previewReadPage(a.printWeekPage))
 	mux.HandleFunc("POST "+portalPath+"/rph/{date}/{ref}", a.previewPage(a.saveRPH))
 	mux.HandleFunc("POST "+portalPath+"/rph/{date}/{ref}/delete", a.previewPage(a.deleteRPH))
 	mux.HandleFunc("POST "+portalPath+"/rph/{date}/{ref}/rewrite", a.previewPage(a.rewriteRPH))

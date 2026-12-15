@@ -10,6 +10,7 @@
     <p class="rv-meta s{{.Hue}}"><span class="chip">{{.Subject}} · {{t .Lang (print "teachers.year." .Year)}}</span></p>
     <div class="re-actions">
       <a class="btn btn-quiet btn-sm" href="{{.Address}}/copy"><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-stack"/></svg>{{t .Lang "rph.copy"}}</a>
+      <a class="btn btn-quiet btn-sm" href="{{.Address}}/print"><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-printer"/></svg>{{t .Lang "rph.print"}}</a>
       <form method="post" action="{{.Address}}/rewrite" data-busy><button class="btn btn-quiet btn-sm" data-confirm="{{t .Lang "rph.rewrite.confirm"}}"><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-pencil-simple"/></svg>{{t .Lang "rph.rewrite"}}</button></form>
       <form method="post" action="{{.Address}}/delete"><button class="btn btn-danger btn-sm" data-confirm="{{t .Lang "rph.delete.confirm"}}"><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-trash"/></svg>{{t .Lang "rph.delete"}}</button></form>
     </div>
