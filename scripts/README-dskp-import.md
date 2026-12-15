@@ -34,6 +34,10 @@ DSKP library page has. Python 3 and `pdftotext` (poppler-utils), nothing else.
 
    Each DSKP is read for its standards by the AI as usual and left a draft. Nothing is published.
 
+   A read that failed (the AI key over its limit, say) cannot be read again, as the app keeps no PDF. So at the start,
+   `upload` deletes the DSKPs it uploaded earlier that are now failed in the library, prints how many, and uploads them
+   again in the same run. Against an older server without the delete it says so and leaves them as they are.
+
 3. **Publish**: once you have spot-checked some drafts in the library, publish the ones this script uploaded that have
    finished reading. It asks you to type `yes` first.
 

@@ -574,6 +574,7 @@ func New(ctx context.Context, cfg config.Config, mailer mailer.Mailer, writer ai
 	mux.HandleFunc("POST /admin/dskps/{id}/publish", a.admin(a.publishDSKP))
 	mux.HandleFunc("POST /admin/dskps/{id}/unpublish", a.admin(a.unpublishDSKP))
 	mux.HandleFunc("POST /admin/dskps/{id}/discard", a.admin(a.discardDSKP))
+	mux.HandleFunc("POST /admin/dskps/{id}/delete", a.admin(a.deleteFailedDSKP))
 	mux.HandleFunc("GET /admin/dskps/{id}/edit", a.admin(a.adminDSKPEdit))
 	mux.HandleFunc("POST /admin/dskps/{id}/sks", a.admin(a.editDSKP(addSK)))
 	mux.HandleFunc("POST /admin/dskps/{id}/sks/{sk}", a.admin(a.editDSKP(changeSK)))

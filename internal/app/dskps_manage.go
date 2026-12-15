@@ -141,6 +141,26 @@ func (a *App) discardDSKP(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// deleteFailedDSKP deletes a library DSKP whose read failed: the app keeps no PDF, so it cannot be read again. Standards go
+// with it; new editions, RPHs and Teachers' last DSKP that refer to it let go. Any other DSKP is not found.
+func (a *App) deleteFailedDSKP(w http.ResponseWriter, r *http.Request) {
+	id, ok := dskpID(r)
+	if !ok {
+		a.notFound(w, r)
+		return
+	}
+	res, err := a.db.ExecContext(r.Context(), `DELETE FROM dskps WHERE id = $1 AND owner_id IS NULL AND state = $2`, id, dskpFailed)
+	if err != nil {
+		a.serverError(w, r, fmt.Errorf("delete failed DSKP: %w", err))
+		return
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		a.notFound(w, r)
+		return
+	}
+	http.Redirect(w, r, "/admin/dskps", http.StatusSeeOther)
+}
+
 // adminDSKPPage is the Admin's page of one DSKP: its standards, and the new edition being prepared of it or the DSKP it is a
 // new edition of.
 type adminDSKPPage struct {

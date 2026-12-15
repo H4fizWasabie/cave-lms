@@ -28,7 +28,10 @@
         {{- if .DSKP.Reading}}
         <div class="card"><p role="status">{{t .Lang "dskps.reading"}}</p></div>
         {{- else if .DSKP.Failed}}
-        <div class="card"><p class="up-err" role="alert">{{t .Lang "dskps.failed" (t .Lang (print "dskps.failure." .DSKP.Failure))}}</p></div>
+        <div class="card">
+          <p class="up-err" role="alert">{{t .Lang "dskps.failed" (t .Lang (print "dskps.failure." .DSKP.Failure))}}</p>
+          <form method="post" action="/admin/dskps/{{.DSKP.ID}}/delete"><button class="btn btn-danger btn-sm">{{t .Lang "dskps.delete"}}</button></form>
+        </div>
         {{- else}}
         <p role="status">{{if .DSKP.Draft}}{{t .Lang "dskps.draft"}}{{else}}{{t .Lang "dskps.published"}}{{end}}</p>
         <p><a class="btn btn-ghost btn-sm" href="/admin/dskps/{{.DSKP.ID}}/edit">{{t .Lang "dskps.edit"}}</a></p>
