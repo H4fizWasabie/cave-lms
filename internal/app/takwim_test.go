@@ -135,10 +135,11 @@ func TestATakwimTheAdminCannotSaveIsRefusedWithWhatToFixAndNothingIsKept(t *test
 		"terms in 2031": {func(f url.Values) {
 			f["term_start"], f["term_end"] = []string{"2031-01-05", "2031-03-30"}, []string{"2031-03-20", "2031-04-10"}
 		}, "Every term must start in"},
-		"half a term": {func(f url.Values) { f["term_end"] = []string{"2026-03-20", ""} }, "Enter every date"},
-		"bad date":    {func(f url.Values) { f["holiday_start"] = []string{"soon"} }, "Enter every date"},
-		"nameless":    {func(f url.Values) { f["public_name"] = []string{"", "Hari Hol Johor"} }, "Name every public holiday."},
-		"no state":    {func(f url.Values) { delete(f, "public_states_1") }, "at least one state"},
+		"half a term":   {func(f url.Values) { f["term_end"] = []string{"2026-03-20", ""} }, "Enter every date"},
+		"bad date":      {func(f url.Values) { f["holiday_start"] = []string{"soon"} }, "Enter every date"},
+		"nameless":      {func(f url.Values) { f["public_name"] = []string{"", "Hari Hol Johor"} }, "Name every public holiday."},
+		"name too long": {func(f url.Values) { f["public_name"] = []string{strings.Repeat("H", 201), "Hari Hol Johor"} }, "Keep the name of every public holiday to 200 characters or fewer."},
+		"no state":      {func(f url.Values) { delete(f, "public_states_1") }, "at least one state"},
 	} {
 		form := withDo(groupBYear(), "save")
 		tc.change(form)
