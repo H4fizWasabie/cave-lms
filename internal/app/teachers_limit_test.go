@@ -221,3 +221,31 @@ func TestTheRPHLimitIsInMalayWhenTheLanguageIsMalay(t *testing.T) {
 	_, body = ada.getAsking(addr(10)+"/write", "ms")
 	expectAll(t, body, "Anda telah menggunakan semua 10 RPH")
 }
+
+func TestARewriteCountsAgainstTheLimitAndIsRefusedPastItWhileAFailedOneGivesItsPlaceBack(t *testing.T) {
+	t.Parallel()
+	_, ada, addr := limitTeacher(t)
+	writeN(t, ada, addr, 0, 9)
+	res, body := ada.post(addr(0)+"/rewrite", url.Values{}) // the tenth write is a rewrite
+	expectRedirect(t, res, body, addr(0))
+	_, body = ada.get("/teachers/week/2026-03-02")
+	expectAll(t, body, "0 of 10 trial RPHs left")
+
+	asked := len(ada.ai.RPHRequests())
+	res, body = ada.post(addr(1)+"/rewrite", url.Values{})
+	expectStatus(t, res, body, http.StatusUnprocessableEntity, "You have used all 10 RPHs of your free trial")
+	if n := len(ada.ai.RPHRequests()); n != asked {
+		t.Errorf("the writer was asked %d times past the limit, want none", n-asked)
+	}
+}
+
+func TestAFailedRewriteDoesNotCountAgainstTheLimit(t *testing.T) {
+	t.Parallel()
+	_, ada, addr := limitTeacher(t)
+	writeN(t, ada, addr, 0, 1)
+	ada.ai.ReplyRPHs(testutil.FakeRPHReply{Err: aiwriter.ErrUnavailable})
+	res, body := ada.post(addr(0)+"/rewrite", url.Values{})
+	expectStatus(t, res, body, http.StatusServiceUnavailable, "")
+	_, body = ada.get("/teachers/week/2026-03-02")
+	expectAll(t, body, "9 of 10 trial RPHs left")
+}

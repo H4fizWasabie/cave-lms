@@ -24,7 +24,7 @@ func (a *App) rewriteRPH(w http.ResponseWriter, r *http.Request, acc teacherAcce
 		return
 	}
 	row, ok, err := a.readRPH(r.Context(), l.ID, date, ref)
-	st, hasState := stateOfTeacher(acc)
+	_, hasState := stateOfTeacher(acc)
 	if err != nil {
 		a.serverError(w, r, err)
 		return
@@ -56,10 +56,26 @@ func (a *App) rewriteRPH(w http.ResponseWriter, r *http.Request, acc teacherAcce
 		a.showRPH(w, r, acc, http.StatusUnprocessableEntity, row, date, ref, text.T(lang, "rph.err.rewrite-dskp"))
 		return
 	}
-	if err := a.mayWriteRPH(r.Context(), acc, l.ID, st.Group.WeekStart(date)); err != nil { // the Weekly RPH limit (#671) refuses here, before any AI cost
+	release, err := a.mayWriteRPH(r.Context(), acc, l.ID) // a rewrite counts against the Weekly RPH limit, as a write does
+	if errors.Is(err, errRPHLimit) {
+		left, lerr := a.rphLeftOf(r.Context(), acc, l.ID)
+		if lerr != nil || left == nil {
+			a.serverError(w, r, errors.Join(err, lerr))
+			return
+		}
+		a.showRPH(w, r, acc, http.StatusUnprocessableEntity, row, date, ref, left.limitText(lang))
+		return
+	}
+	if err != nil {
 		a.serverError(w, r, err)
 		return
 	}
+	kept := false
+	defer func() { // a rewrite that stores nothing gives its place back
+		if !kept {
+			release()
+		}
+	}()
 	h, err := aiwriter.WriteRPH(r.Context(), a.writer, req)
 	if err != nil {
 		if !errors.Is(err, context.Canceled) {
@@ -84,6 +100,7 @@ func (a *App) rewriteRPH(w http.ResponseWriter, r *http.Request, acc teacherAcce
 		a.notFound(w, r)
 		return
 	}
+	kept = true
 	http.Redirect(w, r, rphAddress(date, ref), http.StatusSeeOther)
 }
 
