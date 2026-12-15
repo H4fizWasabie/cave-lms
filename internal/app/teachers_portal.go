@@ -119,6 +119,12 @@ func (a *App) teacherAccessOf(ctx context.Context, l *learner) (teacherAccess, e
 // Teachers Portal Pro running. Without a Teacher profile it asks for one; once the trial and any Pro have ended it leads
 // to the portal's home, which is then the pay page.
 func (a *App) teacherPage(h func(http.ResponseWriter, *http.Request, teacherAccess)) http.HandlerFunc {
+	return a.portalAccess(false, h)
+}
+
+// portalAccess is teacherPage, which also runs h for a Teacher whose trial and Pro have ended when lapsedToo: a page that
+// only reads what the Teacher wrote, which never ends.
+func (a *App) portalAccess(lapsedToo bool, h func(http.ResponseWriter, *http.Request, teacherAccess)) http.HandlerFunc {
 	return a.requireLearner(func(w http.ResponseWriter, r *http.Request) {
 		l, err := a.currentLearner(r)
 		if err != nil {
@@ -134,6 +140,10 @@ func (a *App) teacherPage(h func(http.ResponseWriter, *http.Request, teacherAcce
 		case teacherNone:
 			http.Redirect(w, r, portalPath+"/profile", http.StatusSeeOther)
 		case teacherLapsed:
+			if lapsedToo {
+				h(w, r, acc)
+				return
+			}
 			http.Redirect(w, r, portalPath, http.StatusSeeOther)
 		default:
 			h(w, r, acc)
