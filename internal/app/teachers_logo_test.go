@@ -93,8 +93,9 @@ func TestATeacherUploadsReplacesAndRemovesTheirSchoolLogoAndOnlyOneIsKept(t *tes
 	if got := res.Header.Get("Content-Type"); got != "image/png" {
 		t.Errorf("the logo is served as %q, want image/png", got)
 	}
-	if got := res.Header.Get("X-Content-Type-Options"); got != "nosniff" {
-		t.Errorf("the logo is served with X-Content-Type-Options %q, want nosniff", got)
+	// Caddy sets X-Content-Type-Options on every response (deploy/cave-lms.caddy); the app adding it too sent it twice.
+	if got := res.Header.Values("X-Content-Type-Options"); len(got) != 0 {
+		t.Errorf("the logo is served with X-Content-Type-Options %q of its own, which Caddy already sets", got)
 	}
 	if body != string(first) {
 		t.Errorf("the logo is served as other bytes than were uploaded")
