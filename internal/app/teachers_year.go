@@ -359,6 +359,11 @@ func (a *App) teacherWeek(w http.ResponseWriter, r *http.Request, acc teacherAcc
 	p.Start = start.Format(time.DateOnly)
 	todo, run := emptySlots(p.Days, p.NoDSKPs), a.weekRunOf(l.ID, start)
 	if run != nil {
+		for _, d := range p.Days {
+			for ref := range d.Written {
+				delete(run.failed, ref) // one the Teacher wrote since is no failure
+			}
+		}
 		p.RunText, p.RunPending, p.RunFailed = run.Text(lang), run.pending, run.failed
 	}
 	p.CanWriteWeek = !acc.Lapsed() && len(todo) > 0 && (run == nil || !run.Running())
