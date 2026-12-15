@@ -20,8 +20,14 @@
       <p>{{.Notice}}</p>
       {{- end}}
     </section>
+    {{- else if .Spent}}
+    <section class="rw-none" aria-labelledby="no-left">
+      <h2 id="no-left">{{t .Lang "rph.err.limit.title"}}</h2>
+      <p role="alert">{{.Error}}</p>
+    </section>
     {{- else}}
     <form class="rw-form" method="post" action="/teachers/rph/{{.ISO}}/{{.Slot.Ref}}/write">
+      {{- with .Left}}<p class="rw-left">{{.}}</p>{{end}}
       <p class="rw-from">{{t .Lang "rph.from-dskp" .DSKP.Subject (t .Lang (print "teachers.year." .DSKP.Year)) (t .Lang (print "dskps.language." .DSKP.Language))}}</p>
       <p class="rw-hint">{{t .Lang "rph.pick-hint"}}</p>
       {{with .Error}}<p class="field-err" role="alert">{{.}}</p>{{end}}

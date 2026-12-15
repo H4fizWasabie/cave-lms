@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"sync"
 	"text/template/parse"
 	"time"
 
@@ -231,6 +232,27 @@ func (a *App) UsedAcrossSave(ctx context.Context, learnerID, size int64) (before
 		return 0, 0, err
 	}
 	return acc.Period.Used, again.Period.Used, nil
+}
+
+// ReserveRPHWrites has n writes of a Selangor Teacher on the trial reserve their place in the Weekly RPH limit at once, and
+// says how many were let through, for tests.
+func (a *App) ReserveRPHWrites(ctx context.Context, learnerID int64, n int) (passed int) {
+	acc := teacherAccess{State: teacherTrial, Profile: &teacherProfile{State: "selangor"}}
+	var mu sync.Mutex
+	var wg sync.WaitGroup
+	for range n {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			if _, err := a.mayWriteRPH(ctx, acc, learnerID); err == nil {
+				mu.Lock()
+				passed++
+				mu.Unlock()
+			}
+		}()
+	}
+	wg.Wait()
+	return passed
 }
 
 // WaitForDSKPReads waits for the DSKP reads running in the background, for tests.

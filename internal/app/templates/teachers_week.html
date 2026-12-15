@@ -25,6 +25,12 @@
     <p class="wk-holiday">{{t .Lang "teachers.week.holiday"}}</p>
     {{- else}}
     <p class="wk-count">{{if .Slots}}<strong>{{t .Lang "teachers.home.count" .RPHs .Slots}}</strong>{{else}}{{t .Lang "teachers.schedule.none"}}{{end}}</p>
+    {{- with .Left}}
+    <p class="wk-left">{{.}}</p>
+    {{- end}}
+    {{- with .Ended}}
+    <p class="wk-left" role="status">{{.}}</p>
+    {{- end}}
     <nav class="day-tabs" aria-label="{{t .Lang "teachers.week.days"}}">
       {{- range $day := .Days}}
       <a href="#d-{{.Day}}"{{if .Shown}} class="on"{{end}}><b>{{.Short}}</b>{{.Num}}<span class="pips">{{if not .DayOff}}{{range .Slots}}<i{{if not (index $day.Written .Ref)}} class="o"{{end}}></i>{{end}}{{end}}</span></a>
@@ -49,7 +55,7 @@
           {{- else if index $.NoDSKPs .Ref}}
           <p class="sched-lack"><strong>{{t $.Lang "rph.no-dskp"}}</strong> {{if $.CanUpload}}<a href="/teachers#dskps">{{t $.Lang "rph.upload"}}</a>{{else}}{{$.Notice}}{{end}}</p>
           {{- else}}
-          <a class="btn btn-ghost btn-sm sched-act" href="/teachers/rph/{{$day.ISO}}/{{.Ref}}/write">{{t $.Lang "rph.write"}}</a>
+          <a class="btn btn-ghost btn-sm sched-act" href="{{if $.Access.Lapsed}}/teachers{{else}}/teachers/rph/{{$day.ISO}}/{{.Ref}}/write{{end}}">{{t $.Lang "rph.write"}}</a>
           {{- end}}
         </div>
         {{- else}}

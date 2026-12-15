@@ -1915,6 +1915,7 @@ button.folder-live { background: none; border: 0; padding: 0; color: inherit; fo
 .wk-step:hover { border-color: var(--brand-ink); }
 .wk-step .i { width: 1.1rem; height: 1.1rem; }
 .wk-count { margin-top: var(--space-5); font-size: var(--fs-ui); color: var(--ink-2); }
+.wk-left, .rw-left { margin-top: var(--space-2); font-size: var(--fs-ui); font-weight: 600; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .wk-count strong { font-family: var(--font-display); font-size: var(--fs-heading); color: var(--text); font-variant-numeric: tabular-nums; }
 .wk-holiday { margin-top: var(--space-5); border-radius: var(--radius-lg); padding: var(--space-3) var(--space-4); background: var(--brand-gold-soft); font-size: var(--fs-ui); }
 .wk-days { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-4); margin-top: var(--space-5); }

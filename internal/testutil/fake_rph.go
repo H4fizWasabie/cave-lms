@@ -20,10 +20,11 @@ var FakeRPH = aiwriter.RPH{
 	Assessment:          "AI assessment",
 }
 
-// FakeRPHReply is one queued RPH: RPH as it is, or Err.
+// FakeRPHReply is one queued RPH: RPH as it is, or Err, given once Hold, when set, is closed: a write the test sees in progress.
 type FakeRPHReply struct {
-	RPH aiwriter.RPH
-	Err error
+	RPH  aiwriter.RPH
+	Err  error
+	Hold <-chan struct{}
 }
 
 type fakeRPH struct {
@@ -36,14 +37,21 @@ func (f *FakeWriter) WriteRPH(ctx context.Context, r aiwriter.RPHRequest) (aiwri
 		return aiwriter.RPH{}, err
 	}
 	f.mu.Lock()
-	defer f.mu.Unlock()
 	f.rph.requests = append(f.rph.requests, r)
+	reply := FakeRPHReply{RPH: FakeRPH}
 	if len(f.rph.replies) > 0 {
-		reply := f.rph.replies[0]
+		reply = f.rph.replies[0]
 		f.rph.replies = f.rph.replies[1:]
-		return reply.RPH, reply.Err
 	}
-	return FakeRPH, nil
+	f.mu.Unlock()
+	if reply.Hold != nil {
+		select {
+		case <-reply.Hold:
+		case <-ctx.Done():
+			return aiwriter.RPH{}, ctx.Err()
+		}
+	}
+	return reply.RPH, reply.Err
 }
 
 // ReplyRPHs queues RPHs for the next RPH requests.

@@ -483,7 +483,7 @@ _Malay_: Had prompt harian
 _Avoid_: Quota, credits, rate limit
 
 **Weekly RPH limit**:
-At most 40 RPHs CAVELMS writes for a Teacher with Teachers Portal Pro in one School week, and 10 in all during the Teacher trial. Each RPH written counts, a rewrite included; editing one by hand does not.
+At most 40 RPHs CAVELMS writes for a Teacher with Teachers Portal Pro in one School week, and 10 in all during the Teacher trial. Each RPH written counts in the School week it is written in, whatever date the RPH is for, a rewrite included; editing one by hand, copying one, deleting one and a write that fails do not. The Admin has no limit.
 _Malay_: Had RPH mingguan
 _Avoid_: Quota, credits, rate limit, Daily prompt limit (which is the OPR prompt's)
 

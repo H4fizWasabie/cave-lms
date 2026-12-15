@@ -115,12 +115,6 @@ func (a *App) slotOn(ctx context.Context, acc teacherAccess, learnerID int64, da
 	return slots[i], start, true, nil
 }
 
-// mayWriteRPH is where the Weekly RPH limit (#671) checks that the Teacher may have one more RPH written in the School week
-// starting on weekStart, and refuses with the page that says so. Until then every Teacher with access may write.
-func (a *App) mayWriteRPH(ctx context.Context, acc teacherAccess, learnerID int64, weekStart time.Time) error {
-	return nil
-}
-
 // rphsOfWeek is how many of the Slots on the week's days, as weekOfTeacher gave them, have an RPH, which showRPHs also marks on
 // the days. Counting what the week shows keeps a Slot that has no day (a holiday, a removed Slot) out of it, so it never
 // counts more than the week's Slots.
@@ -296,6 +290,8 @@ type rphWritePage struct {
 	NoDSKP    bool
 	CanUpload bool   // the Teacher may upload the DSKP that is missing
 	Notice    string // what a Teacher who cannot is told
+	Left      string // how many RPHs the Teacher has left, "" when none is shown
+	Spent     bool   // none is left: Error says why, and there is nothing to write
 }
 
 // teacherWrite is the page to Write one RPH, and what Write posts: a GET shows the Slot's DSKP with the next Standard
@@ -316,7 +312,7 @@ func (a *App) teacherWrite(w http.ResponseWriter, r *http.Request, acc teacherAc
 		http.Redirect(w, r, address, http.StatusSeeOther)
 		return
 	}
-	s, start, ok, err := a.slotOn(r.Context(), acc, l.ID, date, ref)
+	s, _, ok, err := a.slotOn(r.Context(), acc, l.ID, date, ref)
 	if err != nil {
 		a.serverError(w, r, err)
 		return
@@ -350,6 +346,17 @@ func (a *App) teacherWrite(w http.ResponseWriter, r *http.Request, acc teacherAc
 		return
 	}
 	p.DSKP, p.SKs = d, sks
+	left, err := a.rphLeftOf(r.Context(), acc, l.ID)
+	if err != nil {
+		a.serverError(w, r, err)
+		return
+	}
+	p.Left = left.leftText(lang)
+	if left != nil && left.Left == 0 {
+		p.Spent, p.Error = true, left.limitText(lang)
+		a.render(w, r, map[bool]int{false: http.StatusOK, true: http.StatusUnprocessableEntity}[post], "teachers_rph_write", p)
+		return
+	}
 	var all []rphSP // the standards in the DSKP's order, with the SK each belongs to
 	var owner []int
 	for i, sk := range sks {
@@ -411,10 +418,23 @@ func (a *App) teacherWrite(w http.ResponseWriter, r *http.Request, acc teacherAc
 		kandungan = appendNew(kandungan, sk.Code+" "+sk.Text)
 		pembelajaran, codes = append(pembelajaran, sp.Code+" "+sp.Text), append(codes, sp.Code)
 	}
-	if err := a.mayWriteRPH(r.Context(), acc, l.ID, start); err != nil { // the Weekly RPH limit (#671) refuses here, before any AI cost
+	release, err := a.mayWriteRPH(r.Context(), acc, l.ID) // the Weekly RPH limit refuses here, before any AI cost
+	if errors.Is(err, errRPHLimit) {                      // used up since the page was read, or by a write still in progress
+		left.Left = 0
+		p.Spent, p.Error, p.Left = true, left.limitText(lang), left.leftText(lang)
+		a.render(w, r, http.StatusUnprocessableEntity, "teachers_rph_write", p)
+		return
+	}
+	if err != nil {
 		a.serverError(w, r, err)
 		return
 	}
+	kept := false
+	defer func() { // a write that stores nothing gives its place back
+		if !kept {
+			release()
+		}
+	}()
 	h, err := aiwriter.WriteRPH(r.Context(), a.writer, req)
 	if err != nil {
 		if !errors.Is(err, context.Canceled) {
@@ -425,7 +445,7 @@ func (a *App) teacherWrite(w http.ResponseWriter, r *http.Request, acc teacherAc
 		a.render(w, r, http.StatusServiceUnavailable, "teachers_rph_write", p)
 		return
 	}
-	_, err = a.db.ExecContext(r.Context(), `
+	saved, err := a.db.ExecContext(r.Context(), `
 		INSERT INTO rphs (learner_id, on_date, slot_ref, start_min, end_min, subject, year, classes, murid, dskp_id, language, sp_codes,
 			topic, standard_kandungan, standard_pembelajaran, objectives, success_criteria, activity_start, activity_development,
 			activity_closing, bbm, emk, assessment)
@@ -438,5 +458,8 @@ func (a *App) teacherWrite(w http.ResponseWriter, r *http.Request, acc teacherAc
 		a.serverError(w, r, fmt.Errorf("save RPH: %w", err))
 		return
 	}
+	// Another press of Write for this Slot may have stored its RPH first: then nothing was stored here, and nothing is counted.
+	n, _ := saved.RowsAffected()
+	kept = n > 0
 	http.Redirect(w, r, address, http.StatusSeeOther)
 }
