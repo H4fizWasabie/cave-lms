@@ -379,6 +379,17 @@ class Client:
             raise SessionLost("upload redirected to /login")
         return 0, "HTTP %d: %s" % (status, page_error(page) or page[:200].strip())
 
+    def delete_failed(self, dskp_id):
+        """'' once a failed DSKP is deleted, 'missing' if the server answers 404 (an older server has no such route), else why not."""
+        status, headers, page = self.request("POST", "/admin/dskps/%d/delete" % dskp_id)
+        if status == 303 and headers.get("Location", "") == "/admin/dskps":
+            return ""
+        if status == 303 and headers.get("Location", "").startswith("/login"):
+            raise SessionLost("delete redirected to /login")
+        if status == 404:
+            return "missing"
+        return "HTTP %d: %s" % (status, page_error(page) or page[:200].strip())
+
     def publish(self, dskp_id):
         status, headers, page = self.request("POST", "/admin/dskps/%d/publish" % dskp_id)
         if status == 303 and headers.get("Location", "") == "/admin/dskps/%d" % dskp_id:
@@ -448,6 +459,27 @@ def check_row(r):
 # ---------------------------------------------------------------- upload / publish
 
 
+def clear_failed(client, st, library, exists):
+    """Deletes the DSKPs this script uploaded that failed reading (the app keeps no PDF, so they cannot be read again), drops
+    their rows from the state so this run uploads them again, and returns how many it cleared."""
+    failed = {d["id"] for d in library if d["state"] == "failed"}
+    cleared = 0
+    for k, v in list(st["rows"].items()):
+        if v["result"] != "uploaded" or v["id"] not in failed:
+            continue
+        err = client.delete_failed(v["id"])
+        if err == "missing":
+            print("the server has no delete for failed DSKPs (answered 404): it is an older version. Failed reads are left as they are.")
+            break
+        if err:
+            print("%s %s %s: not deleted, %s" % (v["subject"], v["year"], v["language"], err))
+            continue
+        del st["rows"][k]
+        exists.discard((v["subject"].casefold(), v["year"], v["language"]))
+        cleared += 1
+    return cleared
+
+
 def upload(args):
     rows, st = read_manifest(args.manifest), None
     st = load_state(args.state, args.base)
@@ -464,6 +496,13 @@ def upload(args):
     client = connect(args)
     library = client.library()
     exists = {(d["subject"].casefold(), d["year"], d["language"]) for d in library}
+    try:
+        cleared = clear_failed(client, st, library, exists)
+    except SessionLost as e:
+        sys.exit("session lost (%s). Run again to continue." % e)
+    save_state(args.state, st)
+    print("cleared %d failed reads to upload again" % cleared)
+    todo = [r for r in rows if st["rows"].get(row_key(r), {}).get("result") != "uploaded"]
     counts = Counter()
     try:
         for i, r in enumerate(todo, 1):
@@ -653,6 +692,26 @@ def selftest():
     assert parse_library(page) == [dict(id=12, subject="Pendidikan Seni & Reka", year="Y4", language="en", state="reading"),
                                    dict(id=3, subject="Sains", year="F2", language="ms", state="draft")]
     assert page_error('<p class="up-err" role="alert"><svg class="i"><use href="x"/></svg>Pick the year.</p>') == "Pick the year."
+
+    # failed reads are deleted and their rows dropped, so the run uploads them again
+    class Fake:
+        def __init__(self, answer):
+            self.answer, self.deleted = answer, []
+
+        def delete_failed(self, dskp_id):
+            self.deleted.append(dskp_id)
+            return self.answer
+
+    def state():
+        row = lambda i, subject: {"result": "uploaded", "id": i, "subject": subject, "year": "Y4", "language": "ms"}
+        return {"rows": {"a": row(1, "Sains"), "b": row(2, "Sejarah"), "c": row(3, "Geografi"), "d": {"result": "failed", "error": "x"}}}
+
+    lib = [dict(id=1, state="failed"), dict(id=2, state="draft"), dict(id=9, state="failed")]  # 9 is not this script's
+    st, exists, fake = state(), {("sains", "Y4", "ms"), ("sejarah", "Y4", "ms")}, Fake("")
+    assert clear_failed(fake, st, lib, exists) == 1 and fake.deleted == [1]
+    assert sorted(st["rows"]) == ["b", "c", "d"] and exists == {("sejarah", "Y4", "ms")}
+    st, fake = state(), Fake("missing")  # an older server: nothing changes
+    assert clear_failed(fake, st, lib, set()) == 0 and fake.deleted == [1] and len(st["rows"]) == 4
     print("selftest ok")
 
 
