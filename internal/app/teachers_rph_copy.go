@@ -30,7 +30,8 @@ type rphCopyPage struct {
 // the target Slot's date, time, classes and murid, with no reflection (it is about another lesson). The target must be what
 // slotOn says a Teacher may write for on a date (a school day, not a Day off, a Slot of that weekday), empty, and of the RPH's
 // own subject and year, so an RPH never sits under a Slot it is not about. It asks no AI, so it never counts toward the Weekly
-// RPH limit, and keeps the original's written time so that a count of when RPHs were written does not take it for a write.
+// RPH limit: the limit (#671) must count writes in a record of its own, not the rows of rphs, for that to hold. The copy keeps
+// the original's written and edited times.
 func (a *App) teacherCopy(w http.ResponseWriter, r *http.Request, acc teacherAccess) {
 	l, lang, date, ref, ok := a.rphRequest(w, r)
 	if !ok {

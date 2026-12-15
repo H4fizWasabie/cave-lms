@@ -13,14 +13,14 @@
       <form method="post" action="{{.Address}}/rewrite" data-busy><button class="btn btn-quiet btn-sm" data-confirm="{{t .Lang "rph.rewrite.confirm"}}"><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-pencil-simple"/></svg>{{t .Lang "rph.rewrite"}}</button></form>
       <form method="post" action="{{.Address}}/delete"><button class="btn btn-danger btn-sm" data-confirm="{{t .Lang "rph.delete.confirm"}}"><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-trash"/></svg>{{t .Lang "rph.delete"}}</button></form>
     </div>
-    <form class="re-body" method="post" action="{{.Address}}" lang="{{.Language}}">
+    <form class="re-body" method="post" action="{{.Address}}">
       {{with .Error}}<p class="field-err" role="alert">{{.}}</p>{{end}}
       {{- range .Fields}}
       {{- if eq .Key "reflection"}}
-      <div class="re-refl" id="reflection">
+      <div class="re-refl" id="reflection" lang="{{$.Language}}">
         <label for="rph-{{.Key}}">{{.Label}}</label>
         <textarea id="rph-{{.Key}}" name="{{.Key}}" rows="{{.Rows}}" maxlength="{{$.Max}}" placeholder="{{t $.Lang "rph.reflection-hint"}}">{{.Text}}</textarea>
-        <p class="re-hint">{{t $.Lang "rph.phrase-hint"}}</p>
+        <p class="re-hint" lang="{{$.Lang}}">{{t $.Lang "rph.phrase-hint"}}</p>
         <div class="re-phrases">
           {{- range $.Phrases}}
           <button type="submit" name="phrase" value="{{.Key}}">{{.Text}}</button>
@@ -28,7 +28,7 @@
         </div>
       </div>
       {{- else}}
-      <div class="re-f">
+      <div class="re-f" lang="{{$.Language}}">
         <label for="rph-{{.Key}}">{{.Label}}</label>
         <textarea id="rph-{{.Key}}" name="{{.Key}}" rows="{{.Rows}}" maxlength="{{$.Max}}">{{.Text}}</textarea>
       </div>

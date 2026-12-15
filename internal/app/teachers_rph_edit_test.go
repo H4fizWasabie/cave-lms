@@ -103,7 +103,15 @@ func TestOnlyTheTeachersOwnRPHCanBeEditedAndAnUnwrittenSlotHasNoneToEdit(t *test
 	admin.application.OpenPreview()
 	other := newDSKPTeacher(admin)
 	other.post("/teachers/profile", url.Values{"subjects": {"Sains"}, "years": {"Y4"}, "state": {"selangor"}})
-	if res, _ := other.post(address, form); res.StatusCode != http.StatusNotFound {
-		t.Errorf("POST to another Teacher's RPH got %d, want 404", res.StatusCode)
+	for _, suffix := range []string{"", "/delete", "/rewrite", "/copy"} {
+		if res, _ := other.post(address+suffix, form); res.StatusCode != http.StatusNotFound {
+			t.Errorf("POST %s to another Teacher's RPH got %d, want 404", suffix, res.StatusCode)
+		}
+	}
+	if res, _ := s.get(address); res.StatusCode != http.StatusOK {
+		t.Errorf("the Teacher's own RPH got %d after another Teacher's attempts, want it kept", res.StatusCode)
+	}
+	if n := len(s.ai.RPHRequests()); n != 1 {
+		t.Errorf("the writer was asked %d times, want only the one write", n)
 	}
 }

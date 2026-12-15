@@ -417,6 +417,12 @@ func TestWritingNeedsARunningTrialOrProAndOtherTeachersCannotReadOurRPHs(t *test
 	expectRedirect(t, res, body, "/teachers")
 	res, body = teacher.post(next+"/write", url.Values{"sp": {"1"}})
 	expectRedirect(t, res, body, "/teachers")
+	// Nor can she rewrite, which asks the AI too.
+	res, body = teacher.post(address+"/rewrite", url.Values{})
+	expectRedirect(t, res, body, "/teachers")
+	if n := len(admin.ai.RPHRequests()); n != 1 {
+		t.Errorf("the writer was asked %d times, want only the write on her trial", n)
+	}
 }
 
 func TestTheNewPortalsRPHPagesAreAnAdminPreviewUntilItsRelease(t *testing.T) {

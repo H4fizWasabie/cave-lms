@@ -402,7 +402,7 @@ func (a *App) saveRPH(w http.ResponseWriter, r *http.Request, acc teacherAccess)
 }
 
 // deleteRPH deletes the RPH, which empties its Slot on that date again, and returns to the week. It never touches the Slot's
-// RPHs on other dates, and a deleted RPH is gone: the Weekly RPH limit it used stays used.
+// RPHs on other dates. Whether a deleted RPH gives back its place in the Weekly RPH limit is for #671's own record of writes.
 func (a *App) deleteRPH(w http.ResponseWriter, r *http.Request, acc teacherAccess) {
 	l, _, date, ref, ok := a.rphRequest(w, r)
 	if !ok {
