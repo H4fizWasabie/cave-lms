@@ -107,7 +107,7 @@ var catalog = map[string]entry{
 	"rph.week.write":                 {en: "Write my week", ms: "Tulis minggu saya"},
 	"rph.week.would":                 {en: "Write my week will write %d of the %d RPHs this week needs: that is all your limit has room for.", ms: "Tulis minggu saya akan menulis %d daripada %d RPH yang diperlukan minggu ini: itu sahaja yang ada ruang dalam had anda."},
 	"rph.week.writing":               {en: "Writing %d of the %d RPHs this week needs. %d done so far: refresh this page to see the week fill in.", ms: "Menulis %d daripada %d RPH yang diperlukan minggu ini. %d siap setakat ini: muat semula halaman ini untuk melihat minggu terisi."},
-	"rph.week.written":               {en: "Wrote %d of the %d RPHs this week needs.", ms: "Menulis %d daripada %d RPH yang diperlukan minggu ini."},
+	"rph.week.written":               {en: "Wrote %d of the %d RPHs this week needs.", ms: "Telah menulis %d daripada %d RPH yang diperlukan minggu ini."},
 	"rph.week.limited":               {en: "Your limit had room for only that many.", ms: "Had anda hanya mempunyai ruang untuk sebanyak itu."},
 	"rph.week.failed":                {en: "%d could not be written and stay empty: press Write on them to try again. Nothing was counted against your limit for them.", ms: "%d tidak dapat ditulis dan kekal kosong: tekan Tulis pada setiap satu untuk mencuba lagi. Tiada apa dikira terhadap had anda untuk RPH itu."},
 	"rph.week.pending":               {en: "Being written", ms: "Sedang ditulis"},

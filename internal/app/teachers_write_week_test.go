@@ -210,7 +210,7 @@ func TestWriteMyWeekIsInMalayWhenTheLanguageIsMalay(t *testing.T) {
 	close(hold)
 	ada.application.WaitForDSKPReads()
 	_, body = ada.getAsking("/teachers/week/2026-03-02", "ms")
-	expectAll(t, body, "Menulis 4 daripada 4 RPH yang diperlukan minggu ini.", "4 / 4")
+	expectAll(t, body, "Telah menulis 4 daripada 4 RPH yang diperlukan minggu ini.", "4 / 4")
 }
 
 func TestWriteMyWeekIsAnAdminPreviewAndLeadsALapsedTeacherToPayingWithoutWriting(t *testing.T) {
