@@ -51,6 +51,9 @@
           <div class="sched-slot s{{.Hue}}{{if $day.DayOff}} off{{end}}"><span class="sched-time">{{.When}}</span><h3>{{.Subject}} · {{t $.Lang (print "teachers.year." .Year)}}</h3><p>{{.Classes}}</p>{{if .Murid}}<p>{{t $.Lang "teachers.schedule.murid" .Murid}}</p>{{end}}</div>
           {{- if index $day.Written .Ref}}
           <a class="btn btn-quiet btn-sm sched-act" href="/teachers/rph/{{$day.ISO}}/{{.Ref}}">{{t $.Lang "rph.open"}}</a>
+          {{- if index $day.NoReflection .Ref}}
+          <a class="sched-bare" href="/teachers/rph/{{$day.ISO}}/{{.Ref}}#reflection">{{t $.Lang "rph.no-reflection"}}</a>
+          {{- end}}
           {{- else if $day.DayOff}}
           {{- else if index $.NoDSKPs .Ref}}
           <p class="sched-lack"><strong>{{t $.Lang "rph.no-dskp"}}</strong> {{if $.CanUpload}}<a href="/teachers#dskps">{{t $.Lang "rph.upload"}}</a>{{else}}{{$.Notice}}{{end}}</p>
@@ -64,6 +67,17 @@
         <form class="wk-off" method="post" action="/teachers/day-off/{{.Key}}{{if .DayOff}}/delete{{end}}">
           <button class="btn btn-quiet btn-sm">{{if .DayOff}}{{t $.Lang "teachers.dayoff.undo"}}{{else}}{{t $.Lang "teachers.dayoff.mark"}}{{end}}</button>
         </form>
+        {{- end}}
+        {{- range .Kept}}
+        <div class="sched-kept">
+          <span class="sched-time">{{.When}}</span>
+          <h3>{{.Subject}}</h3><p>{{.Classes}}</p>
+          <p class="sched-lack">{{t $.Lang "rph.kept"}}</p>
+          <a class="btn btn-quiet btn-sm sched-act" href="/teachers/rph/{{$day.ISO}}/{{.Ref}}">{{t $.Lang "rph.open"}}</a>
+          {{- if .NoReflection}}
+          <a class="sched-bare" href="/teachers/rph/{{$day.ISO}}/{{.Ref}}#reflection">{{t $.Lang "rph.no-reflection"}}</a>
+          {{- end}}
+        </div>
         {{- end}}
       </section>
       {{- end}}

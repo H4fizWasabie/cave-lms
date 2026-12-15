@@ -77,8 +77,10 @@ type weekDay struct {
 	Slots  []slotView
 	Shown  bool // the day a phone opens on
 
-	ISO     string         // the day's date as the RPH addresses have it, set by showRPHs
-	Written map[int64]bool // the refs of its Slots that have an RPH, set by showRPHs
+	ISO          string         // the day's date as the RPH addresses have it, set by showRPHs
+	Written      map[int64]bool // the refs of its Slots that have an RPH, set by showRPHs
+	NoReflection map[int64]bool // the refs of those whose RPH has no reflection yet, set by showRPHs
+	Kept         []keptRPH      // RPHs on the day whose Slot is not, set by showRPHs
 }
 
 // weekOfTeacher is the days of the School week starting on start for a Teacher in state, with how many Slots there are on
