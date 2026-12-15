@@ -350,9 +350,11 @@ class Client:
                                              "application/x-www-form-urlencoded")
         if status != 303:
             sys.exit("login failed: HTTP %d %s" % (status, page_error(page)))
-        status, _ = self.admin_get("/admin/dskps")
+        status, page = self.admin_get("/admin/dskps")
         if status != 200:
             sys.exit("login worked but /admin/dskps answered HTTP %d" % status)
+        if re.search(r"DSKP reading is off|Bacaan DSKP ditutup", page):
+            sys.exit("DSKP reading is off on %s: set OPENROUTER_DSKP_MODEL in its environment first. Nothing was uploaded." % self.base)
 
     def library(self):
         status, page = self.admin_get("/admin/dskps")
@@ -484,7 +486,10 @@ def upload(args):
                     time.sleep(POLL_SECONDS)
                 with open(r["path"], "rb") as f:
                     pdf = f.read()
-                dskp_id, err = (0, "not a PDF") if not pdf.startswith(b"%PDF-") else client.upload(subject, r["year"], r["language"], pdf)
+                try:
+                    dskp_id, err = (0, "not a PDF") if not pdf.startswith(b"%PDF-") else client.upload(subject, r["year"], r["language"], pdf)
+                except (urllib.error.URLError, OSError) as e:  # the server closed the connection: it refused the upload early
+                    dskp_id, err = 0, "connection failed: %s" % getattr(e, "reason", e)
                 if err:
                     counts["failed"] += 1
                     st["rows"][row_key(r)] = {"result": "failed", "error": err, "subject": subject, "year": r["year"], "language": r["language"]}
