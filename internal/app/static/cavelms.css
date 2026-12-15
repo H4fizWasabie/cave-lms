@@ -1921,6 +1921,8 @@ button.folder-live { background: none; border: 0; padding: 0; color: inherit; fo
 .wk-days { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-4); margin-top: var(--space-5); }
 .wk-day h2 { font-size: var(--fs-ui); font-weight: 700; display: flex; justify-content: space-between; padding-bottom: var(--space-2); border-bottom: 1px solid var(--line); margin-bottom: var(--space-3); }
 .wk-day h2 span { font-weight: 400; color: var(--muted); }
+.wk-strays { margin-top: var(--space-5); max-width: 28rem; }
+.wk-strays h2 { font-size: var(--fs-ui); font-weight: 700; padding-bottom: var(--space-2); border-bottom: 1px solid var(--line); margin-bottom: var(--space-3); }
 .day-tabs { display: none; }
 .sched-slot.off { opacity: .6; border-style: dashed; }
 .wk-write { margin-top: var(--space-3); }

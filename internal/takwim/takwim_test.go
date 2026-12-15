@@ -121,14 +121,22 @@ func TestCheckRefusesWhatWeeksCannotCount(t *testing.T) {
 		"holiday ends first": {Takwim{Group: GroupB, Terms: []Range{term}, Holidays: []Range{back}}, ErrRangeOrder},
 		"terms overlap":      {Takwim{Group: GroupB, Terms: []Range{rng("2026-01-05", "2026-01-16"), rng("2026-01-16", "2026-01-23")}}, ErrTermsOverlap},
 		"no group":           {Takwim{Terms: []Range{term}}, ErrGroup},
+		"term in 2031":       {Takwim{Year: 2026, Group: GroupB, Terms: []Range{rng("2031-01-05", "2031-01-09")}}, ErrTermYear},
+		"starts too early":   {Takwim{Year: 2026, Group: GroupB, Terms: []Range{rng("2024-12-30", "2025-01-03")}}, ErrTermYear},
+		"ends too late":      {Takwim{Year: 2026, Group: GroupB, Terms: []Range{rng("2026-12-28", "2028-01-07")}}, ErrTermYear},
 	} {
 		if err := tc.t.Check(); !errors.Is(err, tc.want) {
 			t.Errorf("%s: got %v, want %v", name, err, tc.want)
 		}
 	}
-	ok := Takwim{Group: GroupA, Terms: []Range{rng("2026-01-04", "2026-01-08"), rng("2026-01-18", "2026-01-22")}}
+	ok := Takwim{Year: 2026, Group: GroupA, Terms: []Range{rng("2026-01-04", "2026-01-08"), rng("2026-01-18", "2026-01-22")}}
 	if err := ok.Check(); err != nil {
 		t.Errorf("a valid Takwim: %v", err)
+	}
+	// A session may cross years: it starts in the year before or ends in the year after.
+	crossing := Takwim{Year: 2026, Group: GroupB, Terms: []Range{rng("2025-12-29", "2026-03-20"), rng("2026-11-30", "2027-01-08")}}
+	if err := crossing.Check(); err != nil {
+		t.Errorf("a Takwim whose terms cross years: %v", err)
 	}
 }
 

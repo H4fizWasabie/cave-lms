@@ -272,6 +272,7 @@ type weekPage struct {
 	ThisWeek  string
 	Year      int
 	Days      []weekDay
+	Strays    []keptRPH // RPHs of the week's 7 days that no day shows, also on a holiday week
 	Slots     int
 	RPHs      int
 	NoDSKPs   map[int64]bool // the refs of its Slots, written or not, that have no DSKP to write from
@@ -329,6 +330,10 @@ func (a *App) teacherWeek(w http.ResponseWriter, r *http.Request, acc teacherAcc
 		i := slices.IndexFunc(takwim.Weeks(t), func(x takwim.Week) bool { return st.Group.WeekStart(x.Start).Equal(start) })
 		if i < 0 { // the Takwim counts no School week here: school holiday, or outside its terms
 			p.Holiday = true
+			if p.Strays, err = a.strayRPHs(r.Context(), lang, l.ID, start, 0); err != nil {
+				a.serverError(w, r, err)
+				return
+			}
 			a.render(w, r, http.StatusOK, "teachers_week", p)
 			return
 		}
@@ -341,6 +346,10 @@ func (a *App) teacherWeek(w http.ResponseWriter, r *http.Request, acc teacherAcc
 		return
 	}
 	if p.RPHs, err = a.rphsOfWeek(r.Context(), l.ID, start, p.Days); err != nil {
+		a.serverError(w, r, err)
+		return
+	}
+	if p.Strays, err = a.strayRPHs(r.Context(), lang, l.ID, start, len(p.Days)); err != nil {
 		a.serverError(w, r, err)
 		return
 	}

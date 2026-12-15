@@ -123,6 +123,7 @@ var (
 	ErrNoTerm       = errors.New("takwim: no term")
 	ErrRangeOrder   = errors.New("takwim: a term or school holiday ends before it starts")
 	ErrTermsOverlap = errors.New("takwim: two terms overlap")
+	ErrTermYear     = errors.New("takwim: a term starts more than a year before the Takwim's year or ends more than a year after it")
 )
 
 // Check reports why Weeks cannot count the Takwim, or nil.
@@ -142,6 +143,11 @@ func (t Takwim) Check() error {
 	for i := 1; i < len(terms); i++ {
 		if !terms[i].Start.After(terms[i-1].End) {
 			return ErrTermsOverlap
+		}
+	}
+	for _, term := range terms { // KPM's sessions have crossed years, but never by more than the one on each side
+		if term.Start.Year() < t.Year-1 || term.End.Year() > t.Year+1 {
+			return ErrTermYear
 		}
 	}
 	return nil

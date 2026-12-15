@@ -243,6 +243,8 @@ func errKey(err error) string {
 		return "takwim.err.order"
 	case errors.Is(err, takwim.ErrTermsOverlap):
 		return "takwim.err.overlap"
+	case errors.Is(err, takwim.ErrTermYear):
+		return "takwim.err.term-year"
 	}
 	return "takwim.err.date"
 }
@@ -324,8 +326,10 @@ func (p *takwimPage) parse() (t takwim.Takwim, key string) {
 		switch {
 		case err != nil:
 			return t, "takwim.err.date"
-		case row.Name == "" || len([]rune(row.Name)) > maxPublicHolidayName:
+		case row.Name == "":
 			return t, "takwim.err.public-name"
+		case len([]rune(row.Name)) > maxPublicHolidayName:
+			return t, "takwim.err.public-long"
 		}
 		h := takwim.PublicHoliday{Date: date, Name: row.Name}
 		for _, s := range row.States {
