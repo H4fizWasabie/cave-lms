@@ -1,0 +1,17 @@
+{{define "title"}}{{.Subject}} · {{t .Lang "teachers.side.rph"}} · {{t .Lang "teachers.title"}}{{end}}
+{{define "content"}}
+    <div class="wk-head s{{.Hue}}">
+      <div>
+        <h1>{{.Subject}} · {{.Classes}}</h1>
+        <p>{{.Day}} · {{.When}}{{if .Murid}} · {{t .Lang "teachers.schedule.murid" .Murid}}{{end}}</p>
+      </div>
+      <div class="wk-nav"><a class="btn btn-quiet" href="/teachers/week/{{.Week}}"><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-caret-left"/></svg>{{t .Lang "rph.back"}}</a></div>
+    </div>
+    <p class="rv-meta s{{.Hue}}"><span class="chip">{{.Subject}} · {{t .Lang (print "teachers.year." .Year)}}</span></p>
+    <div class="rv-body" lang="{{.Language}}">
+      {{- range .Headings}}
+      <section class="rv-h"><h2>{{.Label}}</h2><p class="rv-text{{if .Empty}} rv-empty{{end}}">{{if .Empty}}{{t $.Lang "rph.reflection-empty"}}{{else}}{{.Text}}{{end}}</p></section>
+      {{- end}}
+    </div>
+    <p class="rv-foot">{{t .Lang "rph.written" .Written}}</p>
+{{end}}

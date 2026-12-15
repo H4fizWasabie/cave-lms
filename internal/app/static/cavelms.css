@@ -1923,6 +1923,8 @@ button.folder-live { background: none; border: 0; padding: 0; color: inherit; fo
 .day-tabs { display: none; }
 .sched-slot.off { opacity: .6; border-style: dashed; }
 .wk-off { margin-top: var(--space-3); }
+/* A day column can be narrow: the Day off button wraps inside it rather than run into the next day. */
+.wk-off .btn { white-space: normal; text-align: left; justify-content: flex-start; padding-inline: 0; }
 .yr-years { display: flex; gap: var(--space-2); flex-wrap: wrap; margin-top: var(--space-4); }
 .yr-years a { padding: var(--space-1) var(--space-3); border: 1px solid var(--line-strong); border-radius: var(--radius-pill); color: var(--text); text-decoration: none; font-size: var(--fs-ui); font-variant-numeric: tabular-nums; }
 .yr-years a:hover { border-color: var(--brand-ink); }
@@ -1958,6 +1960,43 @@ button.folder-live { background: none; border: 0; padding: 0; color: inherit; fo
   .wk-days .wk-day:target { display: block; }
   .wk-day h2 { font-size: var(--fs-lede); }
   .yr-weeks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+/* === Page: Teachers Portal, writing an RPH (#669) ===
+   A Slot in the week offers Write, or Open RPH once written; the write page ticks the next Standard Pembelajaran; a written RPH
+   is read here as its KPM headings, each with its own text (editing comes with #670). Ported from the approved #664 mock. */
+.sched-item { margin-bottom: var(--space-3); }
+.sched-item .sched-slot { margin-bottom: var(--space-1); }
+.sched-act { width: 100%; }
+.sched-lack { font-size: var(--fs-meta); color: var(--muted); }
+.sched-lack strong { color: var(--text); }
+.rw-slot { max-width: 24rem; margin-top: var(--space-5); }
+.rw-none { margin-top: var(--space-5); border-radius: var(--radius-lg); padding: var(--space-4) var(--space-5); background: var(--brand-gold-soft); max-width: 40rem; }
+.rw-none h2 { font-family: var(--font-display); font-size: var(--fs-title); margin-bottom: var(--space-2); }
+.rw-none p + p { margin-top: var(--space-3); }
+.rw-form { margin-top: var(--space-5); max-width: 48rem; }
+.rw-from { font-size: var(--fs-ui); color: var(--ink-2); font-weight: 600; }
+.rw-hint { margin-top: var(--space-1); font-size: var(--fs-ui); color: var(--muted); }
+.rw-form .field-err { margin-top: var(--space-3); }
+.rw-sk { margin-top: var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: var(--space-4); background: var(--surface); }
+.rw-sk h2 { font-size: var(--fs-body); line-height: 1.4; }
+.rw-theme { margin-top: var(--space-1); font-size: var(--fs-meta); color: var(--muted); }
+.rw-sps { display: grid; gap: var(--space-2); margin-top: var(--space-3); }
+.rw-sp { display: flex; gap: var(--space-2); align-items: flex-start; font-size: var(--fs-ui); }
+.rw-sp strong { flex: none; white-space: nowrap; }
+.rw-next { flex: none; font-style: normal; font-size: var(--fs-meta); font-weight: 700; padding: 0 var(--space-2); border-radius: var(--radius-pill); background: var(--brand-gold-soft); color: var(--brand-gold-deep); }
+.rw-bar { position: sticky; bottom: 0; display: flex; gap: var(--space-4); align-items: center; flex-wrap: wrap; margin-top: var(--space-5); padding: var(--space-4) 0; background: var(--bg); border-top: 1px solid var(--line); }
+.rw-bar small { color: var(--muted); }
+.rv-meta { margin-top: var(--space-4); }
+.chip { display: inline-flex; align-items: center; font-size: var(--fs-meta); font-weight: 700; padding: var(--space-1) var(--space-3); border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--subj) 14%, var(--surface)); color: color-mix(in srgb, var(--subj) 72%, var(--brand-ink)); }
+.rv-body { margin-top: var(--space-5); display: grid; gap: var(--space-4); max-width: 48rem; }
+.rv-h h2 { font-size: var(--fs-ui); font-weight: 700; margin-bottom: var(--space-1); }
+.rv-text { white-space: pre-line; border: 1px solid var(--line); border-radius: var(--radius-lg); padding: var(--space-3) var(--space-4); background: var(--surface); line-height: 1.5; }
+.rv-empty { border: 1.5px dashed var(--line-strong); color: var(--muted); background: none; }
+.rv-foot { margin-top: var(--space-5); font-size: var(--fs-meta); color: var(--muted); }
+@media (max-width: 720px) {
+  .rw-slot { max-width: none; }
+  .rw-sk { padding: var(--space-3); }
 }
 /* === Lab: as on main (QA, #307) ===
    The Lab is out of the refresh, so it keeps the look it had on main: these are main's rules for every class the Lab

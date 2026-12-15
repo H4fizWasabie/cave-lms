@@ -40,6 +40,7 @@ func (f coverFunc) WriteLesson(context.Context, LessonRequest) (string, error)  
 func (f coverFunc) ReadsDSKP() bool                                             { return true }
 func (f coverFunc) ReadDSKP(context.Context, DSKPRequest) ([]SK, error)         { return nil, nil }
 func (f coverFunc) ReadCover(_ context.Context, r CoverRequest) (Cover, error)  { return f(r) }
+func (f coverFunc) WriteRPH(context.Context, RPHRequest) (RPH, error)           { return RPH{}, nil }
 
 func TestOpenRouterSendsTheCoverAsAPDFFilePartToTheDSKPModelAndReadsSubjectYearAndLanguage(t *testing.T) {
 	var got struct {

@@ -315,14 +315,25 @@ type teacherUploadsPage struct {
 }
 
 // adminTeacherUploads lists, by subject (ignoring case) and year, the DSKPs Teachers uploaded for themselves and the AI read,
-// most wanted first. It shows no Teacher and links to no DSKP: the Admin loads their own copy through the library.
+// and the subjects and years of the Slots in Teachers' My schedule that no published DSKP of the library covers (an RPH cannot be
+// written for them, #669), most wanted first. A Teacher counts once for each. It shows no Teacher and links to no DSKP: the Admin
+// loads their own copy through the library.
 func (a *App) adminTeacherUploads(w http.ResponseWriter, r *http.Request) {
 	rows, err := a.db.QueryContext(r.Context(), `
-		SELECT (array_agg(d.subject ORDER BY d.id))[1], d.year, count(DISTINCT d.owner_id)
-		FROM dskps d JOIN learners l ON l.id = d.owner_id
-		WHERE d.state = 'draft' AND NOT l.is_admin
-		GROUP BY lower(d.subject), d.year
-		ORDER BY 3 DESC, lower(d.subject), d.year`)
+		SELECT (array_agg(subject ORDER BY src, id))[1], year, count(DISTINCT learner_id)
+		FROM (
+			SELECT d.subject, d.year, d.owner_id AS learner_id, 0 AS src, d.id
+			FROM dskps d JOIN learners l ON l.id = d.owner_id
+			WHERE d.state = 'draft' AND NOT l.is_admin
+			UNION ALL
+			SELECT s.subject, s.year, s.learner_id, 1, 0
+			FROM teacher_slots s JOIN learners l ON l.id = s.learner_id
+			WHERE NOT l.is_admin
+				AND s.from_date = (SELECT max(from_date) FROM teacher_schedules WHERE learner_id = s.learner_id)
+				AND NOT EXISTS (SELECT 1 FROM dskps p WHERE p.owner_id IS NULL AND p.state = 'published' AND lower(p.subject) = lower(s.subject) AND p.year = s.year)
+		) m
+		GROUP BY lower(subject), year
+		ORDER BY 3 DESC, lower(subject), year`)
 	if err != nil {
 		a.serverError(w, r, fmt.Errorf("list Teacher uploads: %w", err))
 		return

@@ -13,12 +13,6 @@ import (
 	"github.com/H4fizWasabie/cave-lms/internal/text"
 )
 
-// rphsOfWeek is how many Slots of the School week starting on start have an RPH. RPHs do not exist yet (#669 adds them), so
-// none do; the year grid and the week ask here, so that ticket fills in this one function.
-func (a *App) rphsOfWeek(ctx context.Context, learnerID int64, start time.Time) (int, error) {
-	return 0, nil
-}
-
 // today is the date in Malaysia now, as a calendar date.
 func (a *App) today() time.Time {
 	now := a.now().In(malaysia)
@@ -82,6 +76,9 @@ type weekDay struct {
 	Off    string
 	Slots  []slotView
 	Shown  bool // the day a phone opens on
+
+	ISO     string         // the day's date as the RPH addresses have it, set by showRPHs
+	Written map[int64]bool // the refs of its Slots that have an RPH, set by showRPHs
 }
 
 // weekOfTeacher is the days of the School week starting on start for a Teacher in state, with how many Slots there are on
@@ -216,12 +213,12 @@ func (a *App) teacherYear(w http.ResponseWriter, r *http.Request, acc teacherAcc
 		if len(p.Terms) == 0 || p.Terms[len(p.Terms)-1].Term != wk.Term {
 			p.Terms = append(p.Terms, yearTerm{Term: wk.Term})
 		}
-		_, slots, err := a.weekOfTeacher(r.Context(), lang, l.ID, t, st.Key, subjects, wk.Start)
+		days, slots, err := a.weekOfTeacher(r.Context(), lang, l.ID, t, st.Key, subjects, wk.Start)
 		if err != nil {
 			a.serverError(w, r, err)
 			return
 		}
-		rphs, err := a.rphsOfWeek(r.Context(), l.ID, wk.Start)
+		rphs, err := a.rphsOfWeek(r.Context(), l.ID, wk.Start, days)
 		if err != nil {
 			a.serverError(w, r, err)
 			return
@@ -275,6 +272,9 @@ type weekPage struct {
 	Days      []weekDay
 	Slots     int
 	RPHs      int
+	NoDSKPs   map[int64]bool // the refs of its Slots, written or not, that have no DSKP to write from
+	CanUpload bool           // the Teacher may upload the DSKP that is missing
+	Notice    string         // what a Teacher who cannot is told
 }
 
 // teacherWeek is the School week the date in the address falls in (the next one for a weekend): its days, each with that week's
@@ -329,10 +329,16 @@ func (a *App) teacherWeek(w http.ResponseWriter, r *http.Request, acc teacherAcc
 		a.serverError(w, r, err)
 		return
 	}
-	if p.RPHs, err = a.rphsOfWeek(r.Context(), l.ID, start); err != nil {
+	if p.RPHs, err = a.rphsOfWeek(r.Context(), l.ID, start, p.Days); err != nil {
 		a.serverError(w, r, err)
 		return
 	}
+	if p.NoDSKPs, err = a.slotsWithoutDSKP(r.Context(), l.ID, p.Days); err != nil {
+		a.serverError(w, r, err)
+		return
+	}
+	p.CanUpload = acc.Pro() || acc.Admin()
+	p.Notice = needsPro(lang, acc)
 	shown := slices.IndexFunc(p.Days, func(d weekDay) bool { return d.Day == int(today.Weekday()) && start.Equal(st.Group.WeekStart(today)) })
 	p.Days[max(shown, 0)].Shown = true
 	a.render(w, r, http.StatusOK, "teachers_week", p)

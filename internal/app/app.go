@@ -71,6 +71,7 @@ type App struct {
 	googleSheetsURL      string        // where CaveHost fetches Spreadsheets from, without a trailing slash (googleSheetsURL const unless configured)
 	spreadsheets         *http.Client  // fetches them, following redirects only to Google
 	done                 chan struct{} // closed by Close, to stop the daily System log prune, the Result release and the CaveHost Sync
+	previewOpen          bool          // the redesigned portal is open to every Teacher, as #676 will make it; tests open it to try Teachers
 	// releasing is held by a run of releaseResults, so two runs never release at once.
 	// ponytail: an in-process lock, right for one process only; take a Postgres advisory lock instead if the app
 	// ever runs more than one instance.
@@ -604,6 +605,9 @@ func New(ctx context.Context, cfg config.Config, mailer mailer.Mailer, writer ai
 	mux.HandleFunc("GET "+portalPath+"/week/{date}", a.previewPage(a.teacherWeek))
 	mux.HandleFunc("POST "+portalPath+"/day-off/{date}", a.previewPage(a.setDayOff(true)))
 	mux.HandleFunc("POST "+portalPath+"/day-off/{date}/delete", a.previewPage(a.setDayOff(false)))
+	mux.HandleFunc("GET "+portalPath+"/rph/{date}/{ref}", a.previewPage(a.teacherRPH))
+	mux.HandleFunc("GET "+portalPath+"/rph/{date}/{ref}/write", a.previewPage(a.teacherWrite))
+	mux.HandleFunc("POST "+portalPath+"/rph/{date}/{ref}/write", a.previewPage(a.teacherWrite))
 	mux.HandleFunc("GET "+portalPath+"/opr", a.teacherPage(a.oprForm))
 	mux.HandleFunc("POST "+portalPath+"/opr", a.teacherPage(a.makeOPRPrompt))
 	mux.HandleFunc("GET "+portalPath, a.teachersHome)

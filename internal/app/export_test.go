@@ -110,6 +110,10 @@ func (a *App) WaitForMail() { a.mailingLater.Wait() }
 // SetClock makes the app read the time from now, for tests.
 func (a *App) SetClock(now func() time.Time) { a.now = now }
 
+// OpenPreview opens the redesigned portal's pages to every Teacher, as the release (#676) will, for tests of Teachers on the
+// trial and with Pro.
+func (a *App) OpenPreview() { a.previewOpen = true }
+
 // ScheduleOfWeek lists the Slots in force in the School week starting on start ("2026-03-02") in the Learner's My schedule,
 // each as "Mon 07:30-08:30 Sains Y4 5 Bestari, 5 Cemerlang 32", for tests.
 func (a *App) ScheduleOfWeek(ctx context.Context, learnerID int64, start string) ([]string, error) {
