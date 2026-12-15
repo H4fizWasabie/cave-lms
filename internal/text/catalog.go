@@ -3017,6 +3017,24 @@ var catalog = map[string]entry{
 	"takwim.not-found":         {en: "There is no Takwim for this school year and group.", ms: "Tiada Takwim bagi tahun persekolahan dan kumpulan ini."},
 	// ---- end Takwim (#666) ----
 
+	// ---- School logo and print (#674) ----
+	"school-logo.title":          {en: "School logo", ms: "Logo sekolah"},
+	"school-logo.hint":           {en: "Your school's logo as a JPEG, PNG or WebP picture of up to 2 MB. It prints at the top of every RPH and is kept in your Folder.", ms: "Logo sekolah anda sebagai gambar JPEG, PNG atau WebP sehingga 2 MB. Ia dicetak di bahagian atas setiap RPH dan disimpan dalam Folder anda."},
+	"school-logo.alt":            {en: "Your School logo", ms: "Logo sekolah anda"},
+	"school-logo.upload":         {en: "Upload a logo", ms: "Muat naik logo"},
+	"school-logo.replace":        {en: "Replace the logo", ms: "Tukar logo"},
+	"school-logo.remove":         {en: "Remove the logo", ms: "Buang logo"},
+	"school-logo.err.too-large":  {en: "This logo is too large. A School logo is limited to 2 MB, and nothing was stored.", ms: "Logo ini terlalu besar. Logo sekolah terhad kepada 2 MB, dan tiada apa-apa disimpan."},
+	"school-logo.err.unreadable": {en: "This logo could not be read, and nothing was stored. Try another JPEG, PNG or WebP file.", ms: "Logo ini tidak dapat dibaca, dan tiada apa-apa disimpan. Cuba fail JPEG, PNG atau WebP yang lain."},
+	"my-folder.logo":             {en: "School logo", ms: "Logo sekolah"},
+	"my-folder.logo-lede":        {en: "Your School logo, which prints at the top of your RPHs. It is not counted toward your Storage allowance.", ms: "Logo sekolah anda, yang dicetak di bahagian atas RPH anda. Ia tidak dikira dalam Had storan anda."},
+	"my-folder.logo-change":      {en: "Change it in your Teacher profile", ms: "Tukar dalam profil guru anda"},
+	"rph.print":                  {en: "Print", ms: "Cetak"},
+	"rph.print.week":             {en: "Print the week", ms: "Cetak minggu"},
+	"rph.print.page":             {en: "Print or save as PDF", ms: "Cetak atau simpan sebagai PDF"},
+	"rph.print.hint":             {en: "Your browser prints this page, or saves it as a PDF from its print window. Your School logo prints at the top.", ms: "Pelayar anda mencetak halaman ini, atau menyimpannya sebagai PDF daripada tetingkap cetaknya. Logo sekolah anda dicetak di bahagian atas."},
+	"rph.print.none":             {en: "No RPH is written for this week yet.", ms: "Belum ada RPH ditulis untuk minggu ini."},
+
 	// ---- Pictures: a Programme's or a Course's picture upload ----
 	"picture.err.type": {en: "Upload a JPEG, PNG or WebP picture.", ms: "Muat naik gambar JPEG, PNG atau WebP."},
 	"picture.err.too-large": {

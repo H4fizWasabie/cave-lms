@@ -65,6 +65,7 @@ type folderPage struct {
 	CaveHost   []folderCaveHost  // with or without a Plan: CaveHost runs on its own CaveHost Plan, most recently changed first
 	Courses    []folderCourse
 	DSKPs      []dskp // the DSKPs the owner uploaded as a Teacher, newest first; no section without
+	Logo       bool   // the Learner's own School logo, which is kept here; never shown in the Admin's reading of another Folder
 	Restored   bool   // the Learner has just restored an earlier page from here
 	Used       int64  // bytes kept against the Storage allowance, shown when the Workbooks part is
 	Allowance  int64  // the active Plan period's, 0 without one
@@ -153,6 +154,11 @@ func (a *App) renderFolder(w http.ResponseWriter, r *http.Request, learner *lear
 	}
 	if err == nil {
 		page.DSKPs, err = a.ownDSKPs(r.Context(), learner.ID)
+	}
+	if err == nil && page.Owner == nil { // the logo's address serves the logged-in account's own, so it is shown only in their Folder
+		var key string
+		key, _, err = a.logoOf(r.Context(), learner.ID)
+		page.Logo = key != ""
 	}
 	if err == nil && page.WorkbooksPart() {
 		if acc.Period != nil {

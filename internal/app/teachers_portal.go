@@ -184,6 +184,9 @@ type portalPage struct {
 	State         string         // the Teacher profile form's state as saved or typed: a takwim state key, "" for none
 	States        []takwim.State // the states it offers
 	StateError    string
+	Logo          bool   // the account has a School logo, shown on the profile page and printed at the top of RPH pages
+	LogoOpen      bool   // the profile page offers to upload and remove it
+	LogoError     string // why an upload was refused
 }
 
 // teachersHome is the portal's address: the public page for a Visitor, the Teacher profile form for an Account holder
@@ -237,13 +240,28 @@ func (a *App) teacherProfileForm(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, portalPath, http.StatusSeeOther)
 		return
 	}
+	a.showProfile(w, r, acc, http.StatusOK, "")
+}
+
+// showProfile renders the Teacher profile form with status, filled in with the saved profile, and logoErr, when not "", above
+// the School logo's upload.
+func (a *App) showProfile(w http.ResponseWriter, r *http.Request, acc teacherAccess, status int, logoErr string) {
 	p := &portalPage{Section: "profile", Access: acc, States: teacherStates()}
+	p.LogoError = logoErr
 	if acc.Profile != nil {
 		p.Subjects, p.YearOptions, p.State = acc.Profile.Subjects, yearOptions(acc.Profile.Years), acc.Profile.State
 	} else {
 		p.YearOptions = yearOptions(nil)
 	}
-	a.render(w, r, http.StatusOK, "teachers_profile", p)
+	l, err := a.currentLearner(r)
+	if err == nil {
+		err = a.showLogo(r.Context(), p, l.ID)
+	}
+	if err != nil {
+		a.serverError(w, r, err)
+		return
+	}
+	a.render(w, r, status, "teachers_profile", p)
 }
 
 func yearOptions(ticked []string) []yearOption {
@@ -295,6 +313,10 @@ func (a *App) saveTeacherProfile(w http.ResponseWriter, r *http.Request) {
 	stateOK = stateOK || state == ""
 	if !subjectsOK || len(years) == 0 || !stateOK {
 		p := &portalPage{Section: "profile", Access: acc, Subjects: r.PostFormValue("subjects"), YearOptions: yearOptions(years), State: state, States: teacherStates()}
+		if err := a.showLogo(r.Context(), p, l.ID); err != nil {
+			a.serverError(w, r, err)
+			return
+		}
 		if !subjectsOK {
 			p.SubjectsError = text.T(lang, "teachers.err.subjects")
 		}

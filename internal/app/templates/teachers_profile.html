@@ -32,5 +32,25 @@
         </div>
         <button class="btn btn-solid">{{if .Access.Profile}}{{t .Lang "teachers.profile.save"}}{{else}}{{t .Lang "teachers.profile.start"}}{{end}}</button>
       </form>
+      {{- if and .LogoOpen .Access.Profile}}
+      <section class="logo-sec" aria-labelledby="logo-h">
+        <h2 id="logo-h">{{t .Lang "school-logo.title"}}</h2>
+        <p class="muted">{{t .Lang "school-logo.hint"}}</p>
+        {{- if .Logo}}
+        <img class="logo-now" src="/teachers/profile/logo" alt="{{t .Lang "school-logo.alt"}}">
+        {{- end}}
+        <form class="form" method="post" action="/teachers/profile/logo" enctype="multipart/form-data">
+          <div class="field">
+            <label class="sr" for="logo">{{t .Lang "school-logo.title"}}</label>
+            <input id="logo" name="logo" type="file" accept="image/jpeg,image/png,image/webp" required{{if .LogoError}} aria-invalid="true" aria-describedby="logo-err"{{end}}>
+            {{with .LogoError}}<p class="field-err" id="logo-err" role="alert">{{.}}</p>{{end}}
+          </div>
+          <div><button class="btn btn-ghost">{{if .Logo}}{{t .Lang "school-logo.replace"}}{{else}}{{t .Lang "school-logo.upload"}}{{end}}</button></div>
+        </form>
+        {{- if .Logo}}
+        <form method="post" action="/teachers/profile/logo/delete"><button class="btn btn-quiet">{{t .Lang "school-logo.remove"}}</button></form>
+        {{- end}}
+      </section>
+      {{- end}}
     </div>
 {{end}}
