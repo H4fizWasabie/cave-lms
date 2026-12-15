@@ -169,6 +169,31 @@ type keptRPH struct {
 	Ref                    int64
 	When, Subject, Classes string
 	NoReflection           bool
+	ISO, Day               string // its date as the RPH addresses have it, and as "Friday 13 Mar"; set by strayRPHs
+}
+
+// strayRPHs are the RPHs the Teacher wrote in the 7 days from start that the week's days, the first shown of them, leave out: a
+// day its group has no school on, or all of them (shown is 0) in a week that is a school holiday. They are not counted in the
+// week's RPHs.
+func (a *App) strayRPHs(ctx context.Context, lang string, learnerID int64, start time.Time, shown int) ([]keptRPH, error) {
+	rows, err := a.db.QueryContext(ctx, `SELECT on_date, slot_ref, reflection = '', start_min, end_min, subject, classes FROM rphs
+		WHERE learner_id = $1 AND on_date >= $2::date + $3::int AND on_date < $2::date + 7 ORDER BY on_date, start_min, end_min, slot_ref`, learnerID, start, shown)
+	if err != nil {
+		return nil, fmt.Errorf("look up RPHs outside the week's days: %w", err)
+	}
+	defer rows.Close()
+	var out []keptRPH
+	for rows.Next() {
+		var date time.Time
+		var k keptRPH
+		var from, to int
+		if err := rows.Scan(&date, &k.Ref, &k.NoReflection, &from, &to, &k.Subject, &k.Classes); err != nil {
+			return nil, fmt.Errorf("read RPH outside the week's days: %w", err)
+		}
+		k.When, k.ISO, k.Day = slot{Start: from, End: to}.When(), date.Format(time.DateOnly), dayLabel(lang, date)
+		out = append(out, k)
+	}
+	return out, rows.Err()
 }
 
 // showRPHs gives each of the week's days its address, the date, the Slots of it that have an RPH, which of those RPHs have

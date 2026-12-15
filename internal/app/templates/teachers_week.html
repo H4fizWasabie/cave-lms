@@ -102,5 +102,20 @@
       {{- end}}
     </div>
     {{- end}}
+    {{- with .Strays}}
+    <section class="wk-strays" aria-labelledby="wk-strays">
+      <h2 id="wk-strays">{{t $.Lang "teachers.week.kept"}}</h2>
+      {{- range .}}
+      <div class="sched-kept">
+        <span class="sched-time">{{.Day}} · {{.When}}</span>
+        <h3>{{.Subject}}</h3><p>{{.Classes}}</p>
+        <a class="btn btn-quiet btn-sm sched-act" href="/teachers/rph/{{.ISO}}/{{.Ref}}">{{t $.Lang "rph.open"}}</a>
+        {{- if .NoReflection}}
+        <a class="sched-bare" href="/teachers/rph/{{.ISO}}/{{.Ref}}#reflection">{{t $.Lang "rph.no-reflection"}}</a>
+        {{- end}}
+      </div>
+      {{- end}}
+    </section>
+    {{- end}}
     {{- end}}
 {{end}}

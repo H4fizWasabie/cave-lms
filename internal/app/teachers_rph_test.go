@@ -512,3 +512,44 @@ func TestADayOffsSlotsOfferNoWriteAndTheirRPHsLeaveTheWeeksCount(t *testing.T) {
 		t.Errorf("POST write on a Day off got %d, want 404", res.StatusCode)
 	}
 }
+
+func TestAnRPHOnADayTheWeekDoesNotShowIsStillListedOnItAsKeptFromThisWeek(t *testing.T) {
+	t.Parallel()
+	// The week turns into a school holiday week after the RPH was written: the page has no days, and lists the RPH.
+	s := rphAdmin(t)
+	monday := slotAddress(t, s, "2026-03-09", 0)
+	res, body := writeRPH(t, s, monday, "1.1.1")
+	expectRedirect(t, res, body, monday)
+	form := groupBYear()
+	form["holiday_start"], form["holiday_end"] = []string{"2026-03-09", "2026-03-21"}, []string{"2026-03-13", "2026-03-29"}
+	res, body = s.post("/admin/takwim/2026/B", withDo(form, "save"))
+	expectStatus(t, res, body, http.StatusSeeOther, "")
+	_, body = s.get("/teachers/week/2026-03-09")
+	expectAll(t, body, "School holiday: no school this week.", "Kept from this week", "Sains", "5 Bestari", `href="`+monday+`"`)
+
+	// A Teacher who moves from Selangor (Monday to Friday) to Kedah (Sunday to Thursday) loses Friday from the week; its RPH is kept.
+	s = rphAdmin(t)
+	s.addSlot(slotForm("day", "5"))
+	friday := slotAddress(t, s, "2026-03-13", 1)
+	res, body = writeRPH(t, s, friday, "1.1.1")
+	expectRedirect(t, res, body, friday)
+	_, body = s.get("/teachers/week/2026-03-09")
+	expectNone(t, body, "Kept from this week")
+	res, body = s.post("/teachers/profile", url.Values{"subjects": {"Sains, Matematik"}, "years": {"Y4", "Y5"}, "state": {"kedah"}})
+	expectRedirect(t, res, body, "/teachers")
+	_, body = s.get("/teachers/week/2026-03-09")
+	expectAll(t, body, "Kept from this week", "Friday 13 Mar", `href="`+friday+`"`)
+	expectAll(t, body, "0 / 1 RPH") // Monday's Slot is the week's only one: the kept RPH does not count
+}
+
+func TestARPHOnADayThatBecamePublicHolidayIsStillListedUnderIt(t *testing.T) {
+	t.Parallel()
+	s := rphAdmin(t)
+	monday := slotAddress(t, s, "2026-03-09", 0)
+	res, body := writeRPH(t, s, monday, "1.1.1")
+	expectRedirect(t, res, body, monday)
+	res, body = s.post("/admin/takwim/2026/B", yearTakwim()) // Hari Contoh, 9 March, in Selangor
+	expectStatus(t, res, body, http.StatusSeeOther, "")
+	_, body = s.get("/teachers/week/2026-03-09")
+	expectAll(t, body, "Public holiday: Hari Contoh", "Sains", `href="`+monday+`"`)
+}

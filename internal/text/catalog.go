@@ -86,6 +86,7 @@ var catalog = map[string]entry{
 	"teachers.week.days":             {en: "Days", ms: "Hari"},
 	"teachers.week.public":           {en: "Public holiday: %s", ms: "Cuti umum: %s"},
 	"teachers.week.holiday":          {en: "School holiday: no school this week.", ms: "Cuti sekolah: tiada persekolahan minggu ini."},
+	"teachers.week.kept":             {en: "Kept from this week", ms: "Disimpan dari minggu ini"},
 	"teachers.dayoff.note":           {en: "Day off: no RPH needed", ms: "Hari tidak mengajar: tiada RPH diperlukan"},
 	"teachers.dayoff.mark":           {en: "Mark as Day off", ms: "Tandakan hari tidak mengajar"},
 	"teachers.dayoff.undo":           {en: "Undo Day off", ms: "Batalkan hari tidak mengajar"},
