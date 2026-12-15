@@ -279,6 +279,13 @@ type weekPage struct {
 	Notice    string         // what a Teacher who cannot is told
 	Left      string         // how many RPHs the Teacher has left to write, "" when none is shown
 	Ended     string         // that the Teacher's trial or Pro has ended, so Write leads to paying; "" while it runs
+
+	Start        string         // the week's first school day, the address of Write my week
+	CanWriteWeek bool           // Write my week is offered: a Slot is empty, no run is going, and the Teacher may write
+	WriteNote    string         // that Write my week will write fewer than the week needs, as that is all the limit has room for
+	RunText      string         // how Write my week's run for the week goes, "" when there is none
+	RunPending   map[int64]bool // the refs of its Slots the run has still to write
+	RunFailed    map[int64]bool // and those it could not
 }
 
 // teacherWeek is the School week the date in the address falls in (the next one for a weekend): its days, each with that week's
@@ -349,6 +356,15 @@ func (a *App) teacherWeek(w http.ResponseWriter, r *http.Request, acc teacherAcc
 		return
 	}
 	p.Left = left.leftText(lang)
+	p.Start = start.Format(time.DateOnly)
+	todo, run := emptySlots(p.Days, p.NoDSKPs), a.weekRunOf(l.ID, start)
+	if run != nil {
+		p.RunText, p.RunPending, p.RunFailed = run.Text(lang), run.pending, run.failed
+	}
+	p.CanWriteWeek = !acc.Lapsed() && len(todo) > 0 && (run == nil || !run.Running())
+	if left != nil && left.Left < len(todo) {
+		p.WriteNote = text.T(lang, "rph.week.would", left.Left, len(todo))
+	}
 	if acc.Lapsed() {
 		p.Ended = text.T(lang, map[bool]string{false: "teachers.trial.ended", true: "teachers.pro.ended"}[acc.HadPro]) + " " + text.T(lang, "rph.lapsed")
 	}

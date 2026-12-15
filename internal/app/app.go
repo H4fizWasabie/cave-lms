@@ -93,6 +93,9 @@ type App struct {
 	// bulks holds the Admin's bulk DSKP uploads (uploadDSKPs) by token until they are confirmed, with their PDFs in memory.
 	bulkMu sync.Mutex
 	bulks  map[string]*bulkBatch
+	// weekRuns holds the runs of Write my week (teacherWriteWeek) by Teacher and School week, in memory; Close ends the ones going through readCtx.
+	weekRunMu sync.Mutex
+	weekRuns  map[weekRunKey]*weekRun
 	// uploading holds the IDs of Learners with a Submission upload in flight, so each sends one at a time and holds
 	// at most one request's files (5 x 20 MB) in memory.
 	// ponytail: per process; many Learners at once still each hold up to 100 MB. Streaming files to storage instead of
@@ -603,6 +606,7 @@ func New(ctx context.Context, cfg config.Config, mailer mailer.Mailer, writer ai
 	mux.HandleFunc("GET "+portalPath+"/year", a.previewReadPage(a.teacherYear))
 	mux.HandleFunc("GET "+portalPath+"/year/{year}", a.previewReadPage(a.teacherYear))
 	mux.HandleFunc("GET "+portalPath+"/week/{date}", a.previewReadPage(a.teacherWeek))
+	mux.HandleFunc("POST "+portalPath+"/week/{date}/write", a.previewPage(a.teacherWriteWeek))
 	mux.HandleFunc("POST "+portalPath+"/day-off/{date}", a.previewPage(a.setDayOff(true)))
 	mux.HandleFunc("POST "+portalPath+"/day-off/{date}/delete", a.previewPage(a.setDayOff(false)))
 	mux.HandleFunc("GET "+portalPath+"/rph/{date}/{ref}", a.previewReadPage(a.teacherRPH))
