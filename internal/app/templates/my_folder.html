@@ -132,6 +132,13 @@
         {{template "dskp-list" (dskpList .Lang .DSKPs (not .Owner) (not .Owner) (print "/my-folder/" .Learner.Username))}}
       </section>
       {{end}}
+      {{if .Logo}}
+      <section id="school-logo" class="folder-sec">
+        <h2>{{t .Lang "my-folder.logo"}}</h2>
+        <p class="muted">{{t .Lang "my-folder.logo-lede"}} <a href="/teachers/profile">{{t .Lang "my-folder.logo-change"}}</a></p>
+        <img class="logo-now" src="/teachers/profile/logo" alt="{{t .Lang "school-logo.alt"}}">
+      </section>
+      {{end}}
       <script src="{{static "forms.js"}}" defer></script>
       <div id="submissions">
       {{if and .Courses (or .WorkbooksPart .CaveHost)}}<h2 class="h-md">{{t .Lang "my-folder.submissions"}}</h2>{{end}}
@@ -152,7 +159,7 @@
       </section>
       {{end}}
       </div>
-      {{if and (not .Courses) (not .LabPart) (not .Workbooks) (not .CaveHost) (not .DSKPs)}}
+      {{if and (not .Courses) (not .LabPart) (not .Workbooks) (not .CaveHost) (not .DSKPs) (not .Logo)}}
       <div class="empty-state">
         <svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-upload-simple"/></svg>
         <p>{{t .Lang "my-folder.none"}}</p>

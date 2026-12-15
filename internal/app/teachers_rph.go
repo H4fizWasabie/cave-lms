@@ -242,16 +242,22 @@ type rphRow struct {
 	Edited                                    sql.NullTime
 }
 
+// rphColumns are the columns of an RPH as rphRow.dest scans them.
+const rphColumns = `start_min, end_min, subject, year, classes, COALESCE(murid, 0), language, sp_codes, dskp_id,
+	topic, standard_kandungan, standard_pembelajaran, objectives, success_criteria, activity_start, activity_development,
+	activity_closing, bbm, emk, assessment, reflection, written_at, edited_at`
+
+// dest is what rphColumns scan into.
+func (row *rphRow) dest() []any {
+	f := &row.F
+	return []any{&row.Start, &row.End, &row.Subject, &row.Year, &row.Classes, &row.Murid, &row.Language, &row.SPCodes, &row.DSKPID,
+		&f[0], &f[1], &f[2], &f[3], &f[4], &f[5], &f[6], &f[7], &f[8], &f[9], &f[10], &f[11], &row.Written, &row.Edited}
+}
+
 // readRPH is the RPH of the Teacher on date for the Slot ref; ok is false when none was written.
 func (a *App) readRPH(ctx context.Context, learnerID int64, date time.Time, ref int64) (row rphRow, ok bool, err error) {
-	f := &row.F
-	err = a.db.QueryRowContext(ctx, `
-		SELECT start_min, end_min, subject, year, classes, COALESCE(murid, 0), language, sp_codes, dskp_id,
-			topic, standard_kandungan, standard_pembelajaran, objectives, success_criteria, activity_start, activity_development,
-			activity_closing, bbm, emk, assessment, reflection, written_at, edited_at
-		FROM rphs WHERE learner_id = $1 AND on_date = $2 AND slot_ref = $3`, learnerID, date, ref).Scan(&row.Start, &row.End, &row.Subject, &row.Year,
-		&row.Classes, &row.Murid, &row.Language, &row.SPCodes, &row.DSKPID,
-		&f[0], &f[1], &f[2], &f[3], &f[4], &f[5], &f[6], &f[7], &f[8], &f[9], &f[10], &f[11], &row.Written, &row.Edited)
+	err = a.db.QueryRowContext(ctx, `SELECT `+rphColumns+` FROM rphs WHERE learner_id = $1 AND on_date = $2 AND slot_ref = $3`,
+		learnerID, date, ref).Scan(row.dest()...)
 	if errors.Is(err, sql.ErrNoRows) {
 		return row, false, nil
 	}

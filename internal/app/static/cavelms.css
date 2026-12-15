@@ -2017,6 +2017,39 @@ button.folder-live { background: none; border: 0; padding: 0; color: inherit; fo
   .rw-slot { max-width: none; }
   .rw-sk { padding: var(--space-3); }
 }
+/* === Page: Teachers Portal, School logo and print (#674) ===
+   The School logo on the Teacher profile and in the Folder, and the print pages of one RPH and of a week: on screen a sheet with a
+   bar to print it, on paper only the sheet, which @media print leaves bare of the portal's header, sidebar and footer. */
+.logo-sec { display: grid; gap: var(--space-4); justify-items: start; margin-top: var(--space-6); padding-top: var(--space-5); border-top: 1px solid var(--line); }
+.logo-sec h2 { font-size: var(--fs-title); }
+.logo-now { display: block; max-width: 12rem; max-height: 6rem; object-fit: contain; }
+.pr-wrap { max-width: 48rem; }
+.pr-bar { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; margin-bottom: var(--space-5); }
+.pr-bar p { flex-basis: 100%; font-size: var(--fs-ui); color: var(--muted); }
+.pr-head { display: grid; gap: var(--space-2); justify-items: start; padding-bottom: var(--space-4); border-bottom: 2px solid var(--text); margin-bottom: var(--space-4); }
+.pr-head h1 { font-size: var(--fs-heading); line-height: 1.15; }
+.pr-head p, .pr-details { font-size: var(--fs-ui); color: var(--ink-2); }
+.pr-logo { display: block; max-width: 12rem; max-height: 5rem; object-fit: contain; margin-bottom: var(--space-2); }
+.pr-day { margin-top: var(--space-6); }
+.pr-day > h2 { font-size: var(--fs-title); margin-bottom: var(--space-3); }
+.pr-sheet + .pr-sheet { margin-top: var(--space-5); padding-top: var(--space-5); border-top: 1px solid var(--line); }
+.pr-sheet h3 { font-size: var(--fs-lede); }
+.pr-details { margin-bottom: var(--space-3); }
+.pr-fields { display: grid; gap: var(--space-3); margin: 0; }
+.pr-f { border-bottom: 1px solid var(--line); padding-bottom: var(--space-2); }
+.pr-f dt { font-size: var(--fs-meta); font-weight: 700; color: var(--ink-2); }
+.pr-f dd { margin: var(--space-1) 0 0; font-size: var(--fs-body); line-height: 1.5; white-space: pre-line; min-height: 1.5em; }
+.pr-none { font-size: var(--fs-ui); color: var(--muted); }
+@media print {
+  .site-header, .site-footer, .portal-side, .portal-menu, .skip, .pr-bar { display: none; }
+  .portal { display: block; }
+  .portal-main { max-width: none; padding: 0; }
+  .pr-wrap { max-width: none; }
+  .pr-day { break-before: page; margin-top: 0; }
+  .pr-day:first-of-type { break-before: auto; }
+  .pr-sheet h3, .pr-head, .pr-day > h2 { break-after: avoid; }
+  .pr-f { break-inside: avoid; }
+}
 /* === Lab: as on main (QA, #307) ===
    The Lab is out of the refresh, so it keeps the look it had on main: these are main's rules for every class the Lab
    pages use, scoped to .lab-page (the Lab templates' wrapper) so the refreshed components elsewhere stay as they are.

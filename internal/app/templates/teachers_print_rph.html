@@ -1,0 +1,15 @@
+{{define "title"}}{{.Heading}} · RPH · {{t .Lang "teachers.title"}}{{end}}
+{{define "content"}}
+    <div class="pr-wrap">
+      {{template "print-bar" .}}
+      <article class="pr-sheet">
+        <header class="pr-head">
+          {{template "print-logo" .}}
+          <h1>{{.Heading}}</h1>
+          <p>RPH · {{.Sub}}</p>
+        </header>
+        {{template "print-fields" .One}}
+      </article>
+    </div>
+    <script src="{{static "forms.js"}}" defer></script>
+{{end}}

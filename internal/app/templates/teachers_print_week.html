@@ -1,0 +1,26 @@
+{{define "title"}}{{.Heading}} · RPH · {{t .Lang "teachers.title"}}{{end}}
+{{define "content"}}
+    <div class="pr-wrap">
+      {{template "print-bar" .}}
+      <header class="pr-head">
+        {{template "print-logo" .}}
+        <h1>RPH · {{.Heading}}</h1>
+        <p>{{.Sub}}</p>
+      </header>
+      {{- range .Days}}
+      <section class="pr-day">
+        <h2>{{.Title}}</h2>
+        {{- range .RPHs}}
+        <article class="pr-sheet">
+          <h3>{{.Title}}</h3>
+          <p class="pr-details">{{.Details}}</p>
+          {{template "print-fields" .}}
+        </article>
+        {{- end}}
+      </section>
+      {{- else}}
+      <p class="pr-none">{{t .Lang "rph.print.none"}}</p>
+      {{- end}}
+    </div>
+    <script src="{{static "forms.js"}}" defer></script>
+{{end}}
