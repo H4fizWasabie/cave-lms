@@ -1,6 +1,7 @@
 package app_test
 
 import (
+	"html"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -77,12 +78,12 @@ func expectNotFound(t *testing.T, s *site, address string) {
 	}
 }
 
-var rphHeading = regexp.MustCompile(`(?s)<h2>(.*?)</h2>\s*<p class="rv-text[^"]*">(.*?)</p>`)
+var rphHeading = regexp.MustCompile(`(?s)<label for="rph-[a-z_]+">(.*?)</label>\s*<textarea[^>]*>(.*?)</textarea>`)
 
-// headingsOf reads an RPH page as its headings and their texts, in order.
+// headingsOf reads an RPH page as its headings and their texts, in order: the editor's labels and what is in their boxes.
 func headingsOf(body string) (labels, texts []string) {
 	for _, m := range rphHeading.FindAllStringSubmatch(body, -1) {
-		labels, texts = append(labels, plain(m[1])), append(texts, plain(m[2]))
+		labels, texts = append(labels, plain(m[1])), append(texts, strings.TrimSpace(html.UnescapeString(m[2])))
 	}
 	return labels, texts
 }
@@ -114,12 +115,12 @@ func TestPressingWriteOnAnEmptySlotWritesItsRPHUnderTheKPMHeadingsFromTheDSKPsFi
 	if strings.Join(labels, "|") != strings.Join(wantLabels, "|") {
 		t.Errorf("RPH headings are %v, want %v", labels, wantLabels)
 	}
-	// The reflection, last, is a note that it is the Teacher's to fill in.
-	if len(texts) != len(wantTexts)+1 || strings.Join(texts[:len(wantTexts)], "|") != strings.Join(wantTexts, "|") {
-		t.Errorf("RPH texts are %v, want %v and the reflection's note", texts, wantTexts)
+	// The reflection, last, is left empty for the Teacher to fill in after the lesson.
+	if len(texts) != len(wantTexts)+1 || strings.Join(texts[:len(wantTexts)], "|") != strings.Join(wantTexts, "|") || texts[len(wantTexts)] != "" {
+		t.Errorf("RPH texts are %v, want %v and an empty reflection", texts, wantTexts)
 	}
-	// It carries the Slot's details and leaves the reflection to the Teacher.
-	expectAll(t, body, "Monday 2 Mar 2026", "07:30 – 08:30", "Sains", "Year 4", "5 Bestari", "32 murid", "rv-empty")
+	// It carries the Slot's details.
+	expectAll(t, body, "Monday 2 Mar 2026", "07:30 – 08:30", "Sains", "Year 4", "5 Bestari", "32 murid")
 
 	// The writer was told the language, subject, year, length and standards, and nothing about the class or murid.
 	want := aiwriter.RPHRequest{Language: "ms", Subject: "Sains", Year: "Y4", Minutes: 60, Standards: []aiwriter.RPHStandard{
@@ -163,7 +164,7 @@ func TestTheSuggestedStandardFollowsOnFromTheFurthestThisClassAndSubjectReachedI
 	expectRedirect(t, res, body, d1)
 	_, body = s.get(d1)
 	_, texts := headingsOf(body)
-	if len(texts) < 3 || texts[1] != "1.1 Memahami kemahiran saintifik 1.2 Menjalankan penyiasatan" || texts[2] != "1.1.1 Mengenal pasti kemahiran proses sains 1.2.1 Membuat hipotesis" {
+	if len(texts) < 3 || texts[1] != "1.1 Memahami kemahiran saintifik\n1.2 Menjalankan penyiasatan" || texts[2] != "1.1.1 Mengenal pasti kemahiran proses sains\n1.2.1 Membuat hipotesis" {
 		t.Errorf("several standards read %q, want both with their Standard Kandungan", texts)
 	}
 	if got := s.ai.RPHRequests(); len(got) != 2 || len(got[1].Standards) != 2 {
@@ -416,6 +417,12 @@ func TestWritingNeedsARunningTrialOrProAndOtherTeachersCannotReadOurRPHs(t *test
 	expectRedirect(t, res, body, "/teachers")
 	res, body = teacher.post(next+"/write", url.Values{"sp": {"1"}})
 	expectRedirect(t, res, body, "/teachers")
+	// Nor can she rewrite, which asks the AI too.
+	res, body = teacher.post(address+"/rewrite", url.Values{})
+	expectRedirect(t, res, body, "/teachers")
+	if n := len(admin.ai.RPHRequests()); n != 1 {
+		t.Errorf("the writer was asked %d times, want only the write on her trial", n)
+	}
 }
 
 func TestTheNewPortalsRPHPagesAreAnAdminPreviewUntilItsRelease(t *testing.T) {
@@ -425,11 +432,13 @@ func TestTheNewPortalsRPHPagesAreAnAdminPreviewUntilItsRelease(t *testing.T) {
 	other := admin.second()
 	other.loginAsNewLearner("Bea", "bea@example.com", teachersPassword)
 	other.saveTeacherProfile("Sains", "Y4")
-	for _, suffix := range []string{"", "/write"} {
+	for _, suffix := range []string{"", "/write", "/copy"} {
 		expectNotFound(t, other, address+suffix)
 	}
-	if res, _ := other.post(address+"/write", url.Values{"sp": {"1"}}); res.StatusCode != http.StatusNotFound {
-		t.Errorf("POST %s/write got %d for a Teacher, want 404", address, res.StatusCode)
+	for _, suffix := range []string{"/write", "", "/delete", "/copy", "/rewrite"} {
+		if res, _ := other.post(address+suffix, url.Values{"sp": {"1"}}); res.StatusCode != http.StatusNotFound {
+			t.Errorf("POST %s%s got %d for a Teacher, want 404", address, suffix, res.StatusCode)
+		}
 	}
 }
 
@@ -469,7 +478,7 @@ func TestTheWeeksRPHCountFollowsTheDaysItShowsSoAHolidayOverAnRPHsDayTakesItOutO
 	res, body = s.post("/admin/takwim/2026/B", yearTakwim())
 	expectStatus(t, res, body, http.StatusSeeOther, "")
 	_, body = s.get("/teachers/week/2026-03-09")
-	expectAll(t, body, "0 / 1 RPH")
+	expectAll(t, body, "0 / 1 RPH", `href="`+monday+`"`) // the RPH is still listed under its day, now a holiday
 	if got := yearOf(t, s, "/teachers/year", "en"); !slices.Contains(got, "M10 9 Mar – 13 Mar 0 / 1 RPH") {
 		t.Errorf("the year shows %v, want M10 0 / 1", got)
 	}

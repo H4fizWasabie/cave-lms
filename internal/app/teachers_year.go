@@ -77,8 +77,10 @@ type weekDay struct {
 	Slots  []slotView
 	Shown  bool // the day a phone opens on
 
-	ISO     string         // the day's date as the RPH addresses have it, set by showRPHs
-	Written map[int64]bool // the refs of its Slots that have an RPH, set by showRPHs
+	ISO          string         // the day's date as the RPH addresses have it, set by showRPHs
+	Written      map[int64]bool // the refs of its Slots that have an RPH, set by showRPHs
+	NoReflection map[int64]bool // the refs of those whose RPH has no reflection yet, set by showRPHs
+	Kept         []keptRPH      // RPHs on the day whose Slot is not, set by showRPHs
 }
 
 // weekOfTeacher is the days of the School week starting on start for a Teacher in state, with how many Slots there are on
@@ -275,6 +277,8 @@ type weekPage struct {
 	NoDSKPs   map[int64]bool // the refs of its Slots, written or not, that have no DSKP to write from
 	CanUpload bool           // the Teacher may upload the DSKP that is missing
 	Notice    string         // what a Teacher who cannot is told
+	Left      string         // how many RPHs the Teacher has left to write, "" when none is shown
+	Ended     string         // that the Teacher's trial or Pro has ended, so Write leads to paying; "" while it runs
 }
 
 // teacherWeek is the School week the date in the address falls in (the next one for a weekend): its days, each with that week's
@@ -339,6 +343,15 @@ func (a *App) teacherWeek(w http.ResponseWriter, r *http.Request, acc teacherAcc
 	}
 	p.CanUpload = acc.Pro() || acc.Admin()
 	p.Notice = needsPro(lang, acc)
+	left, err := a.rphLeftOf(r.Context(), acc, l.ID)
+	if err != nil {
+		a.serverError(w, r, err)
+		return
+	}
+	p.Left = left.leftText(lang)
+	if acc.Lapsed() {
+		p.Ended = text.T(lang, map[bool]string{false: "teachers.trial.ended", true: "teachers.pro.ended"}[acc.HadPro]) + " " + text.T(lang, "rph.lapsed")
+	}
 	shown := slices.IndexFunc(p.Days, func(d weekDay) bool { return d.Day == int(today.Weekday()) && start.Equal(st.Group.WeekStart(today)) })
 	p.Days[max(shown, 0)].Shown = true
 	a.render(w, r, http.StatusOK, "teachers_week", p)

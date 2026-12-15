@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/H4fizWasabie/cave-lms/internal/aiwriter"
 	"github.com/H4fizWasabie/cave-lms/internal/takwim"
@@ -18,8 +19,9 @@ import (
 
 // An RPH (ADR 0035) is written by CAVELMS's AI for one Slot on one date, from the Standard Pembelajaran the Teacher picked, which
 // by default is the next one after the furthest this class and subject reached. It is kept with a copy of the Slot's details
-// and of the DSKP's words, so what My schedule or the DSKP does later never changes it. Editing, reflecting, copying and
-// deleting it come later (#670).
+// and of the DSKP's words, so what My schedule or the DSKP does later never changes it. The Teacher then edits its
+// headings and types its reflection (saveRPH), rewrites it (rewriteRPH), copies it to another Slot (teacherCopy) or deletes it
+// (deleteRPH); the week lists it under its day even when its Slot is gone from My schedule (showRPHs).
 
 // maxRPHStandards is the most Standard Pembelajaran one RPH may be written from.
 const maxRPHStandards = 10
@@ -115,12 +117,6 @@ func (a *App) slotOn(ctx context.Context, acc teacherAccess, learnerID int64, da
 	return slots[i], start, true, nil
 }
 
-// mayWriteRPH is where the Weekly RPH limit (#671) checks that the Teacher may have one more RPH written in the School week
-// starting on weekStart, and refuses with the page that says so. Until then every Teacher with access may write.
-func (a *App) mayWriteRPH(ctx context.Context, acc teacherAccess, learnerID int64, weekStart time.Time) error {
-	return nil
-}
-
 // rphsOfWeek is how many of the Slots on the week's days, as weekOfTeacher gave them, have an RPH, which showRPHs also marks on
 // the days. Counting what the week shows keeps a Slot that has no day (a holiday, a removed Slot) out of it, so it never
 // counts more than the week's Slots.
@@ -167,12 +163,21 @@ func (a *App) slotsWithoutDSKP(ctx context.Context, learnerID int64, days []week
 	return missing, rows.Err()
 }
 
-// showRPHs gives each of the week's days its address, the date, and the Slots of it that have an RPH.
+// keptRPH is an RPH on a day whose Slot is no longer in My schedule on it (removed, moved to another day, or the day is now a
+// holiday): it stays on its day, from its own copy of the Slot's details.
+type keptRPH struct {
+	Ref                    int64
+	When, Subject, Classes string
+	NoReflection           bool
+}
+
+// showRPHs gives each of the week's days its address, the date, the Slots of it that have an RPH, which of those RPHs have
+// no reflection yet, and the RPHs on it that have no Slot there.
 func (a *App) showRPHs(ctx context.Context, learnerID int64, start time.Time, days []weekDay) error {
 	for i := range days {
 		days[i].ISO = start.AddDate(0, 0, i).Format(time.DateOnly)
 	}
-	rows, err := a.db.QueryContext(ctx, `SELECT on_date, slot_ref FROM rphs WHERE learner_id = $1 AND on_date >= $2::date AND on_date < $2::date + 7`, learnerID, start)
+	rows, err := a.db.QueryContext(ctx, `SELECT on_date, slot_ref, reflection = '', start_min, end_min, subject, classes FROM rphs WHERE learner_id = $1 AND on_date >= $2::date AND on_date < $2::date + 7`, learnerID, start)
 	if err != nil {
 		return fmt.Errorf("look up RPHs of the week: %w", err)
 	}
@@ -180,14 +185,21 @@ func (a *App) showRPHs(ctx context.Context, learnerID int64, start time.Time, da
 	for rows.Next() {
 		var date time.Time
 		var ref int64
-		if err := rows.Scan(&date, &ref); err != nil {
+		var bare bool
+		var kept keptRPH
+		var from, to int
+		if err := rows.Scan(&date, &ref, &bare, &from, &to, &kept.Subject, &kept.Classes); err != nil {
 			return fmt.Errorf("read RPH of the week: %w", err)
 		}
 		if i := int(date.Sub(start).Hours() / 24); i >= 0 && i < len(days) {
 			if days[i].Written == nil {
-				days[i].Written = map[int64]bool{}
+				days[i].Written, days[i].NoReflection = map[int64]bool{}, map[int64]bool{}
 			}
-			days[i].Written[ref] = true
+			days[i].Written[ref], days[i].NoReflection[ref] = true, bare
+			if !slices.ContainsFunc(days[i].Slots, func(s slotView) bool { return s.Ref == ref }) { // its Slot is gone from this day
+				kept.Ref, kept.When, kept.NoReflection = ref, slot{Start: from, End: to}.When(), bare
+				days[i].Kept = append(days[i].Kept, kept)
+			}
 		}
 	}
 	return rows.Err()
@@ -213,62 +225,199 @@ func (a *App) rphRequest(w http.ResponseWriter, r *http.Request) (l *learner, la
 	return l, lang, date, ref, true
 }
 
-// rphHeading is one heading of an RPH on its page, labelled in the RPH's language; Empty is the reflection not yet typed.
-type rphHeading struct {
-	Label, Text string
-	Empty       bool
+// maxRPHText is the longest any heading of an RPH may be, in characters.
+const maxRPHText = 4000
+
+// rphPhrases is how many one-click phrases (rph.phrase.1 and on) a Teacher may start their reflection from.
+const rphPhrases = 4
+
+// rphRow is an RPH as stored: its copy of the Slot's details, the DSKP it was written from and its headings' texts, in the order
+// of rphFields.
+type rphRow struct {
+	Start, End, Murid                         int
+	Subject, Year, Classes, Language, SPCodes string
+	DSKPID                                    sql.NullInt64
+	F                                         [12]string
+	Written                                   time.Time
+	Edited                                    sql.NullTime
 }
 
-// rphViewPage is a written RPH, read only.
-type rphViewPage struct {
+// readRPH is the RPH of the Teacher on date for the Slot ref; ok is false when none was written.
+func (a *App) readRPH(ctx context.Context, learnerID int64, date time.Time, ref int64) (row rphRow, ok bool, err error) {
+	f := &row.F
+	err = a.db.QueryRowContext(ctx, `
+		SELECT start_min, end_min, subject, year, classes, COALESCE(murid, 0), language, sp_codes, dskp_id,
+			topic, standard_kandungan, standard_pembelajaran, objectives, success_criteria, activity_start, activity_development,
+			activity_closing, bbm, emk, assessment, reflection, written_at, edited_at
+		FROM rphs WHERE learner_id = $1 AND on_date = $2 AND slot_ref = $3`, learnerID, date, ref).Scan(&row.Start, &row.End, &row.Subject, &row.Year,
+		&row.Classes, &row.Murid, &row.Language, &row.SPCodes, &row.DSKPID,
+		&f[0], &f[1], &f[2], &f[3], &f[4], &f[5], &f[6], &f[7], &f[8], &f[9], &f[10], &f[11], &row.Written, &row.Edited)
+	if errors.Is(err, sql.ErrNoRows) {
+		return row, false, nil
+	}
+	if err != nil {
+		return row, false, fmt.Errorf("read RPH: %w", err)
+	}
+	return row, true, nil
+}
+
+// rphField is one heading of an RPH on its editor, labelled in the RPH's language.
+type rphField struct {
+	Key, Label, Text string
+	Rows             int
+}
+
+// rphEditPage is a written RPH as the Teacher edits it: each heading in a box of its own.
+type rphEditPage struct {
 	portalPage
 	Day, When, Subject, Year, Classes string
 	Murid                             int
 	Hue                               int
 	Language                          string // the RPH's, for the headings' lang attribute
-	Headings                          []rphHeading
-	Written                           string
+	Fields                            []rphField
+	Phrases                           []rphField // the reflection's one-click phrases: Key is the number, Text the phrase in the RPH's language
+	Written, Edited                   string
+	Max                               int
 	Week                              string // the address of its School week
+	Address                           string // the RPH's own address
 }
 
-// teacherRPH shows the RPH written for a Slot on a date, from its own copy of the Slot's details, so it is there when the Slot
-// is gone; Not found when none was written.
-func (a *App) teacherRPH(w http.ResponseWriter, r *http.Request, acc teacherAccess) {
-	l, lang, date, ref, ok := a.rphRequest(w, r)
-	if !ok {
-		return
-	}
-	p := &rphViewPage{portalPage: portalPage{Section: "rph", Access: acc}}
-	var (
-		start, end, murid int
-		f                 [12]string // the headings' texts, in the order of rphFields
-		written           time.Time
-	)
-	err := a.db.QueryRowContext(r.Context(), `
-		SELECT start_min, end_min, subject, year, classes, COALESCE(murid, 0), language,
-			topic, standard_kandungan, standard_pembelajaran, objectives, success_criteria, activity_start, activity_development,
-			activity_closing, bbm, emk, assessment, reflection, written_at
-		FROM rphs WHERE learner_id = $1 AND on_date = $2 AND slot_ref = $3`, l.ID, date, ref).Scan(&start, &end, &p.Subject, &p.Year, &p.Classes, &murid, &p.Language,
-		&f[0], &f[1], &f[2], &f[3], &f[4], &f[5], &f[6], &f[7], &f[8], &f[9], &f[10], &f[11], &written)
-	if errors.Is(err, sql.ErrNoRows) {
-		a.notFound(w, r)
-		return
-	}
+// rphAddress is the address of the RPH of the Slot ref on date.
+func rphAddress(date time.Time, ref int64) string {
+	return fmt.Sprintf("%s/rph/%s/%d", portalPath, date.Format(time.DateOnly), ref)
+}
+
+// showRPH renders the editor with the headings in row, which a refused edit has set to what the Teacher typed.
+func (a *App) showRPH(w http.ResponseWriter, r *http.Request, acc teacherAccess, status int, row rphRow, date time.Time, ref int64, problem string) {
+	lang, err := a.language(r)
 	if err != nil {
-		a.serverError(w, r, fmt.Errorf("read RPH: %w", err))
+		a.serverError(w, r, err)
 		return
 	}
+	p := &rphEditPage{portalPage: portalPage{Section: "rph", Access: acc}, Subject: row.Subject, Year: row.Year, Classes: row.Classes, Murid: row.Murid,
+		Language: row.Language, Max: maxRPHText, Week: date.Format(time.DateOnly), Address: rphAddress(date, ref)}
+	p.Error = problem
 	for i, key := range rphFields {
-		p.Headings = append(p.Headings, rphHeading{Label: text.T(p.Language, "rph.h."+key), Text: f[i], Empty: key == "reflection" && strings.TrimSpace(f[i]) == ""})
+		rows := 3
+		if key == "reflection" || key == "objectives" || strings.HasPrefix(key, "activity") {
+			rows = 5
+		}
+		p.Fields = append(p.Fields, rphField{Key: key, Label: text.T(row.Language, "rph.h."+key), Text: row.F[i], Rows: rows})
+	}
+	for n := 1; n <= rphPhrases; n++ {
+		p.Phrases = append(p.Phrases, rphField{Key: strconv.Itoa(n), Text: text.T(row.Language, "rph.phrase."+strconv.Itoa(n))})
 	}
 	subjects := []string(nil)
 	if acc.Profile != nil {
 		subjects = strings.Split(acc.Profile.Subjects, ", ")
 	}
-	p.Day, p.When = text.T(lang, "teachers.day."+strconv.Itoa(int(date.Weekday())))+" "+text.ShortDate(lang, date), slot{Start: start, End: end}.When()
-	p.Murid, p.Hue, p.Week = murid, subjectHue(subjects, p.Subject), date.Format(time.DateOnly)
-	p.Written = dateTimeIn(lang, written)
-	a.render(w, r, http.StatusOK, "teachers_rph_view", p)
+	p.Day, p.When = text.T(lang, "teachers.day."+strconv.Itoa(int(date.Weekday())))+" "+text.ShortDate(lang, date), slot{Start: row.Start, End: row.End}.When()
+	p.Hue = subjectHue(subjects, row.Subject)
+	p.Written = dateTimeIn(lang, row.Written)
+	if row.Edited.Valid {
+		p.Edited = dateTimeIn(lang, row.Edited.Time)
+	}
+	a.render(w, r, status, "teachers_rph_view", p)
+}
+
+// teacherRPH shows the RPH written for a Slot on a date to edit, from its own copy of the Slot's details, so it is there when
+// the Slot is gone; Not found when none was written.
+func (a *App) teacherRPH(w http.ResponseWriter, r *http.Request, acc teacherAccess) {
+	l, _, date, ref, ok := a.rphRequest(w, r)
+	if !ok {
+		return
+	}
+	row, ok, err := a.readRPH(r.Context(), l.ID, date, ref)
+	if err != nil {
+		a.serverError(w, r, err)
+		return
+	}
+	if !ok {
+		a.notFound(w, r)
+		return
+	}
+	a.showRPH(w, r, acc, http.StatusOK, row, date, ref, "")
+}
+
+// saveRPH saves the headings the Teacher edited, each as plain text of at most maxRPHText characters, and marks the RPH edited
+// when a heading other than the reflection changed: typing the reflection after the lesson is not editing the plan. An edit is
+// free: it never asks the AI. A refused one shows the page again with what was typed and keeps the RPH as it was.
+func (a *App) saveRPH(w http.ResponseWriter, r *http.Request, acc teacherAccess) {
+	l, lang, date, ref, ok := a.rphRequest(w, r)
+	if !ok {
+		return
+	}
+	row, ok, err := a.readRPH(r.Context(), l.ID, date, ref)
+	if err != nil {
+		a.serverError(w, r, err)
+		return
+	}
+	if !ok {
+		a.notFound(w, r)
+		return
+	}
+	_ = r.ParseForm()
+	problem := ""
+	for i, key := range rphFields {
+		v := strings.TrimSpace(strings.ReplaceAll(r.PostForm.Get(key), "\r\n", "\n"))
+		row.F[i] = v
+		if problem == "" && utf8.RuneCountInString(v) > maxRPHText {
+			problem = text.T(lang, "rph.err.long", text.T(row.Language, "rph.h."+key), maxRPHText)
+		}
+	}
+	// A phrase the Teacher clicked goes on a line of its own at the end of the reflection, in the RPH's language.
+	n, err := strconv.Atoi(r.PostForm.Get("phrase"))
+	phrase := err == nil && n >= 1 && n <= rphPhrases
+	if phrase {
+		row.F[11] = strings.TrimSpace(row.F[11] + "\n" + text.T(row.Language, "rph.phrase."+strconv.Itoa(n)))
+	}
+	if problem == "" && utf8.RuneCountInString(row.F[11]) > maxRPHText {
+		problem = text.T(lang, "rph.err.long", text.T(row.Language, "rph.h.reflection"), maxRPHText)
+	}
+	if problem != "" {
+		a.showRPH(w, r, acc, http.StatusUnprocessableEntity, row, date, ref, problem)
+		return
+	}
+	// The columns are rphFields, a fixed list: the form only ever supplies values.
+	set, same := "", ""
+	args := []any{l.ID, date, ref}
+	for i, key := range rphFields {
+		args = append(args, row.F[i])
+		set += fmt.Sprintf(", %s = $%d", key, len(args))
+		if key != "reflection" {
+			same += fmt.Sprintf(", $%d::text", len(args))
+		}
+	}
+	_, err = a.db.ExecContext(r.Context(), `UPDATE rphs SET edited_at = CASE WHEN (`+strings.Join(rphFields[:11], ", ")+`) IS DISTINCT FROM (`+same[2:]+`) THEN now() ELSE edited_at END`+set+
+		` WHERE learner_id = $1 AND on_date = $2 AND slot_ref = $3`, args...)
+	if err != nil {
+		a.serverError(w, r, fmt.Errorf("save RPH: %w", err))
+		return
+	}
+	if phrase {
+		http.Redirect(w, r, rphAddress(date, ref)+"#reflection", http.StatusSeeOther)
+		return
+	}
+	http.Redirect(w, r, rphAddress(date, ref), http.StatusSeeOther)
+}
+
+// deleteRPH deletes the RPH, which empties its Slot on that date again, and returns to the week. It never touches the Slot's
+// RPHs on other dates. Whether a deleted RPH gives back its place in the Weekly RPH limit is for #671's own record of writes.
+func (a *App) deleteRPH(w http.ResponseWriter, r *http.Request, acc teacherAccess) {
+	l, _, date, ref, ok := a.rphRequest(w, r)
+	if !ok {
+		return
+	}
+	res, err := a.db.ExecContext(r.Context(), `DELETE FROM rphs WHERE learner_id = $1 AND on_date = $2 AND slot_ref = $3`, l.ID, date, ref)
+	if err != nil {
+		a.serverError(w, r, fmt.Errorf("delete RPH: %w", err))
+		return
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		a.notFound(w, r)
+		return
+	}
+	http.Redirect(w, r, portalPath+"/week/"+date.Format(time.DateOnly), http.StatusSeeOther)
 }
 
 // appendNew appends line to lines unless it is blank or there already.
@@ -296,6 +445,8 @@ type rphWritePage struct {
 	NoDSKP    bool
 	CanUpload bool   // the Teacher may upload the DSKP that is missing
 	Notice    string // what a Teacher who cannot is told
+	Left      string // how many RPHs the Teacher has left, "" when none is shown
+	Spent     bool   // none is left: Error says why, and there is nothing to write
 }
 
 // teacherWrite is the page to Write one RPH, and what Write posts: a GET shows the Slot's DSKP with the next Standard
@@ -316,7 +467,7 @@ func (a *App) teacherWrite(w http.ResponseWriter, r *http.Request, acc teacherAc
 		http.Redirect(w, r, address, http.StatusSeeOther)
 		return
 	}
-	s, start, ok, err := a.slotOn(r.Context(), acc, l.ID, date, ref)
+	s, _, ok, err := a.slotOn(r.Context(), acc, l.ID, date, ref)
 	if err != nil {
 		a.serverError(w, r, err)
 		return
@@ -350,6 +501,17 @@ func (a *App) teacherWrite(w http.ResponseWriter, r *http.Request, acc teacherAc
 		return
 	}
 	p.DSKP, p.SKs = d, sks
+	left, err := a.rphLeftOf(r.Context(), acc, l.ID)
+	if err != nil {
+		a.serverError(w, r, err)
+		return
+	}
+	p.Left = left.leftText(lang)
+	if left != nil && left.Left == 0 {
+		p.Spent, p.Error = true, left.limitText(lang)
+		a.render(w, r, map[bool]int{false: http.StatusOK, true: http.StatusUnprocessableEntity}[post], "teachers_rph_write", p)
+		return
+	}
 	var all []rphSP // the standards in the DSKP's order, with the SK each belongs to
 	var owner []int
 	for i, sk := range sks {
@@ -411,10 +573,23 @@ func (a *App) teacherWrite(w http.ResponseWriter, r *http.Request, acc teacherAc
 		kandungan = appendNew(kandungan, sk.Code+" "+sk.Text)
 		pembelajaran, codes = append(pembelajaran, sp.Code+" "+sp.Text), append(codes, sp.Code)
 	}
-	if err := a.mayWriteRPH(r.Context(), acc, l.ID, start); err != nil { // the Weekly RPH limit (#671) refuses here, before any AI cost
+	release, err := a.mayWriteRPH(r.Context(), acc, l.ID) // the Weekly RPH limit refuses here, before any AI cost
+	if errors.Is(err, errRPHLimit) {                      // used up since the page was read, or by a write still in progress
+		left.Left = 0
+		p.Spent, p.Error, p.Left = true, left.limitText(lang), left.leftText(lang)
+		a.render(w, r, http.StatusUnprocessableEntity, "teachers_rph_write", p)
+		return
+	}
+	if err != nil {
 		a.serverError(w, r, err)
 		return
 	}
+	kept := false
+	defer func() { // a write that stores nothing gives its place back
+		if !kept {
+			release()
+		}
+	}()
 	h, err := aiwriter.WriteRPH(r.Context(), a.writer, req)
 	if err != nil {
 		if !errors.Is(err, context.Canceled) {
@@ -425,7 +600,7 @@ func (a *App) teacherWrite(w http.ResponseWriter, r *http.Request, acc teacherAc
 		a.render(w, r, http.StatusServiceUnavailable, "teachers_rph_write", p)
 		return
 	}
-	_, err = a.db.ExecContext(r.Context(), `
+	saved, err := a.db.ExecContext(r.Context(), `
 		INSERT INTO rphs (learner_id, on_date, slot_ref, start_min, end_min, subject, year, classes, murid, dskp_id, language, sp_codes,
 			topic, standard_kandungan, standard_pembelajaran, objectives, success_criteria, activity_start, activity_development,
 			activity_closing, bbm, emk, assessment)
@@ -438,5 +613,8 @@ func (a *App) teacherWrite(w http.ResponseWriter, r *http.Request, acc teacherAc
 		a.serverError(w, r, fmt.Errorf("save RPH: %w", err))
 		return
 	}
+	// Another press of Write for this Slot may have stored its RPH first: then nothing was stored here, and nothing is counted.
+	n, _ := saved.RowsAffected()
+	kept = n > 0
 	http.Redirect(w, r, address, http.StatusSeeOther)
 }

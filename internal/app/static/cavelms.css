@@ -1915,6 +1915,7 @@ button.folder-live { background: none; border: 0; padding: 0; color: inherit; fo
 .wk-step:hover { border-color: var(--brand-ink); }
 .wk-step .i { width: 1.1rem; height: 1.1rem; }
 .wk-count { margin-top: var(--space-5); font-size: var(--fs-ui); color: var(--ink-2); }
+.wk-left, .rw-left { margin-top: var(--space-2); font-size: var(--fs-ui); font-weight: 600; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .wk-count strong { font-family: var(--font-display); font-size: var(--fs-heading); color: var(--text); font-variant-numeric: tabular-nums; }
 .wk-holiday { margin-top: var(--space-5); border-radius: var(--radius-lg); padding: var(--space-3) var(--space-4); background: var(--brand-gold-soft); font-size: var(--fs-ui); }
 .wk-days { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-4); margin-top: var(--space-5); }
@@ -1963,7 +1964,8 @@ button.folder-live { background: none; border: 0; padding: 0; color: inherit; fo
 }
 /* === Page: Teachers Portal, writing an RPH (#669) ===
    A Slot in the week offers Write, or Open RPH once written; the write page ticks the next Standard Pembelajaran; a written RPH
-   is read here as its KPM headings, each with its own text (editing comes with #670). Ported from the approved #664 mock. */
+   is edited here as its KPM headings, each a box of its own, with the reflection's phrases, Rewrite, Copy and Delete (#670), and
+   its Slot's copy page. Ported from the approved #664 mock. */
 .sched-item { margin-bottom: var(--space-3); }
 .sched-item .sched-slot { margin-bottom: var(--space-1); }
 .sched-act { width: 100%; }
@@ -1989,11 +1991,27 @@ button.folder-live { background: none; border: 0; padding: 0; color: inherit; fo
 .rv-meta { margin-top: var(--space-4); }
 .chip { display: inline-flex; align-items: center; font-size: var(--fs-meta); font-weight: 700; padding: var(--space-1) var(--space-3); border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--subj) 14%, var(--surface)); color: color-mix(in srgb, var(--subj) 72%, var(--brand-ink)); }
-.rv-body { margin-top: var(--space-5); display: grid; gap: var(--space-4); max-width: 48rem; }
-.rv-h h2 { font-size: var(--fs-ui); font-weight: 700; margin-bottom: var(--space-1); }
-.rv-text { white-space: pre-line; border: 1px solid var(--line); border-radius: var(--radius-lg); padding: var(--space-3) var(--space-4); background: var(--surface); line-height: 1.5; }
-.rv-empty { border: 1.5px dashed var(--line-strong); color: var(--muted); background: none; }
-.rv-foot { margin-top: var(--space-5); font-size: var(--fs-meta); color: var(--muted); }
+.re-body { margin-top: var(--space-5); display: grid; gap: var(--space-4); max-width: 48rem; }
+.re-body label { display: block; font-size: var(--fs-ui); font-weight: 700; margin-bottom: var(--space-1); }
+.re-body textarea { width: 100%; min-height: 5.5rem; font: inherit; font-size: var(--fs-body); line-height: 1.5; padding: var(--space-3); border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--bg); color: var(--text); resize: vertical; }
+.re-body textarea:focus { outline: 2px solid var(--brand-ink); box-shadow: var(--focus); }
+.re-refl { border: 1.5px dashed var(--line-strong); border-radius: var(--radius-lg); padding: var(--space-4); }
+.re-actions { display: flex; gap: var(--space-2); flex-wrap: wrap; margin-top: var(--space-5); }
+.sched-kept { border: 1px dashed var(--line-strong); border-radius: var(--radius-lg); padding: var(--space-3); margin-bottom: var(--space-3); background: var(--surface); }
+.sched-kept h3 { font-size: var(--fs-ui); font-weight: 700; line-height: 1.3; margin-top: var(--space-1); }
+.sched-kept p { font-size: var(--fs-meta); }
+.sched-kept .sched-act { margin-top: var(--space-2); }
+.cp-week { margin-top: var(--space-5); }
+.cp-week h2 { font-size: var(--fs-title); }
+.cp-day { margin-top: var(--space-4); max-width: 24rem; }
+.cp-day > h3 { font-size: var(--fs-ui); font-weight: 700; margin-bottom: var(--space-2); }
+.cp-day > h3 span { font-weight: 400; color: var(--muted); }
+.re-hint { margin-top: var(--space-3); font-size: var(--fs-meta); color: var(--muted); }
+.re-phrases { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-2); }
+.re-phrases button { font: inherit; font-size: var(--fs-meta); padding: var(--space-1) var(--space-3); border-radius: var(--radius-pill); border: 1px solid var(--line-strong); background: var(--bg); color: var(--ink-2); cursor: pointer; text-align: left; }
+.re-phrases button:hover { border-color: var(--brand-ink); color: var(--text); }
+.sched-bare { display: inline-block; margin-top: var(--space-1); font-size: var(--fs-meta); font-weight: 600; color: var(--brand-gold-deep); }
+.re-save { position: sticky; bottom: 0; display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); padding: var(--space-3) 0; background: var(--bg); border-top: 1px solid var(--line); font-size: var(--fs-meta); color: var(--muted); }
 @media (max-width: 720px) {
   .rw-slot { max-width: none; }
   .rw-sk { padding: var(--space-3); }

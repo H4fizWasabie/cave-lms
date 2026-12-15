@@ -8,10 +8,36 @@
       <div class="wk-nav"><a class="btn btn-quiet" href="/teachers/week/{{.Week}}"><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-caret-left"/></svg>{{t .Lang "rph.back"}}</a></div>
     </div>
     <p class="rv-meta s{{.Hue}}"><span class="chip">{{.Subject}} · {{t .Lang (print "teachers.year." .Year)}}</span></p>
-    <div class="rv-body" lang="{{.Language}}">
-      {{- range .Headings}}
-      <section class="rv-h"><h2>{{.Label}}</h2><p class="rv-text{{if .Empty}} rv-empty{{end}}">{{if .Empty}}{{t $.Lang "rph.reflection-empty"}}{{else}}{{.Text}}{{end}}</p></section>
-      {{- end}}
+    <div class="re-actions">
+      <a class="btn btn-quiet btn-sm" href="{{.Address}}/copy"><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-stack"/></svg>{{t .Lang "rph.copy"}}</a>
+      <form method="post" action="{{.Address}}/rewrite" data-busy><button class="btn btn-quiet btn-sm" data-confirm="{{t .Lang "rph.rewrite.confirm"}}"><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-pencil-simple"/></svg>{{t .Lang "rph.rewrite"}}</button></form>
+      <form method="post" action="{{.Address}}/delete"><button class="btn btn-danger btn-sm" data-confirm="{{t .Lang "rph.delete.confirm"}}"><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-trash"/></svg>{{t .Lang "rph.delete"}}</button></form>
     </div>
-    <p class="rv-foot">{{t .Lang "rph.written" .Written}}</p>
+    <form class="re-body" method="post" action="{{.Address}}">
+      {{with .Error}}<p class="field-err" role="alert">{{.}}</p>{{end}}
+      {{- range .Fields}}
+      {{- if eq .Key "reflection"}}
+      <div class="re-refl" id="reflection" lang="{{$.Language}}">
+        <label for="rph-{{.Key}}">{{.Label}}</label>
+        <textarea id="rph-{{.Key}}" name="{{.Key}}" rows="{{.Rows}}" maxlength="{{$.Max}}" placeholder="{{t $.Lang "rph.reflection-hint"}}">{{.Text}}</textarea>
+        <p class="re-hint" lang="{{$.Lang}}">{{t $.Lang "rph.phrase-hint"}}</p>
+        <div class="re-phrases">
+          {{- range $.Phrases}}
+          <button type="submit" name="phrase" value="{{.Key}}">{{.Text}}</button>
+          {{- end}}
+        </div>
+      </div>
+      {{- else}}
+      <div class="re-f" lang="{{$.Language}}">
+        <label for="rph-{{.Key}}">{{.Label}}</label>
+        <textarea id="rph-{{.Key}}" name="{{.Key}}" rows="{{.Rows}}" maxlength="{{$.Max}}">{{.Text}}</textarea>
+      </div>
+      {{- end}}
+      {{- end}}
+      <div class="re-save">
+        <span>{{t .Lang "rph.written" .Written}}{{if .Edited}} · {{t .Lang "rph.edited" .Edited}}{{end}}</span>
+        <button class="btn btn-solid" type="submit">{{t .Lang "rph.save"}}</button>
+      </div>
+    </form>
+    <script src="{{static "forms.js"}}" defer></script>
 {{end}}

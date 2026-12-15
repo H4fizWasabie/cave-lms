@@ -1,0 +1,37 @@
+{{define "title"}}{{t .Lang "rph.copy"}} · {{t .Lang "teachers.title"}}{{end}}
+{{define "content"}}
+    <div class="wk-head">
+      <div>
+        <h1>{{t .Lang "rph.copy"}}</h1>
+        <p>{{.Subject}} · {{.Classes}} · {{.Day}} · {{.When}}</p>
+      </div>
+      <div class="wk-nav"><a class="btn btn-quiet" href="{{.Address}}"><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-caret-left"/></svg>{{t .Lang "rph.copy.back"}}</a></div>
+    </div>
+    <p class="rw-hint">{{t .Lang "rph.copy.hint"}}</p>
+    {{with .Error}}<p class="field-err" role="alert">{{.}}</p>{{end}}
+    <div class="wk-head cp-week">
+      <div>
+        <h2>{{.Heading}}</h2>
+        <p>{{.Sub}}</p>
+      </div>
+      <div class="wk-nav">
+        <a class="wk-step" href="{{.Address}}/copy?week={{.Prev}}" aria-label="{{t .Lang "teachers.week.prev"}}"><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-caret-left"/></svg></a>
+        <a class="wk-step" href="{{.Address}}/copy?week={{.Next}}" aria-label="{{t .Lang "teachers.week.next"}}"><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-caret-right"/></svg></a>
+      </div>
+    </div>
+    {{- range $day := .Days}}
+    <section class="cp-day">
+      <h3>{{.Name}} <span>{{.Date}}</span></h3>
+      {{- range .Targets}}
+      <form class="sched-item" method="post" action="{{$.Address}}/copy">
+        <div class="sched-slot s{{.Hue}}"><span class="sched-time">{{.When}}</span><h3>{{.Subject}} · {{t $.Lang (print "teachers.year." .Year)}}</h3><p>{{.Classes}}</p>{{if .Murid}}<p>{{t $.Lang "teachers.schedule.murid" .Murid}}</p>{{end}}</div>
+        <input type="hidden" name="date" value="{{$day.ISO}}">
+        <input type="hidden" name="ref" value="{{.Ref}}">
+        <button class="btn btn-ghost btn-sm sched-act">{{t $.Lang "rph.copy.here"}}</button>
+      </form>
+      {{- end}}
+    </section>
+    {{- else}}
+    <p class="sched-none">{{t .Lang "rph.copy.none"}}</p>
+    {{- end}}
+{{end}}
