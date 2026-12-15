@@ -340,7 +340,15 @@ class Client:
         return status, resp.headers, resp.read().decode("utf-8", "replace")
 
     def admin_get(self, path):
-        status, headers, page = self.request("GET", path)
+        for attempt in range(5):  # a GET can be tried again: a long run outlives the odd network blip
+            try:
+                status, headers, page = self.request("GET", path)
+                break
+            except (urllib.error.URLError, OSError) as e:
+                if attempt == 4:
+                    raise
+                print("  %s: %s, trying again in %d s" % (path, getattr(e, "reason", e), 15 * (attempt + 1)))
+                time.sleep(15 * (attempt + 1))
         if status in (301, 302, 303) or status == 403:
             raise SessionLost("%s answered %d (%s): not logged in as the Admin" % (path, status, headers.get("Location", "")))
         return status, page
