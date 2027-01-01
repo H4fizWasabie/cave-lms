@@ -141,7 +141,7 @@ func TestAWeeklyReport(t *testing.T) {
 	p.markDays(pupil, 9, 9, "late")
 	p.markDays(pupil, 10, 10, "missed")
 	_, body = p.teacher.get(path)
-	expectAll(t, body, "<strong>67%</strong>", "<strong>33%</strong>", "2 of 3 marked days", "1 of 3 marked days", "Days not marked yet: 4")
+	expectAll(t, body, `<strong class="num">67%</strong>`, `<strong class="num">33%</strong>`, "2 of 3 marked days", "1 of 3 marked days", "Days not marked yet: 4")
 
 	// A draft, with the browser's line ends.
 	draft := reportForm("note", " Baris satu\r\nBaris dua ", "action", "Ingatkan", "cannot_"+p.indicator(4), "yes", "summary", "not a weekly field")
@@ -206,8 +206,8 @@ func TestAClosingReport(t *testing.T) {
 	res, body = p.teacher.get(path)
 	expectStatus(t, res, body, http.StatusOK, "Book 1 closing report")
 	// 15 of 19 marked days filled in, 8 of them on the day; 11 of the 30 not marked.
-	expectAll(t, body, "<strong>79%</strong>", "<strong>42%</strong>", "15 of 19 marked days", "8 of 19 marked days", "Days not marked yet: 11",
-		"Days 15 to 21", "Days 29 to 30", "Suggestions for Book 2", ">Closing<small>", "Submit report", "No marks yet", "Days not marked yet: 3", "Days not marked yet: 7", "Character Development", "<b>100%</b>", "<b>0%</b>")
+	expectAll(t, body, `<strong class="num">79%</strong>`, `<strong class="num">42%</strong>`, "15 of 19 marked days", "8 of 19 marked days", "Days not marked yet: 11",
+		"Days 15 to 21", "Days 29 to 30", "Suggestions for Book 2", ">Closing<small>", "Submit report", "No marks yet", "Days not marked yet: 3", "Days not marked yet: 7", "Character development", `<b class="num">100%</b>`, `<b class="num">0%</b>`)
 	p.teacher.posted(path, reportForm("summary", "Baik", "achievements", "Tujuh hari", "improvements", "Malam", "suggestions", "Masa tetap", "note", "not a closing field"))
 	if n := p.number(`SELECT count(*) FROM pupil_reports WHERE number = 5 AND summary = 'Baik' AND achievements = 'Tujuh hari' AND improvements = 'Malam' AND suggestions = 'Masa tetap' AND note = ''`); n != 1 {
 		t.Fatal("the closing draft was not saved")
@@ -271,7 +271,7 @@ func TestTheCharacterBaseline(t *testing.T) {
 	_, body = p.get(path)
 	expectNone(t, body, "submitted on Day")
 
-	// Submitted on or after the pupil's first day, and the page says so. Closed Workbooks do not close it.
+	// Submitted on or after the pupil's first day, and the page says so. Closed Pupil workbooks do not close it.
 	late := p.addPupil(p.teacher, p.f.schoolOne, "Balqis Contoh")
 	p.onDay(40)
 	p.teacher.posted(p.report(late, 0), p.baselineForm("submit", "yes"))
@@ -293,12 +293,12 @@ func TestAReportOutsideThePupilsDaysIsNotNeeded(t *testing.T) {
 	// A week they took part in for only some days counts those alone.
 	p.markDays(pupil, 31, 34, "on_day")
 	res, body = p.teacher.get(p.report(pupil, 6))
-	expectStatus(t, res, body, http.StatusOK, "<strong>100%</strong>")
+	expectStatus(t, res, body, http.StatusOK, `<strong class="num">100%</strong>`)
 	expectAll(t, body, "4 of 4 marked days", "Not needed")
 	expectNone(t, body, "Days not marked yet")
 	p.teacher.posted(p.report(pupil, 6), reportForm("submit", "yes"))
 
-	// The Workbook's closing report counts Days 10 to 30, and shows the first week as not needed.
+	// The Pupil workbook's closing report counts Days 10 to 30, and shows the first week as not needed.
 	p.markDays(pupil, 10, 30, "late")
 	res, body = p.get(p.report(pupil, 5))
 	expectStatus(t, res, body, http.StatusOK, "21 of 21 marked days")
@@ -312,7 +312,7 @@ func TestAWorkbooksReportsCloseForTeachers(t *testing.T) {
 	p.teacher.posted(p.report(pupil, 4), reportForm("note", "Hari 37"))
 	p.onDay(38)
 	res, body := p.teacher.get(p.report(pupil, 4))
-	expectStatus(t, res, body, http.StatusOK, "This workbook is closed")
+	expectStatus(t, res, body, http.StatusOK, "This pupil workbook is closed")
 	expectAll(t, body, "Hari 37", "Overdue")
 	expectNone(t, body, "<textarea", `type="checkbox"`)
 	p.rejected(p.teacher, p.report(pupil, 4), reportForm("note", "Hari 38"), "is closed")

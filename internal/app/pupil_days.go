@@ -37,24 +37,28 @@ func (p pupil) takesPart(day int) bool {
 	return p.FromDay <= day && (p.LeftDay == 0 || day <= p.LeftDay)
 }
 
-// bookOf is the Workbook of Day day, 1 to cohortDays.
+// bookOf is the Pupil workbook of Day day, 1 to cohortDays.
 func bookOf(day int) int { return (day-1)/phaseDays + 1 }
 
-// marksOn is the pupils' marks for Day day, by pupil ID.
-func marksOn(ctx context.Context, q querier, ids []int64, day int) (map[int64]string, error) {
-	rows, err := q.QueryContext(ctx, `SELECT pupil_id, mark FROM pupil_days WHERE pupil_id = ANY($1) AND day = $2`, ids, day)
+// marksOf are the marks of the pupils for Days from to to, by pupil ID and then day.
+func marksOf(ctx context.Context, q queryer, ids []int64, from, to int) (map[int64]map[int]string, error) {
+	rows, err := q.QueryContext(ctx, `SELECT pupil_id, day, mark FROM pupil_days WHERE pupil_id = ANY($1) AND day BETWEEN $2 AND $3`, ids, from, to)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	marks := map[int64]string{}
+	marks := map[int64]map[int]string{}
 	for rows.Next() {
 		var id int64
+		var day int
 		var mark string
-		if err := rows.Scan(&id, &mark); err != nil {
+		if err := rows.Scan(&id, &day, &mark); err != nil {
 			return nil, err
 		}
-		marks[id] = mark
+		if marks[id] == nil {
+			marks[id] = map[int]string{}
+		}
+		marks[id][day] = mark
 	}
 	return marks, rows.Err()
 }
@@ -113,13 +117,13 @@ func (a *App) renderDays(w http.ResponseWriter, r *http.Request, status int, v p
 	for i, pu := range pupils {
 		ids[i] = pu.ID
 	}
-	marks, err := marksOn(ctx, a.db, ids, day)
+	marks, err := marksOf(ctx, a.db, ids, day, day)
 	if err != nil {
 		a.serverError(w, r, err)
 		return
 	}
 	for _, pu := range pupils {
-		p.Rows = append(p.Rows, dayRow{pu, marks[pu.ID]})
+		p.Rows = append(p.Rows, dayRow{pu, marks[pu.ID][day]})
 	}
 	p.Marked = len(marks)
 	a.render(w, r, status, "pupil_days", p)
@@ -175,12 +179,12 @@ func (a *App) saveDays(w http.ResponseWriter, r *http.Request) {
 		for i, p := range pupils {
 			ids[i] = p.ID
 		}
-		marks, err := marksOn(ctx, tx, ids, day)
+		marks, err := marksOf(ctx, tx, ids, day, day)
 		if err != nil {
 			return err
 		}
 		for _, p := range pupils {
-			mark, was := r.PostFormValue("mark_"+strconv.FormatInt(p.ID, 10)), marks[p.ID]
+			mark, was := r.PostFormValue("mark_"+strconv.FormatInt(p.ID, 10)), marks[p.ID][day]
 			if !p.takesPart(day) || !slices.Contains(dayMarks, mark) || mark == was {
 				continue
 			}

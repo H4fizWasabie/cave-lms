@@ -2,12 +2,12 @@ package app
 
 import "time"
 
-// ADAM 6M's calendar, as pure functions. Days are the Cohort's, Day 1 being its start date (cohortDay). A Workbook
+// ADAM 6M's calendar, as pure functions. Days are the Cohort's, Day 1 being its start date (cohortDay). A Pupil workbook
 // covers phaseDays of them and has five reports: four weekly and a closing one.
 const (
 	reportCount  = 15
 	reportsABook = 5
-	graceDays    = 7 // a Workbook's records stay open to the teacher this long after its last day
+	graceDays    = 7 // a Pupil workbook's records stay open to the teacher this long after its last day
 )
 
 // The status of one report of one pupil; the words are the catalog keys "pupils.report.<code>".
@@ -32,7 +32,7 @@ const (
 type scheduled struct {
 	Number, Book int
 	Week         int // 1 to 4, 0 for a closing report
-	From, To     int // the days it counts: its week, or the whole Workbook for a closing report
+	From, To     int // the days it counts: its week, or the whole Pupil workbook for a closing report
 	Opens, Due   int // it can be written from Opens, and is due on Due
 }
 
@@ -86,16 +86,16 @@ func (r scheduled) status(fromDay, leftDay, today int, saved, submitted bool) st
 	return reportNotYet
 }
 
-// lastEditDay is the last day on which the teacher may write Workbook book's records; after it only the Admin.
+// lastEditDay is the last day on which the teacher may write Pupil workbook book's records; after it only the Admin.
 func lastEditDay(book int) int { return book*phaseDays + graceDays }
 
-// bookOpen is whether the teacher may still write Workbook book's records on Day today.
+// bookOpen is whether the teacher may still write Pupil workbook book's records on Day today.
 func bookOpen(book, today int) bool { return today <= lastEditDay(book) }
 
 // dayDate is the date of Day day of a track starting on startsOn.
 func dayDate(startsOn time.Time, day int) time.Time { return startsOn.AddDate(0, 0, day-1) }
 
-// currentReport is the report whose days Day today falls on: the first before Day 1, the last after Day 90. A Workbook's
+// currentReport is the report whose days Day today falls on: the first before Day 1, the last after Day 90. A Pupil workbook's
 // Days 29 and 30 belong to its closing report.
 func currentReport(today int) int {
 	d := min(max(today, 1), cohortDays) - 1
@@ -113,7 +113,7 @@ func nextReport(today int) int {
 }
 
 // pupilStatus is the status on Day today of a pupil with the reports of submitted, by number. One who left stays Left;
-// any other is Active until the last Workbook closes, then Completed when every report they needed was submitted. The
+// any other is Active until the last Pupil workbook closes, then Completed when every report they needed was submitted. The
 // baseline is not one of the 15.
 func pupilStatus(fromDay, leftDay, today int, submitted func(number int) bool) string {
 	switch {

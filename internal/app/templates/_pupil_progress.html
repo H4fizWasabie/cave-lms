@@ -1,13 +1,17 @@
 {{/* Parts of ADAM 6M's dashboards (pupil_progress.go): the programme's page, a School's and a pupil's. */}}
 {{define "pupil-figures"}}
-      <div class="pupil-figures">{{range .}}<div class="card"><span>{{.Label}}</span><strong>{{.Value}}</strong>{{range .Notes}}<small>{{.}}</small>{{end}}</div>{{end}}</div>
+      <div class="pupil-figures">{{range .}}<div class="card"><span>{{.Label}}</span><strong class="num">{{.Value}}</strong>{{range .Notes}}<small>{{.}}</small>{{end}}</div>{{end}}</div>
 {{end}}
 
-{{/* pupil-rates are a row's Completion and Consistency cells; pass (args days-counted .Lang). */}}
+{{/* pupil-bar is a rate drawn, with its number: (args percent gold). */}}
+{{define "pupil-bar"}}<span class="pupil-barline"><span class="pupil-bar{{if index . 1}} pupil-bar-gold{{end}}"><i style="width:{{index . 0}}%"></i></span><b class="num">{{index . 0}}%</b></span>{{end}}
+
+{{/* pupil-rates are a row's Completion and Consistency cells; pass (args days-counted .Lang). Both say how many days are
+   unmarked, as either may be read alone. */}}
 {{define "pupil-rates"}}{{$d := index . 0}}{{$lang := index . 1}}
 {{- if $d.Marked}}
-            <td data-label="Completion"><span><span class="pupil-meter"><span><i style="width:{{$d.Completion}}%"></i></span><b>{{$d.Completion}}%</b></span>{{if $d.Unmarked}}<small>{{tn $lang "pupils.dash.unmarked" $d.Unmarked}}</small>{{end}}</span></td>
-            <td data-label="Consistency"><span><span class="pupil-meter is-consistency"><span><i style="width:{{$d.Consistency}}%"></i></span><b>{{$d.Consistency}}%</b></span></span></td>
+            <td data-label="{{t $lang "pupils.dash.completion"}}"><span>{{template "pupil-bar" (args $d.Completion false)}}{{if $d.Unmarked}}<small>{{tn $lang "pupils.dash.unmarked" $d.Unmarked}}</small>{{end}}</span></td>
+            <td data-label="{{t $lang "pupils.dash.consistency"}}"><span>{{template "pupil-bar" (args $d.Consistency true)}}{{if $d.Unmarked}}<small>{{tn $lang "pupils.dash.unmarked" $d.Unmarked}}</small>{{end}}</span></td>
 {{- else}}
             <td data-label="{{t $lang "pupils.dash.averages"}}" colspan="2"><span class="muted">{{t $lang "pupils.dash.no-marks"}}{{if $d.Unmarked}}<small>{{tn $lang "pupils.dash.unmarked" $d.Unmarked}}</small>{{end}}</span></td>
 {{- end}}
@@ -16,7 +20,7 @@
 {{/* pupil-trend is the weekly chart, its values also as a list for screen readers; pass (args .Trend .Lang whose). */}}
 {{define "pupil-trend"}}{{$c := index . 0}}{{$lang := index . 1}}
         <section class="card">
-          <div class="pupil-card-head"><h2 class="pupil-h">{{t $lang "pupils.dash.trend"}}</h2><small class="muted">{{index . 2}}</small></div>
+          <div class="card-head"><h2 class="pupil-h">{{t $lang "pupils.dash.trend"}}</h2><small class="muted">{{index . 2}}</small></div>
           {{- if $c.Marked}}
           <div class="pupil-chart{{if ge (len $c.Weeks) 5}} is-long{{end}}" tabindex="0" role="group" aria-label="{{t $lang "pupils.dash.trend"}}">
             <svg viewBox="-14 -12 574 216" aria-hidden="true">
@@ -35,9 +39,9 @@
               {{- end}}
             </svg>
           </div>
-          <p class="pupil-legend"><span><i class="pupil-swatch" aria-hidden="true"></i>Completion</span><span><i class="pupil-swatch is-consistency" aria-hidden="true"></i>Consistency</span></p>
+          <p class="pupil-legend"><span><i class="pupil-swatch" aria-hidden="true"></i>{{t $lang "pupils.dash.completion"}}</span><span><i class="pupil-swatch is-consistency" aria-hidden="true"></i>{{t $lang "pupils.dash.consistency"}}</span></p>
           {{- else}}
-          <p class="muted">{{t $lang "pupils.dash.no-marks"}}</p>
+          <p class="empty">{{t $lang "pupils.dash.no-marks"}}</p>
           {{- end}}
           {{- if $c.Unmarked}}
           <p class="note">{{tn $lang "pupils.dash.weeks-unmarked" $c.Unmarked}}</p>
@@ -48,7 +52,7 @@
 
 {{define "pupil-character"}}
         <section class="card">
-          <div class="pupil-card-head"><h2 class="pupil-h">{{t .Lang "pupils.dash.character"}}</h2><span class="badge badge-joined">{{t .Lang "pupils.dash.character-wait"}}</span></div>
+          <div class="card-head"><h2 class="pupil-h">{{t .Lang "pupils.dash.character"}}</h2><span class="badge badge-joined">{{t .Lang "report.rubric-waits"}}</span></div>
           <p class="note">{{t .Lang "pupils.dash.character-note"}}</p>
         </section>
 {{end}}
@@ -65,13 +69,13 @@
           </div>{{end}}
         </div>
         <p class="pupil-legend">
-          <span><i class="pupil-d-on_day" aria-hidden="true"></i>{{t .Lang "pupils.dash.mark.on_day"}}</span>
-          <span><i class="pupil-d-late" aria-hidden="true"></i>{{t .Lang "pupils.dash.mark.late"}}</span>
-          <span><i class="pupil-d-missed" aria-hidden="true"></i>{{t .Lang "pupils.dash.mark.missed"}}</span>
-          <span><i class="pupil-d-unmarked" aria-hidden="true"></i>{{t .Lang "pupils.dash.mark.unmarked"}}</span>
-          <span><i class="pupil-d-ahead" aria-hidden="true"></i>{{t .Lang "pupils.dash.mark.ahead"}}</span>
+          <span><i class="pupil-d-on_day" aria-hidden="true"></i>{{t .Lang "days.mark.on_day"}}</span>
+          <span><i class="pupil-d-late" aria-hidden="true"></i>{{t .Lang "days.mark.late"}}</span>
+          <span><i class="pupil-d-missed" aria-hidden="true"></i>{{t .Lang "days.mark.missed"}}</span>
+          <span><i class="pupil-d-unmarked" aria-hidden="true"></i>{{t .Lang "days.mark.unmarked"}}</span>
+          <span><i class="pupil-d-ahead" aria-hidden="true"></i>{{t .Lang "days.mark.ahead"}}</span>
           {{- if .Dash.Outside}}
-          <span><i class="pupil-d-outside" aria-hidden="true"></i>{{t .Lang "pupils.dash.mark.outside"}}</span>
+          <span><i class="pupil-d-outside" aria-hidden="true"></i>{{t .Lang "days.mark.outside"}}</span>
           {{- end}}
         </p>
       </section>

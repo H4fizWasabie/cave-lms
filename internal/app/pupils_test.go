@@ -43,11 +43,11 @@ func (p pupilSite) pupilsOf(cohort int64) string { return "/my-cohorts/" + id(co
 func (p pupilSite) pupilPath(pupil int64) string { return p.pupilsOf(p.f.x) + id(pupil) }
 
 func newPupilForm(name string, school int64) url.Values {
-	return url.Values{"consent": {"yes"}, "consent_on": {"2027-02-20"}, "consent_form": {"1"}, "name": {name}, "class": {"6 Bestari"}, "school_id": {id(school)}}
+	return url.Values{"consent": {"yes"}, "consent_on": {"2027-02-20"}, "consent_form": {"1"}, "name": {name}, "class": {"6 Bestari"}, "school_id": {id(school)}, "starts_on": {"2027-03-01"}}
 }
 
 func editedForm(name string, more ...string) url.Values {
-	f := url.Values{"consent_on": {"2027-02-20"}, "consent_form": {"1"}, "name": {name}, "class": {"6 Bestari"}, "from_day": {"1"}}
+	f := url.Values{"consent_on": {"2027-02-20"}, "consent_form": {"1"}, "name": {name}, "class": {"6 Bestari"}, "from_day": {"1"}, "starts_on": {"2027-03-01"}}
 	for i := 0; i+1 < len(more); i += 2 {
 		f.Set(more[i], more[i+1])
 	}
@@ -366,7 +366,7 @@ func TestErasingLeavesNothingOfThePupil(t *testing.T) {
 	expectAll(t, body, "Deleted: Pupil (erased)", "Added: Day marks (erased)", "Changed: Pupil report (erased)", "Consent withdrawn: 10 March 2027")
 	expectNone(t, body, "987654", "Zzyqx", "changes.")
 	_, body = p.getAsking("/admin/changes?kind=pupil", "ms")
-	expectAll(t, body, "Dipadam: Murid (sudah dihapuskan)")
+	expectAll(t, body, "Dipadam: Murid (dipadam)")
 }
 
 func TestTheHistoryLetsOnlyAnErasedPupilsLinesBeEmptied(t *testing.T) {
@@ -421,7 +421,7 @@ func TestAPupilIsSavedOnlyWithTheGuardiansConsent(t *testing.T) {
 		"a future date":   form("consent_on", "2027-03-16"),
 		"year nought":     form("consent_on", "0000-01-01"),
 		"no such form":    form("consent_form", "9"),
-		"an unticked box": {"name": {"Zzyqx Rekaan"}, "school_id": {id(p.f.schoolOne)}},
+		"an unticked box": {"name": {"Zzyqx Rekaan"}, "school_id": {id(p.f.schoolOne)}, "starts_on": {"2027-03-01"}},
 	} {
 		res, body := p.teacher.post(add, bad)
 		if res.StatusCode != http.StatusUnprocessableEntity || !strings.Contains(body, "Nothing has been saved") {
@@ -509,36 +509,121 @@ func TestTheHistoryOfAPupilHasNoNameOrClass(t *testing.T) {
 	}
 }
 
-func TestFirstAndLastDaysCannotLeaveMarksOrSubmittedReportsOutside(t *testing.T) {
+func TestNewFirstAndLastDaysRemoveMissedMarksAndKeepFilledOnes(t *testing.T) {
 	t.Parallel()
-	p := newPupilSite(t, 40)
+	p := newPupilSite(t, 46)
 	pupil := p.addPupil(p.teacher, p.f.schoolOne, "Aiman Rekaan")
 	edit := p.pupilPath(pupil) + "/edit"
-	p.run(`INSERT INTO pupil_days VALUES ($1, 10, 'missed'), ($1, 20, 'on_day')`, pupil)
-	p.run(`INSERT INTO pupil_reports (pupil_id, number, observed_from, assessed_on, submitted_at) VALUES ($1, 0, '2027-02-01', '2027-02-02', now())`, pupil)
-	p.run(`INSERT INTO pupil_reports (pupil_id, number, submitted_at) VALUES ($1, 4, now()), ($1, 6, NULL)`, pupil)
-	for name, days := range map[string][2]string{
-		"a mark before":             {"11", ""},
-		"a mark after":              {"1", "19"},
-		"a submitted report before": {"29", ""},
-		"a submitted report after":  {"1", "21"},
-		"last before first":         {"10", "9"},
+	p.run(`INSERT INTO pupil_days VALUES ($1, 5, 'missed'), ($1, 10, 'on_day'), ($1, 20, 'late'), ($1, 45, 'on_day'), ($1, 46, 'missed')`, pupil)
+	p.run(`INSERT INTO pupil_reports (pupil_id, number, note, submitted_at) VALUES ($1, 1, 'Catatan', now())`, pupil)
+	_, body := p.teacher.get(edit)
+	expectAll(t, body, "Missed marks before the first day or after the last day are removed.")
+	_, body = p.teacher.get(p.pupilsOf(p.f.x) + "new")
+	expectNone(t, body, "are removed")
+
+	// An On the day or Late mark outside refuses, names the days, and removes no Missed mark either.
+	before := p.everything()
+	for name, c := range map[string]struct{ from, left, want string }{
+		"before":            {"11", "", "Look at these days: 10."},
+		"after":             {"1", "19", "Look at these days: 20, 45."},
+		"last before first": {"10", "9", "The first day is from 1 to 90"},
 	} {
-		res, _ := p.teacher.post(edit, editedForm("Aiman Rekaan", "from_day", days[0], "left_day", days[1]))
-		if res.StatusCode != http.StatusUnprocessableEntity {
-			t.Errorf("%s: %d, want 422", name, res.StatusCode)
+		res, body := p.teacher.post(edit, editedForm("Aiman Rekaan", "from_day", c.from, "left_day", c.left))
+		if res.StatusCode != http.StatusUnprocessableEntity || !strings.Contains(body, c.want) {
+			t.Errorf("%s: %d, want 422 with %q", name, res.StatusCode, c.want)
 		}
 	}
-	// The draft of report 6, Days 31 to 37, may lie outside, and so may the baseline's.
-	p.teacher.posted(edit, editedForm("Aiman Rekaan", "from_day", "10", "left_day", "28"))
-	if n := p.number(`SELECT count(*) FROM pupils WHERE from_day = 10 AND left_day = 28`); n != 1 {
-		t.Fatal("the days were not saved")
+	if after := p.everything(); after != before {
+		t.Fatalf("a refused change saved something:\n%s\n%s", before, after)
 	}
+
+	// Left on Day 45 and marked Missed on Day 46; and joined on Day 10. The submitted report of Days 1 to 7 stays.
+	report := func() string {
+		var row string
+		if err := p.db.QueryRow(`SELECT to_jsonb(x) FROM pupil_reports x WHERE number = 1`).Scan(&row); err != nil {
+			t.Fatal(err)
+		}
+		return row
+	}
+	sent := report()
+	p.teacher.posted(edit, editedForm("Aiman Rekaan", "from_day", "10", "left_day", "45"))
+	if n := p.number(`SELECT count(*) FROM pupil_days WHERE day IN (10, 20, 45)`); n != 3 || p.number(`SELECT count(*) FROM pupil_days`) != 3 {
+		t.Fatalf("marks left:\n%s", p.marks())
+	}
+	if n := p.number(`SELECT count(*) FROM change_history WHERE entity = 'pupil_day' AND action = 'delete' AND entity_id = $1
+		AND before->>'day' IN ('5', '46') AND before->>'mark' = 'missed' AND after IS NULL`, pupil); n != 2 {
+		t.Fatalf("%d lines for the removed marks, want 2", n)
+	}
+	if got := report(); got != sent {
+		t.Errorf("the report changed:\n%s\n%s", sent, got)
+	}
+	_, body = p.get("/admin/changes?kind=pupil_day")
+	expectAll(t, words(body), "Deleted: Day marks “A6M-001” Day: 5 Mark: Missed", "Deleted: Day marks “A6M-001” Day: 46 Mark: Missed")
+
 	// With both unchanged, anything else can still be edited.
 	p.run(`INSERT INTO pupil_days VALUES ($1, 80, 'late')`, pupil)
-	p.teacher.posted(edit, editedForm("Aiman Contoh", "from_day", "10", "left_day", "28"))
-	_, body := p.teacher.get(p.pupilPath(pupil))
-	expectAll(t, body, "Left", "Not needed", "First day: 10", "Last day: 28")
+	p.teacher.posted(edit, editedForm("Aiman Contoh", "from_day", "10", "left_day", "45"))
+	_, body = p.teacher.get(p.pupilPath(pupil))
+	expectAll(t, body, "Left", "First day: 10", "Last day: 45")
+
+	// A submitted report that is now outside the pupil's days is not counted.
+	other := p.addPupil(p.teacher, p.f.schoolOne, "Balqis Contoh")
+	p.run(`INSERT INTO pupil_reports (pupil_id, number, submitted_at) VALUES ($1, 8, now())`, other) // Days 45 to 51
+	p.teacher.posted(p.pupilPath(other)+"/edit", editedForm("Balqis Contoh", "left_day", "40"))
+	_, body = p.teacher.get("/my-cohorts/" + id(p.f.x))
+	expectAll(t, body, "0 submitted, 0 draft, 1 not complete")
+
+	// A Missed mark stays when its removal cannot be recorded.
+	p.run(`INSERT INTO pupil_days VALUES ($1, 46, 'missed')`, pupil)
+	p.refuseHistory()
+	res, body := p.teacher.post(edit, editedForm("Aiman Contoh", "from_day", "10", "left_day", "44"))
+	expectStatus(t, res, body, http.StatusUnprocessableEntity, "Look at these days: 45, 80.")
+	p.run(`DELETE FROM pupil_days WHERE day IN (45, 80)`)
+	res, body = p.teacher.post(edit, editedForm("Aiman Contoh", "from_day", "10", "left_day", "44"))
+	expectStatus(t, res, body, http.StatusInternalServerError, "")
+	if n := p.number(`SELECT count(*) FROM pupil_days WHERE day = 46`); n != 1 {
+		t.Error("the mark went without its line of the history")
+	}
+}
+
+func TestAPupilFormMadeForAnotherStartDateIsRefused(t *testing.T) {
+	t.Parallel()
+	p := newPupilSite(t, 15)
+	pupil := p.addPupil(p.teacher, p.f.schoolOne, "Aiman Rekaan")
+	add, edit := p.pupilsOf(p.f.x)+"new", p.pupilPath(pupil)+"/edit"
+	for _, path := range []string{add, edit} {
+		_, body := p.teacher.get(path)
+		expectAll(t, body, `name="starts_on" value="2027-03-01"`)
+	}
+	p.run(`UPDATE cohorts SET starts_on = '2027-03-02' WHERE id = $1`, p.f.x)
+	before := p.everything()
+	for path, form := range map[string]url.Values{add: newPupilForm("Balqis Contoh", p.f.schoolOne), edit: editedForm("Aiman Contoh", "left_day", "10")} {
+		res, body := p.teacher.post(path, form)
+		expectStatus(t, res, body, http.StatusUnprocessableEntity, "The start date has changed, open the page again.")
+		// Sending the same page again is refused again.
+		expectAll(t, body, `name="starts_on" value="2027-03-01"`)
+	}
+	if after := p.everything(); after != before {
+		t.Errorf("something was saved:\n%s\n%s", before, after)
+	}
+}
+
+func TestAddingAPupilWaitsForTheStartDate(t *testing.T) {
+	t.Parallel()
+	p := newPupilSite(t, 15)
+	commit := p.hold(`SELECT 1 FROM cohorts WHERE id = `+id(p.f.x)+` FOR UPDATE`,
+		`UPDATE cohorts SET starts_on = '2027-03-02' WHERE id = `+id(p.f.x))
+	saved := p.whileBlocked(func() *http.Response {
+		res, _ := p.teacher.post(p.pupilsOf(p.f.x)+"new", newPupilForm("Aiman Rekaan", p.f.schoolOne))
+		return res
+	})
+	commit()
+	if got := saved(); got != http.StatusUnprocessableEntity {
+		t.Fatalf("the save = %d, want 422", got)
+	}
+	if n := p.number(`SELECT count(*) FROM pupils`); n != 0 {
+		t.Fatalf("%d pupils were added for the old start date", n)
+	}
 }
 
 func TestTheStartDateStaysOnceAPupilHasRecords(t *testing.T) {

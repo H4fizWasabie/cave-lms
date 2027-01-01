@@ -8,6 +8,7 @@
       </div>
       <form class="form pupil-narrow" method="post" action="/my-cohorts/{{.Cohort.ID}}/pupils/{{if .Pupil.ID}}{{.Pupil.ID}}/edit{{else}}new{{end}}">
         {{with .Error}}<p class="field-err" role="alert">{{.}}</p>{{end}}
+        <input type="hidden" name="starts_on" value="{{.StartsOn}}">
         <div class="card form">
           <h2 class="pupil-h">{{t .Lang "pupils.consent-heading"}}</h2>
           {{if not .Pupil.ID}}<label class="check-card"><input type="checkbox" name="consent" value="yes" required{{if .Form.Consent}} checked{{end}}><span><strong>{{t .Lang "pupils.consent-received"}}</strong><small>{{t .Lang "pupils.consent-keep"}}</small></span></label>{{end}}
@@ -29,6 +30,7 @@
           </div>
           {{if .AskFirstDay}}<div class="field field-half"><label for="from_day">{{t .Lang "pupils.from-day"}}</label><input id="from_day" type="number" name="from_day" value="{{.Form.FromDay}}" min="1" max="90" required></div>{{end}}
           {{if .Pupil.ID}}<div class="field field-half"><label for="left_day">{{t .Lang "pupils.left-day"}}</label><input id="left_day" type="number" name="left_day" value="{{.Form.LeftDay}}" min="1" max="90"></div>{{end}}
+          {{if .Pupil.ID}}<p class="note">{{t .Lang "pupils.days-removed"}}</p>{{end}}
           <p class="note">{{t .Lang "pupils.code-note"}}</p>
         </div>
         <div class="form-foot"><a class="btn btn-quiet" href="/my-cohorts/{{.Cohort.ID}}{{if .Pupil.ID}}/pupils/{{.Pupil.ID}}{{end}}">{{t .Lang "admin.common.cancel"}}</a><button class="btn btn-solid">{{t .Lang "pupils.save"}}</button></div>

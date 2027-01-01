@@ -10,7 +10,7 @@
         {{if .Saved}}<p class="field-ok" role="status">{{t .Lang "days.saved"}}</p>{{end}}
         {{with .Error}}<p class="field-err" role="alert">{{.}}</p>{{end}}
         {{if not .Day}}
-        <p>{{t .Lang "days.before-start" (date .Lang .Cohort.StartsOn)}}</p>
+        <p class="empty">{{t .Lang "days.before-start" (date .Lang .Cohort.StartsOn)}}</p>
         {{else}}
         <div class="pupil-day">
           {{if .Prev}}<a class="btn btn-ghost btn-sm" href="/my-cohorts/{{.Cohort.ID}}/days?day={{.Prev}}">{{t .Lang "pupils.day" .Prev}}</a>{{else}}<span></span>{{end}}
@@ -18,7 +18,7 @@
           {{if .Next}}<a class="btn btn-ghost btn-sm" href="/my-cohorts/{{.Cohort.ID}}/days?day={{.Next}}">{{t .Lang "pupils.day" .Next}}</a>{{else}}<span></span>{{end}}
         </div>
         {{if not .Rows}}
-        <p>{{t .Lang "days.none"}}</p>
+        <p class="empty">{{t .Lang "days.none"}}</p>
         {{else if .Writable}}
         <form method="post" action="/my-cohorts/{{.Cohort.ID}}/days">
           <input type="hidden" name="starts_on" value="{{.Cohort.StartDate}}">
@@ -28,7 +28,7 @@
             {{range .Rows}}
             {{$row := .}}
             <li>
-              <span class="pupil-who">{{.Name}}<small>{{if .Mark}}{{.Code}}{{else}}{{t $.Lang "days.unmarked"}}{{end}}</small></span>
+              <span class="pupil-who">{{.Name}}<small>{{if .Mark}}{{.Code}}{{else}}{{t $.Lang "days.mark.unmarked"}}{{end}}</small></span>
               <span class="pupil-seg" role="radiogroup" aria-label="{{t $.Lang "days.mark-for" .Name}}">
                 {{range $.Marks}}<label><input type="radio" name="mark_{{$row.ID}}" value="{{.}}"{{if eq . $row.Mark}} checked{{end}}><span class="pupil-mark-{{.}}">{{t $.Lang (print "days.mark." .)}}</span></label>{{end}}
               </span>
@@ -36,7 +36,7 @@
             {{end}}
           </ul>
           <div class="pupil-savebar">
-            <span data-count="{{t .Lang "days.count" "{n}" (print (len .Rows))}}">{{t .Lang "days.count" (print .Marked) (print (len .Rows))}}</span>
+            <span class="num" data-count="{{t .Lang "days.count" "{n}" (print (len .Rows))}}">{{t .Lang "days.count" (print .Marked) (print (len .Rows))}}</span>
             <button class="btn btn-solid">{{t .Lang "days.save"}}</button>
           </div>
         </form>
@@ -46,7 +46,7 @@
           {{range .Rows}}
           <li>
             <span class="pupil-who">{{.Name}}<small>{{.Code}}</small></span>
-            <span>{{if .Mark}}<strong class="pupil-mark-{{.Mark}} pupil-marked">{{t $.Lang (print "days.mark." .Mark)}}</strong>{{else}}{{t $.Lang "days.unmarked"}}{{end}}</span>
+            <span>{{if .Mark}}<strong class="pupil-mark-{{.Mark}} pupil-marked">{{t $.Lang (print "days.mark." .Mark)}}</strong>{{else}}{{t $.Lang "days.mark.unmarked"}}{{end}}</span>
           </li>
           {{end}}
         </ul>

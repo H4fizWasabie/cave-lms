@@ -14,7 +14,7 @@ func TestTheFifteenReportsFollowTheSchedule(t *testing.T) {
 		r := scheduledReport(i + 1)
 		book, week := i/5+1, (i+1)%5
 		if r.Number != i+1 || r.Book != book || r.Week != week || r.From != from[i] || r.To != due[i] || r.Opens != opens[i] || r.Due != due[i] {
-			t.Errorf("report %d = %+v, want Workbook %d, week %d, Days %d to %d, open from %d", i+1, r, book, week, from[i], due[i], opens[i])
+			t.Errorf("report %d = %+v, want Pupil workbook %d, week %d, Days %d to %d, open from %d", i+1, r, book, week, from[i], due[i], opens[i])
 		}
 	}
 }
@@ -73,7 +73,7 @@ func TestAWorkbookClosesSevenDaysAfterItsLastDay(t *testing.T) {
 	t.Parallel()
 	for book, last := range map[int]int{1: 37, 2: 67, 3: 97} {
 		if lastEditDay(book) != last || !bookOpen(book, last) || bookOpen(book, last+1) {
-			t.Errorf("Workbook %d is not open through Day %d only", book, last)
+			t.Errorf("Pupil workbook %d is not open through Day %d only", book, last)
 		}
 	}
 	// Day 97 is 97 days on, which cohortDay must say past Day 90.

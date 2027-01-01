@@ -143,7 +143,7 @@ func TestTheDashboardsAgreeWithAHandWorkedExample(t *testing.T) {
 	}
 	expectRows(t, body,
 		"SMK Rekaan Dua 4 8 reports overdue Hidden, fewer than 5 pupils",
-		"SMK Rekaan Satu 5 4 reports overdue 88% 18 days still unmarked 64%")
+		"SMK Rekaan Satu 5 4 reports overdue 88% 18 days still unmarked 64% 18 days still unmarked")
 	expectAll(t, words(body),
 		"Book 1 Being filled in, day 15 of 30.",
 		"Book 2 Starts on Day 31, 31 March 2027.",
@@ -152,7 +152,7 @@ func TestTheDashboardsAgreeWithAHandWorkedExample(t *testing.T) {
 		"Book 1 week 2, Days 8 to 14: Completion 36%, Consistency 30%, 9 days still unmarked",
 		"Book 1 week 3, Days 15 to 21: Completion 20%, Consistency 20%, 3 days still unmarked",
 		"Waiting for the coach's rubric")
-	expectNone(t, body, "Book 1 week 4", "pupils.", "<b>0%", "<strong>0%")
+	expectNone(t, body, "Book 1 week 4", "pupils.", `class="num">0%`)
 
 	res, body = p.teacher.get(p.schoolPath(p.f.schoolOne))
 	expectStatus(t, res, body, http.StatusOK, "SMK Rekaan Satu")
@@ -160,8 +160,8 @@ func TestTheDashboardsAgreeWithAHandWorkedExample(t *testing.T) {
 		t.Error("the School page may be kept by a browser")
 	}
 	for label, want := range map[string]string{
-		"Completion Rate":   "88% 37 of 42 marked days filled in 18 days still unmarked",
-		"Consistency Rate":  "64% 27 of 42 marked days on the day 18 days still unmarked",
+		"Completion Rate":   "88% 37 of 42 marked days filled in, late ones included 18 days still unmarked",
+		"Consistency Rate":  "64% 27 of 42 marked days filled in on the right day 18 days still unmarked",
 		"Reports submitted": "4 of 8 4 overdue",
 	} {
 		if got := figure(t, body, label); got != want {
@@ -170,10 +170,10 @@ func TestTheDashboardsAgreeWithAHandWorkedExample(t *testing.T) {
 	}
 	// Most Missed days first; one who has left is last.
 	expectRows(t, body,
-		"Balqis Contoh 2 of 4 days filled in 3 days unmarked 83% 3 days still unmarked 0%",
+		"Balqis Contoh 2 of 4 days filled in 3 days unmarked 83% 3 days still unmarked 0% 3 days still unmarked",
 		"Aiman Rekaan 7 of 7 days filled in 100% 100%",
-		"Chong Rekaan 6 of 6 days filled in 1 day unmarked 100% 1 day still unmarked 100%",
-		"Emir Rekaan No marks yet 7 days unmarked 100% 14 days still unmarked 100%",
+		"Chong Rekaan 6 of 6 days filled in 1 day unmarked 100% 1 day still unmarked 100% 1 day still unmarked",
+		"Emir Rekaan No marks yet 7 days unmarked 100% 14 days still unmarked 100% 14 days still unmarked",
 		"Devi Contoh Left 57% 57%")
 	expectAll(t, words(body), "Day 15 · Book 1 · 5 pupils")
 	_, fromAdmin := p.get(p.schoolPath(p.f.schoolOne))
@@ -186,13 +186,13 @@ func TestTheDashboardsAgreeWithAHandWorkedExample(t *testing.T) {
 		onDay, late, missed, unmarked, ahead int
 		outside                              int
 	}{
-		{x.a, "100% 15 of 15 marked days filled in", "100% 15 of 15 marked days on the day", "2 of 15 None overdue", 15, 0, 0, 0, 75, 0},
-		{x.b, "83% 10 of 12 marked days filled in 3 days still unmarked", "0% 0 of 12 marked days on the day 3 days still unmarked",
+		{x.a, "100% 15 of 15 marked days filled in, late ones included", "100% 15 of 15 marked days filled in on the right day", "2 of 15 None overdue", 15, 0, 0, 0, 75, 0},
+		{x.b, "83% 10 of 12 marked days filled in, late ones included 3 days still unmarked", "0% 0 of 12 marked days filled in on the right day 3 days still unmarked",
 			"1 of 15 1 overdue, the oldest: Week 2, Book 1", 0, 10, 2, 3, 75, 0},
-		{x.c, "100% 7 of 7 marked days filled in 1 day still unmarked", "100% 7 of 7 marked days on the day 1 day still unmarked",
+		{x.c, "100% 7 of 7 marked days filled in, late ones included 1 day still unmarked", "100% 7 of 7 marked days filled in on the right day 1 day still unmarked",
 			"1 of 14 None overdue", 7, 0, 0, 1, 75, 7},
-		{x.d, "57% 4 of 7 marked days filled in", "57% 4 of 7 marked days on the day", "0 of 2 1 overdue, the oldest: Week 1, Book 1", 4, 0, 3, 0, 0, 83},
-		{x.e, "100% 1 of 1 marked days filled in 14 days still unmarked", "100% 1 of 1 marked days on the day 14 days still unmarked",
+		{x.d, "57% 4 of 7 marked days filled in, late ones included", "57% 4 of 7 marked days filled in on the right day", "0 of 2 1 overdue, the oldest: Week 1, Book 1", 4, 0, 3, 0, 0, 83},
+		{x.e, "100% 1 of 1 marked days filled in, late ones included 14 days still unmarked", "100% 1 of 1 marked days filled in on the right day 14 days still unmarked",
 			"0 of 15 2 overdue, the oldest: Week 1, Book 1", 1, 0, 0, 14, 75, 0},
 	} {
 		res, body := p.teacher.get(p.pupilPath(want.pupil))
@@ -211,7 +211,7 @@ func TestTheDashboardsAgreeWithAHandWorkedExample(t *testing.T) {
 		expectNone(t, body, "pupils.")
 	}
 	_, body = p.teacher.get(p.pupilPath(x.b))
-	expectAll(t, body, "Day 11: Missed", "Day 13: Unmarked", "Day 16: Not yet", "Day 10: Late")
+	expectAll(t, body, "Day 11: Missed", "Day 13: Not marked yet", "Day 16: Not yet", "Day 10: Late")
 	expectAll(t, words(body),
 		"Book 1 week 1, Days 1 to 7: Completion 100%, Consistency 0%",
 		"Book 1 week 2, Days 8 to 14: Completion 60%, Consistency 0%, 2 days still unmarked",
@@ -225,7 +225,7 @@ func TestTheDashboardsAgreeWithAHandWorkedExample(t *testing.T) {
 	expectAll(t, body, `href="`+p.schoolPath(p.f.schoolOne)+`"`)
 	expectNone(t, body, p.progressPath(), p.schoolPath(p.f.schoolTwo))
 
-	for path, want := range map[string]string{p.progressPath(): "Status buku kerja", p.schoolPath(p.f.schoolOne): "7 hari lepas", p.pupilPath(x.b): "Trend mingguan"} {
+	for path, want := range map[string]string{p.progressPath(): "Status buku kerja", p.schoolPath(p.f.schoolOne): "7 hari terakhir", p.pupilPath(x.b): "Trend mingguan"} {
 		_, body = p.getAsking(path, "ms")
 		expectAll(t, body, want)
 		expectNone(t, body, "pupils.", "cohorts.")
@@ -255,17 +255,30 @@ func TestNothingMarkedIsNeverZeroPercent(t *testing.T) {
 			expectNone(t, body, "0%<", ": Completion", "<polyline", "<circle", "pupils.")
 		}
 	}
+	_, body = p.get(p.progressPath()) // Day 98: nobody is active any more
+	expectAll(t, words(body), "0 completed, 5 incomplete, 0 left")
+	p.onDay(97)
 	_, body = p.get(p.progressPath())
 	expectAll(t, words(body), "5 active, 0 left")
+	// One with every report is Completed, and one who left stays Left.
+	p.run(`INSERT INTO pupil_reports (pupil_id, number, submitted_at) SELECT $1, n, now() FROM generate_series(1, 15) n`, first)
+	p.run(`UPDATE pupils SET left_day = 40 WHERE name = 'Aiman Rekaan'`)
+	_, body = p.get(p.progressPath())
+	expectAll(t, words(body), "4 active, 1 left")
+	p.onDay(98)
+	_, body = p.get(p.progressPath())
+	expectAll(t, words(body), "1 completed, 3 incomplete, 1 left")
+	p.run(`UPDATE pupils SET left_day = NULL`)
+	p.run(`DELETE FROM pupil_reports`)
 
 	// A School of ten with marks for only four still shows no average: one pupil would show through it.
 	p.onDay(15)
 	p.run(`INSERT INTO pupil_days SELECT id, 1, 'on_day' FROM pupils ORDER BY id LIMIT 4`)
 	_, body = p.get(p.progressPath())
-	expectAll(t, words(body), "SMK Rekaan Satu 5 10 reports overdue Hidden, fewer than 5 pupils have marks")
+	expectAll(t, words(body), "SMK Rekaan Satu 5 10 reports overdue Hidden, fewer than 5 pupils have marks 71 days still unmarked")
 	p.run(`INSERT INTO pupil_days SELECT id, 2, 'missed' FROM pupils ORDER BY id DESC LIMIT 1`)
 	_, body = p.get(p.progressPath())
-	expectAll(t, words(body), "SMK Rekaan Satu 5 10 reports overdue 80% 70 days still unmarked 80%")
+	expectAll(t, words(body), "SMK Rekaan Satu 5 10 reports overdue 80% 70 days still unmarked 80% 70 days still unmarked")
 }
 
 func TestSchoolsAreListedByOverdueReportsThenLowestCompletion(t *testing.T) {

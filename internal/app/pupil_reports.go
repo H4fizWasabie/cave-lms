@@ -43,8 +43,8 @@ func reportOf(number, fromDay int) scheduled {
 }
 
 // reportRefusal is why report number of p cannot be written on Day today, as a catalog key, or "". The baseline has no
-// day of its own: it may be written at any time, and once submitted only the Admin changes it. A report of a Workbook
-// is written from its first day until the Workbook closes, and after that by the Admin only.
+// day of its own: it may be written at any time, and once submitted only the Admin changes it. A report of a Pupil workbook
+// is written from its first day until the Pupil workbook closes, and after that by the Admin only.
 func reportRefusal(number int, p pupil, today int, submitted, admin bool) refused {
 	s := reportOf(number, p.FromDay)
 	switch {
@@ -87,14 +87,9 @@ type reportDoc struct {
 	Indicators               []reportIndicator
 }
 
-type rowQuerier interface {
-	querier
-	QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row
-}
-
 // loadReport reads report number of a pupil, with the indicators of the rubric it was saved with, or of the latest
 // rubric when none is saved. A report that is not saved comes back empty.
-func loadReport(ctx context.Context, q rowQuerier, lang string, pupilID int64, number int) (reportDoc, error) {
+func loadReport(ctx context.Context, q queryer, lang string, pupilID int64, number int) (reportDoc, error) {
 	var d reportDoc
 	var from, on sql.NullTime
 	var note, action, summary, achievements, improvements, suggestions string
@@ -160,7 +155,7 @@ func (d reportDoc) typed(r *http.Request, number int) reportDoc {
 }
 
 // checkReport is why d cannot be saved as it is, or "". A submitted report, the baseline included, must also be complete.
-// For a Workbook's report that is its due day and every counted day marked.
+// For a Pupil workbook's report that is its due day and every counted day marked.
 func (a *App) checkReport(d reportDoc, number int, submit bool, today int, s scheduled, unmarked int) refused {
 	tooLong := func(v string) bool { return utf8.RuneCountInString(v) > maxReportText || !storable(v) }
 	for _, t := range d.Texts {
@@ -281,25 +276,6 @@ func writeReport(ctx context.Context, tx *sql.Tx, pupilID int64, number int, d r
 	return nil
 }
 
-// readDayMarks are a pupil's marks, by day.
-func readDayMarks(ctx context.Context, q querier, pupilID int64) (map[int]string, error) {
-	rows, err := q.QueryContext(ctx, `SELECT day, mark FROM pupil_days WHERE pupil_id = $1`, pupilID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	marks := map[int]string{}
-	for rows.Next() {
-		var day int
-		var mark string
-		if err := rows.Scan(&day, &mark); err != nil {
-			return nil, err
-		}
-		marks[day] = mark
-	}
-	return marks, rows.Err()
-}
-
 // periodCounts are the marks of the days of s that are p's; needed is false when none of them is.
 func periodCounts(s scheduled, p pupil, marks map[int]string) (c dayCounts, needed bool) {
 	first, last := s.counted(p.FromDay, p.LeftDay)
@@ -313,12 +289,12 @@ type reportDay struct {
 }
 
 type bookTrendRow struct {
-	Week, From, To int // Week is 0 for the last two days of a Workbook
+	Week, From, To int // Week is 0 for the last two days of a Pupil workbook
 	Needed         bool
 	Counts         dayCounts
 }
 
-// bookTrend is the four weeks of the Workbook of closing report s, and its last two days.
+// bookTrend is the four weeks of the Pupil workbook of closing report s, and its last two days.
 func bookTrend(s scheduled, p pupil, marks map[int]string) []bookTrendRow {
 	var rows []bookTrendRow
 	for from := s.From; from <= s.To; from += 7 {
@@ -349,7 +325,7 @@ type pupilReportPage struct {
 	Days             []reportDay
 	Counts           dayCounts
 	Trend            []bookTrendRow
-	NextBook         int // the Workbook a closing report makes suggestions for, 0 after the last
+	NextBook         int // the Pupil workbook a closing report makes suggestions for, 0 after the last
 	Today            string
 	Observed         string // the baseline's dates in words, for where they are not typed
 	Assessed         string
@@ -371,11 +347,12 @@ func (a *App) renderReport(w http.ResponseWriter, r *http.Request, status int, v
 		a.serverError(w, r, err)
 		return
 	}
-	marks, err := readDayMarks(ctx, a.db, pu.ID)
+	all, err := marksOf(ctx, a.db, []int64{pu.ID}, 1, cohortDays)
 	if err != nil {
 		a.serverError(w, r, err)
 		return
 	}
+	marks := all[pu.ID]
 	today, _ := cohortDay(v.c.StartsOn, a.now())
 	s := reportOf(number, pu.FromDay)
 	kind := reportKind(number)
@@ -497,11 +474,11 @@ func (a *App) saveReport(w http.ResponseWriter, r *http.Request) {
 		d := old.typed(r, number)
 		submit := old.SubmittedAt.Valid || r.PostFormValue("submit") == "yes"
 		s := reportOf(number, p.FromDay)
-		marks, err := readDayMarks(ctx, tx, p.ID)
+		marks, err := marksOf(ctx, tx, []int64{p.ID}, 1, cohortDays)
 		if err != nil {
 			return err
 		}
-		counts, _ := periodCounts(s, p, marks)
+		counts, _ := periodCounts(s, p, marks[p.ID])
 		if why := a.checkReport(d, number, submit, today, s, counts.Unmarked); why != "" {
 			return why
 		}

@@ -240,7 +240,7 @@ func TestOnlyOpenDaysCanBeMarked(t *testing.T) {
 	p.onDay(38)
 	refused(p.teacher, "30", "is closed")
 	_, body = p.teacher.get(path + "?day=30")
-	expectAll(t, body, "This workbook is closed", "Late")
+	expectAll(t, body, "This pupil workbook is closed", "Late")
 	expectNone(t, body, `name="day"`, "disabled checked", `type="radio"`)
 	p.posted(path, dayForm("30", pupil, "missed"))
 	p.teacher.posted(path, dayForm("31", pupil, "on_day"))
@@ -252,7 +252,7 @@ func TestOnlyOpenDaysCanBeMarked(t *testing.T) {
 	p.onDay(98)
 	refused(p.teacher, "90", "is closed")
 	_, body = p.teacher.get(path)
-	expectAll(t, body, "Day 90", "This workbook is closed")
+	expectAll(t, body, "Day 90", "This pupil workbook is closed")
 	expectNone(t, body, `type="radio"`)
 	p.posted(path, dayForm("90", pupil, "late"))
 

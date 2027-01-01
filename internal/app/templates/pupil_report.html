@@ -13,9 +13,9 @@
       {{if .LateDay}}<p class="callout">{{t .Lang "report.late-baseline" .LateDay}}</p>{{end}}
       {{if .Shown}}
       <button class="btn btn-ghost pupil-noprint" type="button" data-print data-js hidden>{{t .Lang "report.print"}}</button>
-      {{if .Write}}<form class="{{if eq .Kind "baseline"}}form pupil-narrow{{else}}pupil-lap{{end}}" method="post" action="/my-cohorts/{{.Cohort.ID}}/pupils/{{.Pupil.ID}}/reports/{{.S.Number}}">
+      {{if .Write}}<form class="{{if eq .Kind "baseline"}}form pupil-narrow{{else}}pupil-duo{{end}}" method="post" action="/my-cohorts/{{.Cohort.ID}}/pupils/{{.Pupil.ID}}/reports/{{.S.Number}}">
         <input type="hidden" name="starts_on" value="{{.StartsOn}}">
-      {{else}}<div class="{{if eq .Kind "baseline"}}form pupil-narrow{{else}}pupil-lap{{end}}">{{end}}
+      {{else}}<div class="{{if eq .Kind "baseline"}}form pupil-narrow{{else}}pupil-duo{{end}}">{{end}}
 
       {{if eq .Kind "baseline"}}
         <section class="card form">
@@ -29,7 +29,7 @@
         <section class="card">
           {{range .Doc.Indicators}}
           <div class="pupil-indicator">
-            <div class="pupil-indicator-head"><strong>{{.Name}}</strong>{{if .Cannot}}<span class="badge badge-closed">{{t $.Lang "report.cannot"}}</span>{{else}}<span class="badge badge-joined">{{t $.Lang "report.not-scored"}}</span>{{end}}</div>
+            <div class="card-head"><strong>{{.Name}}</strong>{{if .Cannot}}<span class="badge badge-closed">{{t $.Lang "report.cannot"}}</span>{{else}}<span class="badge badge-joined">{{t $.Lang "report.not-scored"}}</span>{{end}}</div>
             <div class="pupil-indicator-choice">
               <span class="pupil-waiting">{{t $.Lang "report.score-waits"}}</span>
               {{if $.Write}}<label class="check pupil-screen"><input type="checkbox" name="cannot_{{.ID}}" value="yes"{{if .Cannot}} checked{{end}}> {{t $.Lang "report.cannot"}}</label>{{end}}
@@ -45,39 +45,39 @@
         <p class="note">{{t .Lang "report.three-things"}}</p>
       {{else if eq .Kind "weekly"}}
         <section class="card">
-          <div class="pupil-indicator-head"><h2 class="pupil-h">{{t .Lang "report.workbook"}}</h2><span class="badge badge-closed">{{t .Lang "report.by-system"}}</span></div>
+          <div class="card-head"><h2 class="pupil-h">{{t .Lang "pupils.dash.books"}}</h2><span class="badge badge-closed">{{t .Lang "report.by-system"}}</span></div>
           <ul class="pupil-week">
-            {{range .Days}}<li{{if .Mark}} class="pupil-mark-{{.Mark}}"{{end}}><small>{{t $.Lang "pupils.day" .Day}}</small>{{if not .Taken}}{{t $.Lang "pupils.report.not_needed"}}{{else if .Mark}}{{t $.Lang (print "days.mark." .Mark)}}{{else}}{{t $.Lang "days.unmarked"}}{{end}}</li>{{end}}
+            {{range .Days}}<li{{if .Mark}} class="pupil-mark-{{.Mark}}"{{end}}><small>{{t $.Lang "pupils.day" .Day}}</small>{{if not .Taken}}{{t $.Lang "pupils.report.not_needed"}}{{else if .Mark}}{{t $.Lang (print "days.mark." .Mark)}}{{else}}{{t $.Lang "days.mark.unmarked"}}{{end}}</li>{{end}}
           </ul>
           {{template "rates" (args .Counts .Lang false)}}
           <p class="note">{{t .Lang "report.two-rates"}}</p>
         </section>
         {{template "report-indicators" .}}
         <section class="card form pupil-wide">
-          <div class="pupil-indicator-head"><h2 class="pupil-h">{{t .Lang "report.teacher-notes"}}</h2><span class="badge badge-joined">{{t .Lang "report.by-teacher"}}</span></div>
+          <div class="card-head"><h2 class="pupil-h">{{t .Lang "report.teacher-notes"}}</h2><span class="badge badge-joined">{{t .Lang "report.by-teacher"}}</span></div>
           {{range .Doc.Texts}}
           <div class="field"><label for="{{.Field}}">{{t $.Lang (print "changes.field." .Field)}}</label>{{template "report-text" (args .Field .Value $.Write $.MaxText 3)}}</div>
           {{end}}
         </section>
       {{else}}
         <section class="card pupil-wide">
-          <div class="pupil-indicator-head"><h2 class="pupil-h">{{t .Lang "report.overall" .S.Book}}</h2><span class="badge badge-closed">{{t .Lang "report.by-system"}}</span></div>
+          <div class="card-head"><h2 class="pupil-h">{{t .Lang "report.overall" .S.Book}}</h2><span class="badge badge-closed">{{t .Lang "report.by-system"}}</span></div>
           {{template "rates" (args .Counts .Lang true)}}
           <p class="note">{{t .Lang "report.separate"}}</p>
         </section>
         <section class="card pupil-wide">
-          <div class="pupil-indicator-head"><h2 class="pupil-h">{{t .Lang "report.trend"}}</h2><span class="badge badge-closed">{{t .Lang "report.by-system"}}</span></div>
+          <div class="card-head"><h2 class="pupil-h">{{t .Lang "pupils.dash.trend"}}</h2><span class="badge badge-closed">{{t .Lang "report.by-system"}}</span></div>
           <div class="table-wrap">
             <table class="table pupil-trend">
-              <tr><th>{{t .Lang "pupils.col-report"}}</th><th>Completion Rate</th><th>Consistency Rate</th></tr>
+              <tr><th>{{t .Lang "pupils.col-report"}}</th><th>{{t .Lang "pupils.dash.completion-rate"}}</th><th>{{t .Lang "pupils.dash.consistency-rate"}}</th></tr>
               {{range .Trend}}
               <tr>
                 <td>{{if .Week}}{{t $.Lang "pupils.week" .Week}}{{else}}{{t $.Lang "report.last-days"}}{{end}}<small>{{t $.Lang "pupils.days" .From .To}}</small>{{if and .Needed .Counts.Unmarked}}<small>{{t $.Lang "report.unmarked" .Counts.Unmarked}}</small>{{end}}</td>
                 {{if not .Needed}}<td colspan="2">{{t $.Lang "pupils.report.not_needed"}}</td>
-                {{else if not .Counts.Marked}}<td colspan="2">{{t $.Lang "report.no-marks"}}</td>
+                {{else if not .Counts.Marked}}<td colspan="2">{{t $.Lang "pupils.dash.no-marks"}}</td>
                 {{else}}
-                <td><span class="pupil-barline"><span class="pupil-bar"><i style="width:{{.Counts.Completion}}%"></i></span><b>{{.Counts.Completion}}%</b></span><small>{{t $.Lang "report.of-marked" (print .Counts.Filled) (print .Counts.Marked)}}</small></td>
-                <td><span class="pupil-barline"><span class="pupil-bar pupil-bar-gold"><i style="width:{{.Counts.Consistency}}%"></i></span><b>{{.Counts.Consistency}}%</b></span><small>{{t $.Lang "report.of-marked" (print .Counts.OnDay) (print .Counts.Marked)}}</small></td>
+                <td>{{template "pupil-bar" (args .Counts.Completion false)}}<small>{{t $.Lang "report.of-marked" (print .Counts.Filled) (print .Counts.Marked)}}</small></td>
+                <td>{{template "pupil-bar" (args .Counts.Consistency true)}}<small>{{t $.Lang "report.of-marked" (print .Counts.OnDay) (print .Counts.Marked)}}</small></td>
                 {{end}}
               </tr>
               {{end}}
@@ -87,7 +87,7 @@
         </section>
         {{template "report-indicators" .}}
         <section class="card form">
-          <div class="pupil-indicator-head"><h2 class="pupil-h">{{t .Lang "report.teacher-summary"}}</h2><span class="badge badge-joined">{{t .Lang "report.by-teacher"}}</span></div>
+          <div class="card-head"><h2 class="pupil-h">{{t .Lang "report.teacher-summary"}}</h2><span class="badge badge-joined">{{t .Lang "report.by-teacher"}}</span></div>
           {{range .Doc.Texts}}
           <div class="field"><label for="{{.Field}}">{{if and (eq .Field "suggestions") $.NextBook}}{{t $.Lang "report.suggestions-next" $.NextBook}}{{else}}{{t $.Lang (print "changes.field." .Field)}}{{end}}</label>{{template "report-text" (args .Field .Value $.Write $.MaxText 2)}}</div>
           {{end}}
@@ -112,16 +112,16 @@
    closing report has Character Development beside them. */}}
 {{define "rates"}}{{$c := index . 0}}{{$l := index . 1}}{{$closing := index . 2}}
 <div class="pupil-rates{{if $closing}} pupil-rates-3{{end}}">
-  <div class="pupil-rate"><span>Completion Rate</span>{{if $c.Marked}}<strong>{{$c.Completion}}%</strong><small>{{t $l "report.completion-of" (print $c.Filled) (print $c.Marked)}}</small>{{else}}<p class="pupil-waiting">{{t $l "report.no-marks"}}</p>{{end}}</div>
-  <div class="pupil-rate"><span>Consistency Rate</span>{{if $c.Marked}}<strong>{{$c.Consistency}}%</strong><small>{{t $l "report.consistency-of" (print $c.OnDay) (print $c.Marked)}}</small>{{else}}<p class="pupil-waiting">{{t $l "report.no-marks"}}</p>{{end}}</div>
-  {{if $closing}}<div class="pupil-rate"><span>Character Development</span><p class="pupil-waiting">{{t $l "report.development-waits"}}</p><small>{{t $l "report.against-baseline"}}</small></div>{{end}}
+  <div class="pupil-rate"><span>{{t $l "pupils.dash.completion-rate"}}</span>{{if $c.Marked}}<strong class="num">{{$c.Completion}}%</strong><small>{{t $l "pupils.dash.completion-of" $c.Filled $c.Marked}}</small>{{else}}<p class="pupil-waiting">{{t $l "pupils.dash.no-marks"}}</p>{{end}}</div>
+  <div class="pupil-rate"><span>{{t $l "pupils.dash.consistency-rate"}}</span>{{if $c.Marked}}<strong class="num">{{$c.Consistency}}%</strong><small>{{t $l "pupils.dash.consistency-of" $c.OnDay $c.Marked}}</small>{{else}}<p class="pupil-waiting">{{t $l "pupils.dash.no-marks"}}</p>{{end}}</div>
+  {{if $closing}}<div class="pupil-rate"><span>{{t $l "pupils.dash.character"}}</span><p class="pupil-waiting">{{t $l "report.rubric-waits"}}</p><small>{{t $l "report.against-baseline"}}</small></div>{{end}}
 </div>
 {{if $c.Unmarked}}<p class="note"><strong>{{t $l "report.unmarked" $c.Unmarked}}</strong></p>{{end}}
 {{end}}
 
 {{define "report-indicators"}}
         <section class="card">
-          <div class="pupil-indicator-head"><h2 class="pupil-h">{{t .Lang "report.indicators"}}</h2><span class="badge badge-joined">{{t .Lang "report.by-teacher"}}</span></div>
+          <div class="card-head"><h2 class="pupil-h">{{t .Lang "report.indicators"}}</h2><span class="badge badge-joined">{{t .Lang "report.by-teacher"}}</span></div>
           <ul class="pupil-scores">
             {{range .Doc.Indicators}}
             <li>

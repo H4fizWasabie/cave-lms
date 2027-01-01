@@ -51,14 +51,10 @@ func (v pupilViewer) mayReachPupils() bool {
 	return v.c.Track == trackADAM6M && (v.l.IsAdmin || len(v.c.Schools) > 0)
 }
 
-type querier interface {
-	QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error)
-}
-
 // pupils is the one place that reads pupils, and so decides which v reaches: the Admin every School's, a Monitoring
 // teacher only those of their own Schools in this Cohort. With an id it is that pupil or nothing; forUpdate locks the
 // rows, which every write of anything about a pupil does first.
-func (v pupilViewer) pupils(ctx context.Context, q querier, id *int64, forUpdate bool) ([]pupil, error) {
+func (v pupilViewer) pupils(ctx context.Context, q queryer, id *int64, forUpdate bool) ([]pupil, error) {
 	var own []int64
 	for _, s := range v.c.Schools {
 		own = append(own, s.ID)
@@ -223,7 +219,7 @@ func (a *App) pupilList(w http.ResponseWriter, r *http.Request, v pupilViewer) {
 	}
 	day, phase := cohortDay(v.c.StartsOn, a.now())
 	markDay := min(day, cohortDays)
-	marked, err := marksOn(ctx, a.db, ids, markDay)
+	marked, err := marksOf(ctx, a.db, ids, markDay, markDay)
 	if err != nil {
 		a.serverError(w, r, err)
 		return
@@ -242,12 +238,12 @@ func (a *App) pupilList(w http.ResponseWriter, r *http.Request, v pupilViewer) {
 			Status: pupilStatus(pu.FromDay, pu.LeftDay, day, func(n int) bool { return of[n] }),
 			Report: current.status(pu.FromDay, pu.LeftDay, day, isSaved, sent), Number: current.Number}
 		p.Pupils = append(p.Pupils, row)
-		switch row.Report {
-		case reportSubmitted:
+		switch {
+		case !current.needed(pu.FromDay, pu.LeftDay): // one submitted before the pupil's days changed stays, uncounted
+		case row.Report == reportSubmitted:
 			submitted++
-		case reportDraft:
+		case row.Report == reportDraft:
 			drafts++
-		case reportNotNeeded:
 		default:
 			others++
 		}
@@ -256,7 +252,7 @@ func (a *App) pupilList(w http.ResponseWriter, r *http.Request, v pupilViewer) {
 		}
 		if pu.takesPart(markDay) {
 			present++
-			if marked[pu.ID] != "" {
+			if marked[pu.ID] != nil {
 				presentMarked++
 			}
 		}
@@ -330,13 +326,12 @@ func (a *App) showPupil(w http.ResponseWriter, r *http.Request) {
 		a.serverError(w, r, err)
 		return
 	}
-	saved, err := a.savedReports(r.Context(), []int64{pu.ID})
+	g, err := a.progressOf(r.Context(), v.c.StartsOn, []pupil{pu})
 	if err != nil {
 		a.serverError(w, r, err)
 		return
 	}
-	of := saved[pu.ID]
-	day, _ := cohortDay(v.c.StartsOn, a.now())
+	of, day := g.saved[pu.ID], g.today
 	status := func(n int, s scheduled) string {
 		sent, isSaved := of[n]
 		return s.status(pu.FromDay, pu.LeftDay, day, isSaved, sent)
@@ -357,10 +352,7 @@ func (a *App) showPupil(w http.ResponseWriter, r *http.Request) {
 		book := &p.Books[s.Book-1]
 		book.Reports = append(book.Reports, reportRow{s, name, text.DayMonth(lang, dayDate(v.c.StartsOn, s.Due)), status(n, s)})
 	}
-	if p.Dash, err = a.pupilDashboard(r.Context(), lang, v.c.StartsOn, pu); err != nil {
-		a.serverError(w, r, err)
-		return
-	}
+	p.Dash = g.pupilDashboard(lang, pu)
 	a.render(w, r, http.StatusOK, "pupil", p)
 }
 
@@ -422,13 +414,14 @@ type pupilFormPage struct {
 	Schools     []school
 	Versions    []string
 	Today       string
+	StartsOn    string // what the form says the start date was
 	AskFirstDay bool
 }
 
 // pupilSchools are the Schools v may add a pupil to: those with a Monitoring teacher in the Cohort, and for a teacher
 // only their own.
-func (a *App) pupilSchools(ctx context.Context, v pupilViewer) ([]school, error) {
-	rows, err := a.db.QueryContext(ctx, `SELECT s.id, s.name, s.state FROM schools s WHERE EXISTS (SELECT 1 FROM cohort_roles g
+func (a *App) pupilSchools(ctx context.Context, q queryer, v pupilViewer) ([]school, error) {
+	rows, err := q.QueryContext(ctx, `SELECT s.id, s.name, s.state FROM schools s WHERE EXISTS (SELECT 1 FROM cohort_roles g
 		WHERE g.school_id = s.id AND g.cohort_id = $1 AND g.role = $2 AND ($3 OR g.learner_id = $4)) ORDER BY lower(s.name), s.id`,
 		v.c.ID, roleMonitoringTeacher, v.l.IsAdmin, v.l.ID)
 	if err != nil {
@@ -446,8 +439,9 @@ func (a *App) pupilSchools(ctx context.Context, v pupilViewer) ([]school, error)
 	return list, rows.Err()
 }
 
-// renderPupilForm shows the form to add a pupil, or to edit saved, with the catalog key errKey when not "".
-func (a *App) renderPupilForm(w http.ResponseWriter, r *http.Request, status int, v pupilViewer, saved pupil, in pupilInput, errKey string) {
+// renderPupilForm shows the form to add a pupil, or to edit saved, with the catalog key errKey, filled with args, when
+// not "".
+func (a *App) renderPupilForm(w http.ResponseWriter, r *http.Request, status int, v pupilViewer, saved pupil, in pupilInput, errKey string, args ...any) {
 	lang, err := a.language(r)
 	if err != nil {
 		a.serverError(w, r, err)
@@ -455,12 +449,13 @@ func (a *App) renderPupilForm(w http.ResponseWriter, r *http.Request, status int
 	}
 	day, _ := cohortDay(v.c.StartsOn, a.now())
 	p := &pupilFormPage{Cohort: v.c, Pupil: saved, Form: in, Versions: consentForms, Today: a.today().Format(time.DateOnly),
-		AskFirstDay: saved.ID != 0 || day >= 2}
+		StartsOn: v.c.StartDate(), AskFirstDay: saved.ID != 0 || day >= 2}
 	if errKey != "" {
-		p.Error = text.T(lang, errKey)
+		p.Error = text.T(lang, errKey, args...)
+		p.StartsOn = r.PostFormValue("starts_on") // a stale page stays stale until it is opened again
 	}
 	if saved.ID == 0 {
-		if p.Schools, err = a.pupilSchools(r.Context(), v); err != nil {
+		if p.Schools, err = a.pupilSchools(r.Context(), a.db, v); err != nil {
 			a.serverError(w, r, err)
 			return
 		}
@@ -498,24 +493,31 @@ func (a *App) createPupil(w http.ResponseWriter, r *http.Request) {
 		fail(key)
 		return
 	}
-	schools, err := a.pupilSchools(r.Context(), v)
-	if err != nil {
-		a.serverError(w, r, err)
-		return
-	}
-	if !slices.ContainsFunc(schools, func(s school) bool { return s.ID == in.SchoolID }) {
-		fail("invite.err.school")
-		return
-	}
-	p.SchoolID = in.SchoolID
-	if day, _ := cohortDay(v.c.StartsOn, a.now()); day >= 2 && in.FromDay != "" {
-		if p.FromDay, ok = trackDay(in.FromDay, 1); !ok {
-			fail("pupils.err.days")
-			return
-		}
-	}
-	err = a.changing(r, func(tx *sql.Tx, actor int64) error {
+	err := a.changing(r, func(tx *sql.Tx, actor int64) error {
 		ctx := r.Context()
+		// Held until the pupil is saved: a change of the start date, or a deletion of the Cohort, waits for it.
+		if _, err := tx.ExecContext(ctx, `SELECT 1 FROM cohorts WHERE id = $1 FOR KEY SHARE`, v.c.ID); err != nil {
+			return err
+		}
+		startsOn, err := startAsSeen(ctx, tx, v.c.ID, r.PostFormValue("starts_on"))
+		if err != nil {
+			return err
+		}
+		schools, err := a.pupilSchools(ctx, tx, v)
+		if err != nil {
+			return err
+		}
+		if !slices.ContainsFunc(schools, func(s school) bool { return s.ID == in.SchoolID }) {
+			return refused("invite.err.school")
+		}
+		p.SchoolID = in.SchoolID
+		if day, _ := cohortDay(startsOn, a.now()); day >= 2 && in.FromDay != "" {
+			from, ok := trackDay(in.FromDay, 1)
+			if !ok {
+				return refused("pupils.err.days")
+			}
+			p.FromDay = from
+		}
 		var id int64
 		if err := tx.QueryRowContext(ctx, `INSERT INTO pupils (cohort_id, school_id, name, class, consent_on, consent_form, consent_research, from_day)
 			VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
@@ -524,15 +526,19 @@ func (a *App) createPupil(w http.ResponseWriter, r *http.Request) {
 		}
 		return recordChange(ctx, tx, actor, actionCreate, kindPupil, id, nil, p.record(v.c.ID))
 	})
-	if isForeignKeyError(err) { // the School or the Cohort is gone
+	var why refused
+	switch {
+	case errors.As(err, &why):
+		fail(string(why))
+	case errors.Is(err, sql.ErrNoRows): // the Cohort is gone
+		a.notFound(w, r)
+	case isForeignKeyError(err): // the School is gone
 		fail("invite.err.gone")
-		return
-	}
-	if err != nil {
+	case err != nil:
 		a.serverError(w, r, err)
-		return
+	default:
+		http.Redirect(w, r, "/my-cohorts/"+strconv.FormatInt(v.c.ID, 10), http.StatusSeeOther)
 	}
-	http.Redirect(w, r, "/my-cohorts/"+strconv.FormatInt(v.c.ID, 10), http.StatusSeeOther)
 }
 
 func (a *App) editPupilForm(w http.ResponseWriter, r *http.Request) {
@@ -548,8 +554,6 @@ func (a *App) editPupilForm(w http.ResponseWriter, r *http.Request) {
 	a.renderPupilForm(w, r, http.StatusOK, v, p, in, "")
 }
 
-var errDaysInUse = errors.New("marks or submitted reports lie outside the pupil's days")
-
 // updatePupil saves a pupil's name, class, consent details and first and last days. The School stays.
 func (a *App) updatePupil(w http.ResponseWriter, r *http.Request) {
 	v, saved, ok := a.pupilFor(w, r)
@@ -557,7 +561,9 @@ func (a *App) updatePupil(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	in := readPupilInput(r)
-	fail := func(key string) { a.renderPupilForm(w, r, http.StatusUnprocessableEntity, v, saved, in, key) }
+	fail := func(key string, args ...any) {
+		a.renderPupilForm(w, r, http.StatusUnprocessableEntity, v, saved, in, key, args...)
+	}
 	p := saved
 	if !a.consentInto(in, &p) {
 		fail("pupils.err.consent-details")
@@ -584,8 +590,11 @@ func (a *App) updatePupil(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return err
 		}
+		if _, err := startAsSeen(ctx, tx, v.c.ID, r.PostFormValue("starts_on")); err != nil {
+			return err
+		}
 		if p.FromDay != old.FromDay || p.LeftDay != old.LeftDay {
-			if err := daysFit(ctx, tx, p); err != nil {
+			if err := fitDays(ctx, tx, actor, p); err != nil {
 				return err
 			}
 		}
@@ -599,11 +608,15 @@ func (a *App) updatePupil(w http.ResponseWriter, r *http.Request) {
 		after.NameChanged, after.ClassChanged = p.Name != old.Name, p.Class != old.Class
 		return recordChange(ctx, tx, actor, actionUpdate, kindPupil, p.ID, old.record(v.c.ID), after)
 	})
+	var why refused
+	var outside daysOutside
 	switch {
 	case errors.Is(err, sql.ErrNoRows):
 		a.notFound(w, r)
-	case errors.Is(err, errDaysInUse):
-		fail("pupils.err.outside")
+	case errors.As(err, &why):
+		fail(string(why))
+	case errors.As(err, &outside):
+		fail("pupils.err.outside", strings.Join(outside, ", "))
 	case err != nil:
 		a.serverError(w, r, err)
 	default:
@@ -611,31 +624,43 @@ func (a *App) updatePupil(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// daysFit returns errDaysInUse when a mark or a submitted report of p, locked in tx, lies outside p's days.
-func daysFit(ctx context.Context, tx *sql.Tx, p pupil) error {
-	var marked bool
-	if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM pupil_days WHERE pupil_id = $1 AND day NOT BETWEEN $2 AND $3)`,
-		p.ID, p.FromDay, cmp.Or(p.LeftDay, cohortDays)).Scan(&marked); err != nil {
-		return err
-	}
-	if marked {
-		return errDaysInUse
-	}
-	rows, err := tx.QueryContext(ctx, `SELECT number FROM pupil_reports WHERE pupil_id = $1 AND number > 0 AND submitted_at IS NOT NULL`, p.ID)
+// daysOutside are the days that have an On the day or Late mark and are not among those a form asks for.
+type daysOutside []string
+
+func (daysOutside) Error() string { return "On the day or Late marks lie outside the pupil's days" }
+
+// fitDays makes the marks of p, locked in tx, fit p's days. Nobody can clear a mark, so the Missed ones outside are
+// removed, each with its line of the history: one given after a pupil left would otherwise hold them there. On the day
+// or Late outside says the pupil did take part: those days are returned as daysOutside and nothing is removed. Reports
+// stay as they are, and those outside count as not needed.
+func fitDays(ctx context.Context, tx *sql.Tx, actor int64, p pupil) error {
+	marks, err := marksOf(ctx, tx, []int64{p.ID}, 1, cohortDays)
 	if err != nil {
 		return err
 	}
-	defer rows.Close()
-	for rows.Next() {
-		var n int
-		if err := rows.Scan(&n); err != nil {
-			return err
-		}
-		if !scheduledReport(n).needed(p.FromDay, p.LeftDay) {
-			return errDaysInUse
+	var missed []int
+	var filled daysOutside
+	for day := 1; day <= cohortDays; day++ {
+		switch mark := marks[p.ID][day]; {
+		case mark == "" || p.takesPart(day):
+		case mark == "missed":
+			missed = append(missed, day)
+		default:
+			filled = append(filled, strconv.Itoa(day))
 		}
 	}
-	return rows.Err()
+	if filled != nil {
+		return filled
+	}
+	for _, day := range missed {
+		if _, err := tx.ExecContext(ctx, `DELETE FROM pupil_days WHERE pupil_id = $1 AND day = $2`, p.ID, day); err != nil {
+			return err
+		}
+		if err := recordChange(ctx, tx, actor, actionDelete, kindPupilDay, p.ID, dayRecord{day, "missed"}, nil); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 type pupilErasePage struct {

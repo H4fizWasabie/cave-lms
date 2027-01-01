@@ -261,7 +261,7 @@ func (a *App) changeLines(ctx context.Context, lang, kind string, offset int) ([
 			if n == 0 {
 				return text.T(lang, "pupils.card.baseline")
 			}
-			if s := scheduledReport(int(n)); s.Week != 0 { // which Workbook's week
+			if s := scheduledReport(int(n)); s.Week != 0 { // which Pupil workbook's week
 				return text.T(lang, "changes.report-week", s.Book, s.Week)
 			}
 			return reportName(lang, scheduledReport(int(n)))

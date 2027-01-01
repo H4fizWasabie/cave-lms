@@ -53,7 +53,7 @@ func cohortDay(startsOn, now time.Time) (day, phase int) {
 	y, m, d := now.In(malaysia).Date()
 	day = max(int(time.Date(y, m, d, 0, 0, 0, 0, time.UTC).Sub(startsOn)/(24*time.Hour))+1, 0)
 	if day >= 1 && day <= cohortDays {
-		phase = (day-1)/phaseDays + 1
+		phase = bookOf(day)
 	}
 	return day, phase
 }

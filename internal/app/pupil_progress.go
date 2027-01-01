@@ -26,7 +26,7 @@ type progress struct {
 
 func (a *App) progressOf(ctx context.Context, startsOn time.Time, pupils []pupil) (progress, error) {
 	today, _ := cohortDay(startsOn, a.now())
-	g := progress{today: today, marks: map[int64]map[int]string{}}
+	g := progress{today: today}
 	ids := make([]int64, len(pupils))
 	for i, p := range pupils {
 		ids[i] = p.ID
@@ -35,30 +35,14 @@ func (a *App) progressOf(ctx context.Context, startsOn time.Time, pupils []pupil
 	if g.saved, err = a.savedReports(ctx, ids); err != nil {
 		return g, err
 	}
-	rows, err := a.db.QueryContext(ctx, `SELECT pupil_id, day, mark FROM pupil_days WHERE pupil_id = ANY($1)`, ids)
-	if err != nil {
-		return g, err
-	}
-	defer rows.Close()
-	for rows.Next() {
-		var id int64
-		var day int
-		var mark string
-		if err := rows.Scan(&id, &day, &mark); err != nil {
-			return g, err
-		}
-		if g.marks[id] == nil {
-			g.marks[id] = map[int]string{}
-		}
-		g.marks[id][day] = mark
-	}
-	return g, rows.Err()
+	g.marks, err = marksOf(ctx, a.db, ids, 1, cohortDays)
+	return g, err
 }
 
 // days counts the marks of the pupil's own days among Days from to to that have arrived.
 func (g progress) days(p pupil, from, to int) dayCounts {
-	first, last := scheduled{From: from, To: min(to, g.today)}.counted(p.FromDay, p.LeftDay)
-	return countDays(g.marks[p.ID], first, last)
+	c, _ := periodCounts(scheduled{From: from, To: min(to, g.today)}, p, g.marks[p.ID])
+	return c
 }
 
 func (c *dayCounts) add(o dayCounts) {
@@ -169,7 +153,7 @@ type trendChart struct {
 
 type trendLine struct{ Class, Points string }
 
-// trend is the weekly periods that have begun, with a gap where one has no marks. Days 29 and 30 of a Workbook are in
+// trend is the weekly periods that have begun, with a gap where one has no marks. Days 29 and 30 of a Pupil workbook are in
 // no week: the schedule counts them in its closing report only.
 func (g progress) trend(lang string, pupils []pupil) (c trendChart) {
 	for n := 1; n <= reportCount; n++ {
@@ -252,7 +236,7 @@ func (a *App) cohortSchools(ctx context.Context, cohortID int64) ([]cohortSchool
 	return list, rows.Err()
 }
 
-// bookStates says where each of the three Workbooks stands.
+// bookStates says where each of the three Pupil workbooks stands.
 func (g progress) bookStates(lang string, startsOn time.Time, pupils []pupil) (states []bookState) {
 	for book := 1; book <= cohortDays/phaseDays; book++ {
 		first, last := (book-1)*phaseDays+1, book*phaseDays
@@ -305,13 +289,14 @@ type schoolRow struct {
 
 type progressPage struct {
 	pageBase
-	Cohort    seenCohort
-	Day, Book int
-	Ended     bool
-	Figures   []figure
-	Books     []bookState
-	Trend     trendChart
-	Schools   []schoolRow
+	Cohort      seenCohort
+	MinAveraged int
+	Day, Book   int
+	Ended       bool
+	Figures     []figure
+	Books       []bookState
+	Trend       trendChart
+	Schools     []schoolRow
 }
 
 // programmeProgress is the whole programme's dashboard, for the Admin only.
@@ -346,17 +331,16 @@ func (a *App) programmeProgress(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	day, book := cohortDay(v.c.StartsOn, a.now())
-	p := &progressPage{Cohort: v.c, Book: book, Ended: day > cohortDays, Books: g.bookStates(lang, v.c.StartsOn, pupils), Trend: g.trend(lang, pupils)}
+	p := &progressPage{Cohort: v.c, MinAveraged: minAveraged, Book: book, Ended: day > cohortDays, Books: g.bookStates(lang, v.c.StartsOn, pupils), Trend: g.trend(lang, pupils)}
 	if book != 0 {
 		p.Day = day
 	}
 	of := map[int64][]pupil{}
-	var left, baselines, baselinesOverdue int
+	var baselines, baselinesOverdue int
+	standing := map[string]int{} // how many pupils have each status
 	for _, pu := range pupils {
 		of[pu.SchoolID] = append(of[pu.SchoolID], pu)
-		if pupilStatus(pu.FromDay, pu.LeftDay, g.today, func(n int) bool { return g.saved[pu.ID][n] }) == pupilLeft {
-			left++
-		}
+		standing[pupilStatus(pu.FromDay, pu.LeftDay, g.today, func(n int) bool { return g.saved[pu.ID][n] })]++
 		sent, saved := g.saved[pu.ID][0]
 		switch baselineReport(pu.FromDay).status(pu.FromDay, pu.LeftDay, g.today, saved, sent) {
 		case reportSubmitted:
@@ -400,9 +384,13 @@ func (a *App) programmeProgress(w http.ResponseWriter, r *http.Request) {
 	if baselinesOverdue > 0 {
 		baseline.Notes = []string{text.T(lang, "pupils.dash.overdue", baselinesOverdue)}
 	}
+	who := text.T(lang, "pupils.dash.active-left", standing[pupilActive], standing[pupilLeft])
+	if !bookOpen(cohortDays/phaseDays, g.today) { // nobody is active any more
+		who = text.T(lang, "pupils.dash.ended", standing[pupilCompleted], standing[pupilIncomplete], standing[pupilLeft])
+	}
 	p.Figures = []figure{
 		{Label: text.T(lang, "pupils.dash.schools"), Value: strconv.Itoa(len(schools)), Notes: []string{text.N(lang, "pupils.dash.teachers", len(teachers))}},
-		{Label: text.T(lang, "pupils.title"), Value: strconv.Itoa(len(pupils)), Notes: []string{text.T(lang, "pupils.dash.active-left", len(pupils)-left, left)}},
+		{Label: text.T(lang, "pupils.title"), Value: strconv.Itoa(len(pupils)), Notes: []string{who}},
 		reports, baseline,
 	}
 	a.render(w, r, http.StatusOK, "pupil_progress", p)
@@ -500,7 +488,7 @@ func (a *App) schoolProgress(w http.ResponseWriter, r *http.Request) {
 }
 
 // dayCell is one of the 90 squares of a pupil's grid. State is the mark, or "unmarked", "ahead" for a day to come, or
-// "outside" for one that is not the pupil's; its words are the catalog keys "pupils.dash.mark.<state>".
+// "outside" for one that is not the pupil's; its words are the catalog keys "days.mark.<state>".
 type dayCell struct{ State, Said string }
 
 type gridBook struct {
@@ -516,11 +504,7 @@ type pupilDashboard struct {
 	Trend   trendChart
 }
 
-func (a *App) pupilDashboard(ctx context.Context, lang string, startsOn time.Time, p pupil) (d pupilDashboard, err error) {
-	g, err := a.progressOf(ctx, startsOn, []pupil{p})
-	if err != nil {
-		return d, err
-	}
+func (g progress) pupilDashboard(lang string, p pupil) (d pupilDashboard) {
 	all := g.totals([]pupil{p})
 	// Of all the reports the pupil needs, as the preview has it; the other pages count those due so far.
 	reports := figure{Label: text.T(lang, "pupils.dash.reports"), Value: text.T(lang, "pupils.dash.of", all.Reports.Submitted, all.Reports.Needed),
@@ -542,11 +526,11 @@ func (a *App) pupilDashboard(ctx context.Context, lang string, startsOn time.Tim
 		case day > g.today:
 			state = "ahead"
 		}
-		if (day-1)%phaseDays == 0 {
-			d.Grid = append(d.Grid, gridBook{Book: (day-1)/phaseDays + 1})
+		if n := bookOf(day); n > len(d.Grid) {
+			d.Grid = append(d.Grid, gridBook{Book: n})
 		}
 		book := &d.Grid[len(d.Grid)-1]
-		book.Days = append(book.Days, dayCell{state, text.T(lang, "pupils.dash.day-state", day, text.T(lang, "pupils.dash.mark."+state))})
+		book.Days = append(book.Days, dayCell{state, text.T(lang, "pupils.dash.day-state", day, text.T(lang, "days.mark."+state))})
 	}
-	return d, nil
+	return d
 }
