@@ -3353,6 +3353,7 @@ var catalog = map[string]entry{
 	"changes.older":                 {en: "Older", ms: "Lebih lama"},
 	"changes.no-account":            {en: "account no longer exists", ms: "akaun sudah tiada"},
 	"changes.deleted":               {en: "deleted", ms: "sudah dipadam"},
+	"changes.with-account":          {en: "removed with the account", ms: "dibuang bersama akaun"},
 	"changes.action.create":         {en: "Added", ms: "Ditambah"},
 	"changes.action.update":         {en: "Changed", ms: "Diubah"},
 	"changes.action.delete":         {en: "Deleted", ms: "Dipadam"},
