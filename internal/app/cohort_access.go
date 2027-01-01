@@ -53,7 +53,7 @@ func cohortDay(startsOn, now time.Time) (day, phase int) {
 	y, m, d := now.In(malaysia).Date()
 	day = max(int(time.Date(y, m, d, 0, 0, 0, 0, time.UTC).Sub(startsOn)/(24*time.Hour))+1, 0)
 	if day >= 1 && day <= cohortDays {
-		phase = (day-1)/phaseDays + 1
+		phase = bookOf(day)
 	}
 	return day, phase
 }
@@ -198,5 +198,10 @@ func (a *App) myCohort(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	c.Progress = a.progressText(lang, c.StartsOn)
+	if v := (pupilViewer{l, c}); v.mayReachPupils() {
+		w.Header().Set("Cache-Control", "no-store")
+		a.pupilList(w, r, v)
+		return
+	}
 	a.render(w, r, http.StatusOK, "my_cohort", &myCohortsPage{Cohort: c})
 }

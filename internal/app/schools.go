@@ -163,7 +163,13 @@ func (a *App) deleteSchool(w http.ResponseWriter, r *http.Request) {
 		return recordChange(r.Context(), tx, actor, actionDelete, kindSchool, s.ID, before, nil)
 	})
 	if isForeignKeyError(err) {
-		a.confirm(w, r, http.StatusConflict, deleteSchoolPage(s, "schools.err.in-use"), s.Name)
+		var key string
+		if err := a.db.QueryRowContext(r.Context(), `SELECT CASE WHEN EXISTS (SELECT 1 FROM pupils WHERE school_id = $1)
+			THEN 'schools.err.pupils' ELSE 'schools.err.in-use' END`, s.ID).Scan(&key); err != nil {
+			a.serverError(w, r, err)
+			return
+		}
+		a.confirm(w, r, http.StatusConflict, deleteSchoolPage(s, key), s.Name)
 		return
 	}
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {

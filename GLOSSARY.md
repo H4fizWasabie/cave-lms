@@ -293,9 +293,54 @@ _Malay_: Wakil Organisasi
 _Avoid_: Client, HR, manager
 
 **Change history**:
-Who added, changed or deleted a Cohort, School or Cohort role, and when, with the old and new values. The Admin reads it; nobody can edit it. It is not the System log.
+Who added, changed or deleted a Cohort, School, Cohort role or anything about a Pupil, and when, with the old and new values. It holds no Pupil's name or class, only that one changed. The Admin reads it; nobody can edit it. The one exception: erasing a Pupil empties the values of every line about them and adds one saying that a Pupil was erased. It is not the System log.
 _Malay_: Sejarah perubahan
 _Avoid_: Audit log, activity log, System log
+
+**Pupil**:
+A child in ADAM 6M, in one Cohort and one School, called A6M- and a number where their name must not be. Has no Account and never logs in: a Monitoring teacher of their School, or the Admin, keeps their records. May join after Day 1 or leave before Day 90, and keeps their records when they leave.
+_Malay_: Murid
+_Avoid_: Student, Learner (who has an Account), child account
+
+**Guardian consent**:
+A guardian's signed agreement, recorded with its date and form version before anything of a Pupil is saved; it says separately whether data without names may be used for research. The school keeps the paper form. Withdrawn, the Admin erases the Pupil.
+_Malay_: Persetujuan penjaga
+_Avoid_: Permission form, parental approval
+
+**Pupil workbook**:
+One of the three paper books a Pupil writes in: Days 1 to 30, 31 to 60 and 61 to 90. Shown as "Book 1" to "Book 3". Not a Workbook, which is a Learner's Excel file.
+_Malay_: Buku kerja
+_Avoid_: Workbook on its own, module, journal
+
+**Day mark**:
+How a Pupil filled in one Day of their Pupil workbook, as the teacher saw it: On the day, Late or Missed. A Day nobody has marked is not Missed.
+_Malay_: Tanda hari (Ikut, Lewat, Tiada)
+_Avoid_: Attendance, score
+
+**Character baseline**:
+The teacher's look at a Pupil's character before Day 1, the starting line. Not one of the 15 reports.
+_Malay_: Penilaian karakter awal
+_Avoid_: Pre-test, initial score
+
+**Weekly report**:
+The teacher's report on one Pupil for one week of a Pupil workbook, four for each book.
+_Malay_: Laporan Penilaian Mingguan
+_Avoid_: Report (which is a flag on a Message), weekly review
+
+**Closing report**:
+The teacher's report on one Pupil for a whole Pupil workbook, due on its last day, three in all. With the Weekly reports they are the 15.
+_Malay_: Laporan Penutup Buku
+_Avoid_: Final report, summary
+
+**Completion rate**:
+The share of the marked Days a Pupil filled in, on the day or late. Unmarked Days are left out.
+_Malay_: Completion Rate (kept in English)
+_Avoid_: Score, attendance rate
+
+**Consistency rate**:
+The share of the marked Days a Pupil filled in on the day. Never combined with the Completion rate, or anything else, into one figure.
+_Malay_: Consistency Rate (kept in English)
+_Avoid_: Score, streak
 
 ### Lab
 

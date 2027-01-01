@@ -2054,6 +2054,166 @@ button.folder-live { background: none; border: 0; padding: 0; color: inherit; fo
   .pr-sheet h3, .pr-head, .pr-day > h2 { break-after: avoid; }
   .pr-f { break-inside: avoid; }
 }
+/* === Page: ADAM 6M pupils === */
+/* ADAM 6M's dashboards (pupil_progress.go). A day's square says its mark by sign as well as colour. */
+.pupil-figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: var(--space-4); margin-bottom: var(--space-4); }
+.pupil-figures .card { display: grid; gap: var(--space-1); align-content: start; margin: 0; }
+.pupil-figures span { font-size: var(--fs-ui); font-weight: 600; }
+.pupil-figures strong { font-family: var(--font-display); font-size: var(--fs-title); }
+.pupil-figures small { color: var(--muted); font-size: var(--fs-meta); }
+.pupil-duo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); align-items: start; margin-bottom: var(--space-4); }
+.pupil-duo .card { margin: 0; min-width: 0; }
+.pupil-table { margin: var(--space-3) 0; }
+.pupil-table small, .pupil-table .muted small { display: block; color: var(--muted); font-size: var(--fs-meta); }
+.pupil-to-school { margin-bottom: var(--space-3); }
+.pupil-workbooks { display: grid; gap: var(--space-3); margin: var(--space-3) 0 0; }
+.pupil-workbooks dt { font-weight: 600; }
+.pupil-workbooks dd { margin: 0; color: var(--muted); font-size: var(--fs-ui); }
+/* Shrunk onto a phone the chart could not be read, so there it keeps a size and scrolls: from its latest week once the
+   weeks reach the right edge, from the left before. */
+.pupil-chart { overflow-x: auto; margin-top: var(--space-3); }
+.pupil-chart.is-long { direction: rtl; }
+.pupil-chart svg { direction: ltr; width: 100%; height: auto; }
+.pupil-chart text { font-size: var(--fs-meta); fill: var(--muted); }
+.pupil-chart .pupil-value { fill: var(--brand-ink); font-weight: 600; }
+.pupil-gridline { stroke: var(--line); }
+.pupil-chart polyline { fill: none; stroke-width: 2.5; }
+.pupil-chart polyline.pupil-completion { stroke: var(--brand-ink); }
+.pupil-chart polyline.pupil-consistency { stroke: var(--brand-gold); stroke-dasharray: 6 4; }
+.pupil-chart circle.pupil-completion { fill: var(--brand-ink); }
+.pupil-chart circle.pupil-consistency { fill: var(--brand-gold); }
+.pupil-legend { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin-top: var(--space-3); font-size: var(--fs-meta); }
+.pupil-legend span { display: flex; align-items: center; gap: var(--space-2); }
+.pupil-swatch { width: 1.2rem; border-top: 3px solid var(--brand-ink); }
+.pupil-swatch.is-consistency { border-top: 3px dashed var(--brand-gold); }
+.pupil-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); margin-top: var(--space-3); }
+.pupil-grid ol { list-style: none; margin: var(--space-2) 0 0; padding: 0; display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: var(--space-1); }
+[class^="pupil-d-"] { display: flex; align-items: center; justify-content: center; position: relative; aspect-ratio: 1; border: 2px solid transparent; border-radius: var(--radius); font-style: normal; font-size: var(--fs-meta); font-weight: 600; line-height: 1; }
+.pupil-legend [class^="pupil-d-"] { width: 1.1rem; }
+.pupil-d-on_day { background: var(--ok); color: var(--surface); }
+.pupil-d-on_day::after { content: "\2713"; }
+.pupil-d-late { background: var(--brand-gold); color: var(--brand-ink); }
+.pupil-d-late::after { content: "!"; }
+.pupil-d-missed { border-color: var(--bad); color: var(--bad); }
+.pupil-d-missed::after { content: "\2715"; }
+.pupil-d-unmarked { border: 2px dashed var(--muted); color: var(--muted); }
+.pupil-d-unmarked::after { content: "?"; }
+.pupil-d-ahead { background: var(--line); }
+.pupil-d-outside { border: 1px solid var(--line); color: var(--muted); }
+.pupil-d-outside::after { content: "\2013"; }
+@media (max-width: 999px) { .pupil-grid, .pupil-duo { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 720px) {
+  .pupil-chart svg { min-width: 30rem; }
+  .pupil-figures { grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
+  .pupil-figures .card { grid-template-columns: 1fr auto; column-gap: var(--space-4); padding: var(--space-3) var(--space-4); }
+  .pupil-figures strong { grid-column: 2; grid-row: 1; text-align: right; }
+  .pupil-figures small { grid-column: 1 / -1; }
+}
+
+/* ADAM 6M's pupil pages (/my-cohorts/{id} and below). Three cards and three Pupil workbooks side by side, one column when
+   narrow; the list's rows become two columns, the name and code on top. */
+.pupil-h { font-size: var(--fs-title); margin: 0; }
+h2.pupil-section { font-size: var(--fs-heading); margin: var(--space-6) 0 var(--space-3); }
+.pupil-actions { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+.pupil-narrow { max-width: 44rem; }
+.pupil-cards, .pupil-books { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); margin-bottom: var(--space-4); }
+.pupil-cards .card { display: grid; gap: var(--space-1); align-content: start; margin: 0; color: inherit; text-decoration: none; }
+.pupil-cards a.card:hover { border-color: var(--line-strong); }
+.pupil-cards span, .pupil-baseline small { display: block; color: var(--muted); font-size: var(--fs-ui); }
+.pupil-books .card { margin: 0; min-width: 0; }
+.pupil-books .table :is(th, td) { padding-inline: var(--space-3); }
+.pupil-books tr.is-closing td { background: var(--brand-gold-soft); }
+.pupil-book-head { display: flex; justify-content: space-between; align-items: baseline; padding: var(--space-4); }
+.pupil-book-head span { color: var(--muted); font-size: var(--fs-meta); }
+.pupil-books .note { padding: var(--space-3) var(--space-4); }
+.pupil-baseline { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); }
+.pupil-two { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); }
+.pupil-two .card { margin: 0; }
+.pupil-two ul { margin: var(--space-3) 0 0; padding-left: var(--space-5); font-size: var(--fs-ui); }
+@media (max-width: 1279px) { .pupil-books { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 999px) {
+  .table-stack.pupil-list tr { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-1) var(--space-3); }
+  .table-stack.pupil-list td, .table-stack.pupil-list td::before { display: block; }
+  .table-stack.pupil-list td:nth-child(2) { text-align: right; color: var(--muted); }
+  .table-stack.pupil-list td:nth-child(2)::before { content: none; }
+}
+@media (max-width: 720px) { .pupil-cards, .pupil-two { grid-template-columns: minmax(0, 1fr); } }
+/* Day marks, one row a pupil with three choices as one control; and the reports, two cards side by side. The radios are
+   hidden from sight only, so the keyboard still reaches them. */
+.pupil-day { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: var(--space-3); margin-bottom: var(--space-3); text-align: center; }
+.pupil-day > :first-child { justify-self: start; }
+.pupil-day > :last-child { justify-self: end; }
+.pupil-day strong, .pupil-day small { display: block; }
+.pupil-day small { color: var(--muted); font-size: var(--fs-meta); }
+.pupil-marks { list-style: none; margin: var(--space-3) 0 0; padding: 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.pupil-marks li { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); }
+.pupil-marks li + li { border-top: 1px solid var(--line); }
+.pupil-who { min-width: 0; font-weight: 600; font-size: var(--fs-ui); overflow-wrap: anywhere; }
+.pupil-who small { display: block; font-weight: 400; color: var(--muted); font-size: var(--fs-meta); }
+.pupil-seg { display: flex; flex: none; }
+.pupil-seg label { position: relative; cursor: pointer; }
+.pupil-seg input { position: absolute; opacity: 0; }
+.pupil-seg span { display: flex; align-items: center; justify-content: center; min-width: 3.25rem; min-height: 2.75rem; padding-inline: var(--space-2); border: 1px solid var(--line-strong); margin-left: -1px; font-size: var(--fs-meta); font-weight: 600; }
+.pupil-seg input:checked + span { position: relative; z-index: 1; border-color: currentColor; }
+.pupil-seg input:focus-visible + span { outline: 2px solid var(--brand-ink); outline-offset: 1px; }
+.pupil-seg input:checked + .pupil-mark-on_day, .pupil-week .pupil-mark-on_day, .pupil-marked.pupil-mark-on_day { background: var(--ok-soft); color: var(--ok); }
+.pupil-seg input:checked + .pupil-mark-late, .pupil-week .pupil-mark-late, .pupil-marked.pupil-mark-late { background: var(--brand-gold-soft); color: var(--brand-gold-deep); }
+.pupil-seg input:checked + .pupil-mark-missed, .pupil-week .pupil-mark-missed, .pupil-marked.pupil-mark-missed { background: var(--bad-soft); color: var(--bad); }
+.pupil-marked { display: inline-block; padding: var(--space-1) var(--space-2); border-radius: var(--radius); font-size: var(--fs-meta); }
+.pupil-savebar { position: sticky; z-index: 2; bottom: 0; display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); padding-block: var(--space-3); background: var(--bg); font-size: var(--fs-ui); font-weight: 600; }
+.pupil-meaning { display: grid; gap: var(--space-1); margin: var(--space-3) 0; font-size: var(--fs-meta); }
+.pupil-meaning div { display: flex; gap: var(--space-2); }
+.pupil-meaning dt { font-weight: 700; min-width: 5rem; }
+.pupil-meaning dd { margin: 0; color: var(--muted); }
+.pupil-report > .btn { margin-bottom: var(--space-4); }
+.pupil-report .card > .note { margin-top: var(--space-3); }
+.pupil-trend td:first-child { min-width: 6rem; }
+.pupil-wide { grid-column: 1 / -1; }
+.pupil-indicator { display: grid; gap: var(--space-3); padding-block: var(--space-4); }
+.pupil-indicator + .pupil-indicator { border-top: 1px solid var(--line); }
+.pupil-indicator:first-child { padding-top: 0; }
+.pupil-indicator:last-child { padding-bottom: 0; }
+.pupil-indicator > .card-head { margin-bottom: 0; }
+.pupil-indicator-choice { display: flex; gap: var(--space-3) var(--space-4); flex-wrap: wrap; align-items: center; }
+.pupil-waiting { color: var(--muted); font-size: var(--fs-meta); }
+.pupil-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--space-1); list-style: none; padding: 0; margin: var(--space-3) 0 var(--space-4); }
+.pupil-week li { padding: var(--space-2) var(--space-1); text-align: center; font-size: var(--fs-meta); font-weight: 700; border: 1px solid var(--line); border-radius: var(--radius); overflow-wrap: anywhere; }
+.pupil-week small { display: block; font-weight: 400; }
+.pupil-rates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); margin-top: var(--space-3); }
+.pupil-rates-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.pupil-rate { display: grid; align-content: start; }
+.pupil-rate span { font-size: var(--fs-ui); font-weight: 600; }
+.pupil-rate strong { font: 600 var(--fs-title)/1.3 var(--font-display); }
+.pupil-rate small { color: var(--muted); font-size: var(--fs-meta); }
+.pupil-scores { list-style: none; margin: 0; padding: 0; font-size: var(--fs-ui); }
+.pupil-scores li { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); flex-wrap: wrap; padding-block: var(--space-2); }
+.pupil-scores li + li { border-top: 1px solid var(--line); }
+.pupil-scores .pupil-screen { display: flex; gap: var(--space-3); flex-wrap: wrap; align-items: center; }
+.pupil-trend :is(th, td) { padding-inline: var(--space-2); vertical-align: top; white-space: normal; }
+.pupil-trend small { display: block; color: var(--muted); font-size: var(--fs-meta); }
+.pupil-barline { display: grid; grid-template-columns: minmax(2rem, 1fr) auto; align-items: center; gap: var(--space-2); }
+.pupil-barline b { min-width: 2.5rem; }
+.pupil-bar { display: block; height: var(--space-2); background: var(--line); border-radius: var(--radius); overflow: hidden; }
+.pupil-bar i { display: block; height: 100%; background: var(--brand-ink); }
+.pupil-bar-gold i { background: var(--brand-gold); }
+.pupil-text { white-space: pre-line; overflow-wrap: anywhere; margin: 0; }
+.pupil-print { display: none; }
+@media screen and (max-width: 720px) { /* not on paper, which is about this narrow and keeps the rates and week in a row */
+  .pupil-rates { grid-template-columns: minmax(0, 1fr); }
+  .pupil-week { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .pupil-seg span { min-width: 2.75rem; }
+}
+/* On paper: one card under the other; what is written shows whole as text, not in its box; no form controls; the bars and
+   marks keep their colour. */
+@media print {
+  .pupil-report :is(.crumbs, .btn, .form-foot, .pupil-screen, .pupil-noprint) { display: none; }
+  .pupil-report .pupil-print { display: block; }
+  .pupil-report :is(.pupil-bar, .pupil-bar i, .pupil-week li) { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .pupil-report .pupil-duo { grid-template-columns: minmax(0, 1fr); }
+  .pupil-report .card { border-color: var(--line-strong); break-inside: avoid; }
+  .pupil-report :is(.pupil-indicator, .pupil-scores li, .field, tr) { break-inside: avoid; }
+}
+
 /* === Lab: as on main (QA, #307) ===
    The Lab is out of the refresh, so it keeps the look it had on main: these are main's rules for every class the Lab
    pages use, scoped to .lab-page (the Lab templates' wrapper) so the refreshed components elsewhere stay as they are.

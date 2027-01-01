@@ -1,0 +1,21 @@
+{{define "title"}}{{t .Lang "pupils.erase.title"}} · CAVELMS{{end}}
+{{define "content"}}
+    <div class="wrap page-pad">
+      <p class="crumbs"><a href="/my-cohorts/{{.Cohort.ID}}">{{.Cohort.Name}}</a> / <a href="/my-cohorts/{{.Cohort.ID}}/pupils/{{.Pupil.ID}}">{{.Pupil.Name}}</a> / {{t .Lang "pupils.erase.crumb"}}</p>
+      <div class="page-head"><h1>{{t .Lang "pupils.erase.title"}}</h1><p>{{.Pupil.Name}} · {{.Pupil.Code}} · {{.Pupil.School}}</p></div>
+      <div class="confirm pupil-narrow">
+        <p>{{t .Lang "pupils.erase.lede"}}</p>
+        <div class="pupil-two">
+          <div class="card"><h2 class="pupil-h">{{t .Lang "pupils.erase.gone"}}</h2><ul><li>{{t .Lang "pupils.erase.gone-name"}}</li><li>{{t .Lang "pupils.erase.gone-days"}}</li><li>{{t .Lang "pupils.erase.gone-baseline"}}</li><li>{{t .Lang "pupils.erase.gone-reports"}}</li><li>{{t .Lang "pupils.erase.gone-consent"}}</li></ul></div>
+          <div class="card"><h2 class="pupil-h">{{t .Lang "pupils.erase.kept"}}</h2><ul><li>{{t .Lang "pupils.erase.kept-line"}}</li><li>{{t .Lang "pupils.erase.kept-when"}}</li><li>{{t .Lang "pupils.erase.kept-who"}}</li></ul><p class="note">{{t .Lang "pupils.erase.kept-note"}}</p></div>
+        </div>
+        <form class="form" method="post" action="/my-cohorts/{{.Cohort.ID}}/pupils/{{.Pupil.ID}}/erase">
+          {{with .Error}}<p class="field-err" role="alert">{{.}}</p>{{end}}
+          <div class="field"><label for="withdrawn_on">{{t .Lang "pupils.erase.on"}}</label><input id="withdrawn_on" type="date" name="withdrawn_on" value="{{.WithdrawnOn}}" min="2000-01-01" max="{{.Today}}" required></div>
+          <div class="field"><label for="code">{{t .Lang "pupils.erase.type"}}</label><input id="code" type="text" name="code" placeholder="{{.Pupil.Code}}" autocomplete="off" required></div>
+          <p class="note">{{t .Lang "pupils.erase.backups"}}</p>
+          <div class="form-foot"><a class="btn btn-quiet" href="/my-cohorts/{{.Cohort.ID}}/pupils/{{.Pupil.ID}}">{{t .Lang "admin.common.cancel"}}</a><button class="btn btn-danger-solid">{{t .Lang "pupils.erase.button"}}</button></div>
+        </form>
+      </div>
+    </div>
+{{end}}

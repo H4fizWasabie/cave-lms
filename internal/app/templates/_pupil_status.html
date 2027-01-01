@@ -1,0 +1,2 @@
+{{/* report-status is the badge of where a pupil's report stands; pass (args status .Lang). */}}
+{{define "report-status"}}{{$s := index . 0}}<span class="badge badge-{{if eq $s "submitted"}}open{{else if or (eq $s "draft") (eq $s "open")}}joined{{else if eq $s "overdue"}}revoked{{else}}closed{{end}}">{{t (index . 1) (print "pupils.report." $s)}}</span>{{end}}

@@ -1,0 +1,37 @@
+{{define "title"}}{{.Cohort.Name}} · CAVELMS{{end}}
+{{define "content"}}
+    <div class="wrap page-pad">
+      <p class="crumbs"><a href="/my-cohorts">{{t .Lang "mycohorts.title"}}</a></p>
+      {{if .Erased}}<p class="field-ok" role="status">{{t .Lang "pupils.erased"}}</p>{{end}}
+      <div class="page-head page-head-row">
+        <div>
+          <h1>{{.Cohort.Name}}</h1>
+          <p>{{t .Lang "mycohorts.starts-on" (date .Lang .Cohort.StartsOn)}}{{if .Day}} · <strong>{{t .Lang "pupils.day-book" .Day .Book}}</strong>{{end}}{{if .Ended}} · {{t .Lang "cohorts.ended"}}{{end}}{{range .Cohort.Schools}} · {{.Name}}{{end}}</p>
+          {{if .Cohort.Roles}}<p>{{t .Lang "mycohorts.role"}}: {{range $i, $role := .Cohort.Roles}}{{if $i}}, {{end}}{{t $.Lang (print "roles." $role)}}{{end}}</p>{{end}}
+        </div>
+        <div class="pupil-actions">{{template "pupil-progress-links" .}}
+        <a class="btn btn-solid" href="/my-cohorts/{{.Cohort.ID}}/pupils/new">{{t .Lang "pupils.add"}}</a></div>
+      </div>
+      {{if .Pupils}}
+      <div class="pupil-cards">{{range .Cards}}{{if .Href}}<a class="card" href="{{.Href}}"><strong>{{.Title}}</strong><span>{{.Text}}</span></a>{{else}}<div class="card"><strong>{{.Title}}</strong><span>{{.Text}}</span></div>{{end}}{{end}}</div>
+      <div class="table-wrap">
+        <table class="table table-stack pupil-list">
+          <thead><tr><th>{{t .Lang "account.name"}}</th><th>{{t .Lang "pupils.code"}}</th><th>{{t .Lang "invite.school"}}</th><th>{{t .Lang "pupils.col-class"}}</th><th>{{t .Lang "pupils.consent"}}</th><th>{{.ReportOf}}</th></tr></thead>
+          <tbody>
+          {{range .Pupils}}
+          <tr>
+            <td><a href="/my-cohorts/{{$.Cohort.ID}}/pupils/{{.ID}}">{{.Name}}</a>{{if ne .Status "active"}} <span class="badge badge-closed">{{t $.Lang (print "pupils.status." .Status)}}</span>{{end}}</td>
+            <td class="num" data-label="{{t $.Lang "pupils.code"}}"><span>{{.Code}}</span></td>
+            <td data-label="{{t $.Lang "invite.school"}}"><span>{{.School}}</span></td>
+            <td data-label="{{t $.Lang "pupils.col-class"}}"><span>{{or .Class (t $.Lang "pupils.no-class")}}</span></td>
+            <td data-label="{{t $.Lang "pupils.consent"}}"><span><span class="badge badge-open">{{t $.Lang "pupils.recorded"}}</span></span></td>
+            <td data-label="{{$.Report}}"><span><a href="/my-cohorts/{{$.Cohort.ID}}/pupils/{{.ID}}/reports/{{.Number}}">{{template "report-status" (args .Report $.Lang)}}</a></span></td>
+          </tr>
+          {{end}}
+          </tbody>
+        </table>
+      </div>
+      <p class="note">{{t .Lang "pupils.note"}}</p>
+      {{else}}<p class="empty">{{t .Lang "pupils.none"}}</p>{{end}}
+    </div>
+{{end}}

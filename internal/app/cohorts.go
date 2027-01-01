@@ -165,6 +165,11 @@ func (a *App) saveCohort(w http.ResponseWriter, r *http.Request, existing cohort
 		if err != nil {
 			return err
 		}
+		if before.StartsOn != after.StartsOn {
+			if err := startDateFree(ctx, tx, c.ID); err != nil {
+				return err
+			}
+		}
 		if _, err := tx.ExecContext(ctx, `UPDATE cohorts SET name = $2, starts_on = $3, organisation_id = $4 WHERE id = $1`, c.ID, c.Name, c.StartsOn, org); err != nil {
 			return err
 		}
@@ -179,11 +184,37 @@ func (a *App) saveCohort(w http.ResponseWriter, r *http.Request, existing cohort
 		a.adminNotFound(w, r, "cohorts.not-found.title", "cohorts.not-found")
 		return
 	}
+	if errors.Is(err, errStartDateInUse) {
+		fail("cohorts.err.locked")
+		return
+	}
 	if err != nil {
 		a.serverError(w, r, err)
 		return
 	}
 	http.Redirect(w, r, "/admin/cohorts/"+strconv.FormatInt(c.ID, 10), http.StatusSeeOther)
+}
+
+var errStartDateInUse = errors.New("the Cohort's pupils have day marks or reports")
+
+// startDateFree returns errStartDateInUse when a pupil of the Cohort has a day mark or a report numbered 1 or more: a
+// new start date would move the dates they were written for. The baseline comes before Day 1 and does not count.
+// tx already holds the Cohort's row FOR UPDATE, so no pupil can be added; their rows are locked here, which waits for
+// whoever is writing a mark or a report and holds off the next one.
+func startDateFree(ctx context.Context, tx *sql.Tx, cohortID int64) error {
+	if _, err := tx.ExecContext(ctx, `SELECT 1 FROM pupils WHERE cohort_id = $1 ORDER BY id FOR UPDATE`, cohortID); err != nil {
+		return err
+	}
+	var used bool
+	if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM pupils p WHERE p.cohort_id = $1 AND (
+		EXISTS (SELECT 1 FROM pupil_days d WHERE d.pupil_id = p.id)
+		OR EXISTS (SELECT 1 FROM pupil_reports t WHERE t.pupil_id = p.id AND t.number > 0)))`, cohortID).Scan(&used); err != nil {
+		return err
+	}
+	if used {
+		return errStartDateInUse
+	}
+	return nil
 }
 
 func scanCohortRecord(row *sql.Row) (cohortRecord, error) {
@@ -252,7 +283,13 @@ func (a *App) deleteCohort(w http.ResponseWriter, r *http.Request) {
 		return recordChange(r.Context(), tx, actor, actionDelete, kindCohort, c.ID, before, nil)
 	})
 	if isForeignKeyError(err) {
-		a.confirm(w, r, http.StatusConflict, deleteCohortPage(c, "cohorts.err.in-use"), c.Name)
+		var key string
+		if err := a.db.QueryRowContext(r.Context(), `SELECT CASE WHEN EXISTS (SELECT 1 FROM pupils WHERE cohort_id = $1)
+			THEN 'cohorts.err.pupils' ELSE 'cohorts.err.in-use' END`, c.ID).Scan(&key); err != nil {
+			a.serverError(w, r, err)
+			return
+		}
+		a.confirm(w, r, http.StatusConflict, deleteCohortPage(c, key), c.Name)
 		return
 	}
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {

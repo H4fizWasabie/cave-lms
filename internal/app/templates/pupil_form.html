@@ -1,0 +1,39 @@
+{{define "title"}}{{if .Pupil.ID}}{{t .Lang "pupils.edit"}}{{else}}{{t .Lang "pupils.add"}}{{end}} · CAVELMS{{end}}
+{{define "content"}}
+    <div class="wrap page-pad">
+      <p class="crumbs"><a href="/my-cohorts/{{.Cohort.ID}}">{{.Cohort.Name}}</a> / {{if .Pupil.ID}}<a href="/my-cohorts/{{.Cohort.ID}}/pupils/{{.Pupil.ID}}">{{.Pupil.Name}}</a> / {{t .Lang "pupils.edit"}}{{else}}{{t .Lang "pupils.add"}}{{end}}</p>
+      <div class="page-head">
+        <h1>{{if .Pupil.ID}}{{t .Lang "pupils.edit"}}{{else}}{{t .Lang "pupils.add"}}{{end}}</h1>
+        <p>{{if .Pupil.ID}}{{.Pupil.Code}} · {{.Pupil.School}}{{else}}{{t .Lang "pupils.add-intro"}}{{end}}</p>
+      </div>
+      <form class="form pupil-narrow" method="post" action="/my-cohorts/{{.Cohort.ID}}/pupils/{{if .Pupil.ID}}{{.Pupil.ID}}/edit{{else}}new{{end}}">
+        {{with .Error}}<p class="field-err" role="alert">{{.}}</p>{{end}}
+        <input type="hidden" name="starts_on" value="{{.StartsOn}}">
+        <div class="card form">
+          <h2 class="pupil-h">{{t .Lang "pupils.consent-heading"}}</h2>
+          {{if not .Pupil.ID}}<label class="check-card"><input type="checkbox" name="consent" value="yes" required{{if .Form.Consent}} checked{{end}}><span><strong>{{t .Lang "pupils.consent-received"}}</strong><small>{{t .Lang "pupils.consent-keep"}}</small></span></label>{{end}}
+          <div class="field-grid field-grid-2">
+            <div class="field"><label for="consent_on">{{t .Lang "pupils.consent-on"}}</label><input id="consent_on" type="date" name="consent_on" value="{{.Form.ConsentOn}}" min="2000-01-01" max="{{.Today}}" required></div>
+            <div class="field"><label for="consent_form">{{t .Lang "pupils.consent-form"}}</label><select id="consent_form" name="consent_form">{{range .Versions}}<option value="{{.}}"{{if eq . $.Form.ConsentForm}} selected{{end}}>{{t $.Lang "pupils.version" .}}</option>{{end}}</select></div>
+          </div>
+          <fieldset class="field"><legend>{{t .Lang "pupils.allows"}}</legend>
+            <label class="check"><input type="checkbox" checked disabled> {{t .Lang "pupils.allows-records"}}</label>
+            <label class="check"><input type="checkbox" name="research" value="yes"{{if .Form.Research}} checked{{end}}> {{t .Lang "pupils.allows-research"}}</label>
+          </fieldset>
+        </div>
+        <div class="card form">
+          <h2 class="pupil-h">{{t .Lang "pupils.details-heading"}}</h2>
+          <div class="field"><label for="name">{{t .Lang "pupils.name"}}</label><input id="name" type="text" name="name" value="{{.Form.Name}}" maxlength="100" autocomplete="off" required></div>
+          <div class="field-grid field-grid-2">
+            {{if not .Pupil.ID}}<div class="field"><label for="school_id">{{t .Lang "invite.school"}}</label><select id="school_id" name="school_id" required>{{if ne (len .Schools) 1}}<option value="">{{t .Lang "invite.choose-school"}}</option>{{end}}{{range .Schools}}<option value="{{.ID}}"{{if eq .ID $.Form.SchoolID}} selected{{end}}>{{.Name}}, {{.StateName}}</option>{{end}}</select>{{if not .Schools}}<small>{{t .Lang "pupils.no-schools"}}</small>{{end}}</div>{{end}}
+            <div class="field"><label for="class">{{t .Lang "pupils.class"}}</label><input id="class" type="text" name="class" value="{{.Form.Class}}" maxlength="40" autocomplete="off"></div>
+          </div>
+          {{if .AskFirstDay}}<div class="field field-half"><label for="from_day">{{t .Lang "pupils.from-day"}}</label><input id="from_day" type="number" name="from_day" value="{{.Form.FromDay}}" min="1" max="90" required></div>{{end}}
+          {{if .Pupil.ID}}<div class="field field-half"><label for="left_day">{{t .Lang "pupils.left-day"}}</label><input id="left_day" type="number" name="left_day" value="{{.Form.LeftDay}}" min="1" max="90"></div>{{end}}
+          {{if .Pupil.ID}}<p class="note">{{t .Lang "pupils.days-removed"}}</p>{{end}}
+          <p class="note">{{t .Lang "pupils.code-note"}}</p>
+        </div>
+        <div class="form-foot"><a class="btn btn-quiet" href="/my-cohorts/{{.Cohort.ID}}{{if .Pupil.ID}}/pupils/{{.Pupil.ID}}{{end}}">{{t .Lang "admin.common.cancel"}}</a><button class="btn btn-solid">{{t .Lang "pupils.save"}}</button></div>
+      </form>
+    </div>
+{{end}}

@@ -9,7 +9,7 @@
             <h1>{{.Cohort.Name}}</h1>
             <p>{{t .Lang (print "cohorts.track." .Cohort.Track)}}{{with .Cohort.OrganisationName}} · <a href="/admin/organisations/{{$.Cohort.OrganisationID}}/edit">{{.}}</a>{{end}} · {{date .Lang .Cohort.StartsOn}} · {{.Progress}}</p>
           </div>
-          <div class="adm-head-actions"><a class="btn btn-quiet" href="/admin/cohorts/{{.Cohort.ID}}/edit">{{t .Lang "admin.common.edit"}}</a><a class="btn btn-danger" href="/admin/cohorts/{{.Cohort.ID}}/delete">{{t .Lang "adm.delete"}}</a></div>
+          <div class="adm-head-actions">{{if eq .Cohort.Track "adam6m"}}<a class="btn btn-ghost" href="/my-cohorts/{{.Cohort.ID}}">{{t .Lang "pupils.title"}}</a>{{end}}<a class="btn btn-quiet" href="/admin/cohorts/{{.Cohort.ID}}/edit">{{t .Lang "admin.common.edit"}}</a><a class="btn btn-danger" href="/admin/cohorts/{{.Cohort.ID}}/delete">{{t .Lang "adm.delete"}}</a></div>
         </div>
         <div class="card">
           <h2>{{t .Lang "cohorts.holders"}}</h2>

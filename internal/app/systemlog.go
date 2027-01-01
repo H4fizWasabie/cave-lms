@@ -8,6 +8,7 @@ import (
 	"log"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strconv"
 	"time"
 
@@ -102,6 +103,9 @@ func (a *App) logError(r *http.Request, err error) {
 	a.writeLog("error", err.Error(), method, path)
 }
 
+// pupilInPath is the part of a path that names a pupil: any segment after /pupils/ with a digit in it.
+var pupilInPath = regexp.MustCompile(`/pupils/[^/]*[0-9][^/]*`)
+
 // logInfo records a line about the site's own running, such as a start-up.
 func (a *App) logInfo(format string, args ...any) {
 	a.writeLog("info", fmt.Sprintf(format, args...), "", "")
@@ -110,6 +114,8 @@ func (a *App) logInfo(format string, args ...any) {
 // writeLog prints the line for journald, then stores it. The request may already be over, so the
 // insert gets its own deadline; when the database is down the line survives in journald alone.
 func (a *App) writeLog(level, message, method, path string) {
+	// Neither the System log nor journald holds which pupil a request was for: erasing one leaves nothing behind.
+	path = pupilInPath.ReplaceAllString(path, "/pupils/{pupil}")
 	if method != "" {
 		log.Printf("%s %s: %s", method, path, message)
 	} else {
