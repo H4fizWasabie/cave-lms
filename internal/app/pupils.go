@@ -172,24 +172,6 @@ func (a *App) savedReports(ctx context.Context, ids []int64) (map[int64]map[int]
 	return saved, rows.Err()
 }
 
-// markedOn is which of the pupils have a mark for Day day.
-func (a *App) markedOn(ctx context.Context, ids []int64, day int) (map[int64]bool, error) {
-	rows, err := a.db.QueryContext(ctx, `SELECT pupil_id FROM pupil_days WHERE pupil_id = ANY($1) AND day = $2`, ids, day)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	marked := map[int64]bool{}
-	for rows.Next() {
-		var id int64
-		if err := rows.Scan(&id); err != nil {
-			return nil, err
-		}
-		marked[id] = true
-	}
-	return marked, rows.Err()
-}
-
 // reportName is "Week 2" or "Book 1 closing".
 func reportName(lang string, r scheduled) string {
 	if r.Week == 0 {
@@ -241,7 +223,7 @@ func (a *App) pupilList(w http.ResponseWriter, r *http.Request, v pupilViewer) {
 	}
 	day, phase := cohortDay(v.c.StartsOn, a.now())
 	markDay := min(day, cohortDays)
-	marked, err := a.markedOn(ctx, ids, markDay)
+	marked, err := marksOn(ctx, a.db, ids, markDay)
 	if err != nil {
 		a.serverError(w, r, err)
 		return
@@ -274,7 +256,7 @@ func (a *App) pupilList(w http.ResponseWriter, r *http.Request, v pupilViewer) {
 		}
 		if pu.takesPart(markDay) {
 			present++
-			if marked[pu.ID] {
+			if marked[pu.ID] != "" {
 				presentMarked++
 			}
 		}

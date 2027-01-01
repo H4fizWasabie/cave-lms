@@ -3622,7 +3622,7 @@ var catalog = map[string]entry{
 	"pupils.dash.completion-rate":       {en: "Completion Rate", ms: "Completion Rate"},
 	"pupils.dash.consistency-rate":      {en: "Consistency Rate", ms: "Consistency Rate"},
 	"pupils.dash.completion-of":         {en: "%d of %d marked days filled in", ms: "%d daripada %d hari yang ditanda sudah diisi"},
-	"pupils.dash.consistency-of":        {en: "%d of %d marked days on the day", ms: "%d daripada %d hari yang ditanda ikut hari"},
+	"pupils.dash.consistency-of":        {en: "%d of %d marked days on the day", ms: "%d daripada %d hari yang ditanda diisi pada harinya"},
 	"pupils.dash.no-marks":              {en: "No marks yet", ms: "Belum ada tanda"},
 	"pupils.dash.unmarked.one":          {en: "%d day still unmarked", ms: "%d hari belum ditanda"},
 	"pupils.dash.unmarked.other":        {en: "%d days still unmarked", ms: "%d hari belum ditanda"},

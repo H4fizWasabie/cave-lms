@@ -3,8 +3,8 @@
     <div class="wrap page-pad">
       <p class="crumbs"><a href="/my-cohorts/{{.Cohort.ID}}">{{.Cohort.Name}}</a> / {{.Pupil.Name}}</p>
       <div class="page-head">
-        <h1>{{t .Lang "pupils.schedule"}}</h1>
-        <p>{{.Pupil.Name}} · {{.Pupil.Code}} · {{t .Lang "pupils.schedule-intro"}}</p>
+        <h1>{{.Pupil.Name}}</h1>
+        <p>{{.Pupil.Code}} · {{t .Lang "pupils.schedule-intro"}}</p>
       </div>
       <div class="card">
         <p>{{.Pupil.School}}{{with .Pupil.Class}} · {{.}}{{end}} · <span class="badge badge-closed">{{t .Lang (print "pupils.status." .Status)}}</span></p>
@@ -14,6 +14,7 @@
         {{if not .Admin}}<p class="note">{{t .Lang "pupils.tell-admin"}}</p>{{end}}
       </div>
       {{template "pupil-progress" .}}
+      <h2 class="pupil-h">{{t .Lang "pupils.schedule"}}</h2>
       <div class="card pupil-baseline">
         <div><strong><a href="/my-cohorts/{{.Cohort.ID}}/pupils/{{.Pupil.ID}}/reports/0">{{t .Lang "pupils.card.baseline"}}</a></strong><small>{{t .Lang "pupils.baseline-note" .Pupil.FromDay}}</small></div>
         {{template "report-status" (args .Baseline .Lang)}}
