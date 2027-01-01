@@ -404,6 +404,27 @@ func New(ctx context.Context, cfg config.Config, mailer mailer.Mailer, writer ai
 	mux.HandleFunc("POST /admin/organisations/{id}/designs/{did}/delete", a.admin(a.deleteDesign))
 	mux.HandleFunc("GET /admin/organisations/{id}/delete", a.admin(a.confirmDeleteOrganisation))
 	mux.HandleFunc("POST /admin/organisations/{id}/delete", a.admin(a.deleteOrganisation))
+	mux.HandleFunc("POST /admin/organisations/{id}/representatives", a.admin(a.inviteRepresentative))
+	mux.HandleFunc("GET /admin/cohorts", a.admin(a.adminCohorts))
+	mux.HandleFunc("GET /admin/cohorts/new", a.admin(a.newCohortForm))
+	mux.HandleFunc("POST /admin/cohorts", a.admin(a.createCohort))
+	mux.HandleFunc("GET /admin/cohorts/{id}", a.admin(a.adminCohort))
+	mux.HandleFunc("GET /admin/cohorts/{id}/edit", a.admin(a.editCohortForm))
+	mux.HandleFunc("POST /admin/cohorts/{id}", a.admin(a.updateCohort))
+	mux.HandleFunc("GET /admin/cohorts/{id}/delete", a.admin(a.confirmDeleteCohort))
+	mux.HandleFunc("POST /admin/cohorts/{id}/delete", a.admin(a.deleteCohort))
+	mux.HandleFunc("POST /admin/cohorts/{id}/people", a.admin(a.invitePerson))
+	mux.HandleFunc("GET /admin/grants/{id}/remove", a.admin(a.confirmRemoveGrant))
+	mux.HandleFunc("POST /admin/grants/{id}/remove", a.admin(a.removeGrant))
+	mux.HandleFunc("POST /admin/grants/{id}/send", a.admin(a.sendGrantLink))
+	mux.HandleFunc("GET /admin/schools", a.admin(a.adminSchools))
+	mux.HandleFunc("GET /admin/schools/new", a.admin(a.newSchoolForm))
+	mux.HandleFunc("POST /admin/schools", a.admin(a.createSchool))
+	mux.HandleFunc("GET /admin/schools/{id}/edit", a.admin(a.editSchoolForm))
+	mux.HandleFunc("POST /admin/schools/{id}", a.admin(a.updateSchool))
+	mux.HandleFunc("GET /admin/schools/{id}/delete", a.admin(a.confirmDeleteSchool))
+	mux.HandleFunc("POST /admin/schools/{id}/delete", a.admin(a.deleteSchool))
+	mux.HandleFunc("GET /admin/changes", a.admin(a.adminChanges))
 	mux.HandleFunc("GET /admin/courses", a.admin(a.adminCourses))
 	mux.HandleFunc("GET /admin/courses/new", a.admin(a.newCourseForm))
 	mux.HandleFunc("POST /admin/courses", a.admin(a.createCourse))
@@ -496,6 +517,8 @@ func New(ctx context.Context, cfg config.Config, mailer mailer.Mailer, writer ai
 	mux.HandleFunc("POST /courses/{id}/exam/attempts/{attemptID}/submit", a.requireLearner(a.submitAttempt))
 	mux.HandleFunc("GET /courses/{id}/exam/answer-sheet", a.requireLearner(a.downloadAnswerSheet))
 	mux.HandleFunc("GET /my-certificates", a.requireLearner(a.myCertificates))
+	mux.HandleFunc("GET /my-cohorts", a.requireLearner(a.myCohorts))
+	mux.HandleFunc("GET /my-cohorts/{id}", a.requireLearner(a.myCohort))
 	mux.HandleFunc("GET /my-exams", a.requireLearner(a.myExams))
 	mux.HandleFunc("GET /my-folder", a.requireLearner(a.myFolderRedirect))
 	mux.HandleFunc("GET /my-folder/{username}", a.requireLearner(a.myFolder))
@@ -876,7 +899,7 @@ var sitePages = sync.OnceValues(parsePages)
 // parsePages pairs each page template with layout.html and the partials in _*.html, keyed by file name without
 // extension.
 func parsePages() (map[string]*template.Template, error) {
-	layout, err := template.New("layout.html").Funcs(template.FuncMap{"static": staticURL, "side": adminSide, "loader": loader, "courseTab": courseTab, "classroomTab": classroomTab, "difficulties": func() []string { return difficulties }, "tile": tile, "card": card, "certPreview": newCertPreview, "dskpList": newDSKPList, "submissionLimits": submissionLimits, "t": text.T, "tn": text.N, "size": sizeText, "dateTime": dateTimeIn, "inc": func(i int) int { return i + 1 }, "args": func(v ...any) []any { return v },
+	layout, err := template.New("layout.html").Funcs(template.FuncMap{"static": staticURL, "side": adminSide, "loader": loader, "courseTab": courseTab, "classroomTab": classroomTab, "difficulties": func() []string { return difficulties }, "tile": tile, "card": card, "certPreview": newCertPreview, "dskpList": newDSKPList, "submissionLimits": submissionLimits, "t": text.T, "tn": text.N, "date": text.Date, "size": sizeText, "dateTime": dateTimeIn, "inc": func(i int) int { return i + 1 }, "args": func(v ...any) []any { return v },
 		"writtenMarks": func() int { return writtenMarks }, "maxWrittenAnswer": func() int { return maxWrittenAnswer }, "maxKeyPoints": func() int { return maxKeyPoints },
 		"maxCaveHostDays": func() int { return maxCaveHostDays }, "maxMessageLength": func() int { return maxMessageLength }, "maxReportReason": func() int { return maxReportReason }, "resultDelayMinutes": func() int { return resultDelayMinutes }}).ParseFS(appFiles, "templates/layout.html", "templates/_*.html")
 	if err != nil {

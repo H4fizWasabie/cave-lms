@@ -1,0 +1,34 @@
+{{define "title"}}{{t .Lang "admin.side.cohorts"}} · {{t .Lang "admin.common.admin"}} · CAVELMS{{end}}
+{{define "content"}}
+    <div class="adm">
+      {{template "admin-side" (side "cohorts" $.Learner $.Lang $.Here)}}
+      <div class="adm-main">
+        <div class="adm-head">
+          <div>
+            <h1>{{t .Lang "admin.side.cohorts"}}</h1>
+            <p>{{t .Lang "cohorts.intro"}}</p>
+          </div>
+          <div class="adm-head-actions"><a class="btn btn-solid" href="/admin/cohorts/new"><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-plus"/></svg>{{t .Lang "cohorts.new"}}</a></div>
+        </div>
+        <div class="card card-flush">
+          <div class="table-wrap">
+            <table class="table">
+              <tr><th>{{t .Lang "account.name"}}</th><th>{{t .Lang "cohorts.track"}}</th><th>{{t .Lang "cohorts.organisation-or-schools"}}</th><th>{{t .Lang "cohorts.start-date"}}</th><th>{{t .Lang "cohorts.now"}}</th><th>{{t .Lang "cohorts.people"}}</th></tr>
+              {{range .Cohorts}}
+              <tr>
+                <td><a href="/admin/cohorts/{{.ID}}">{{.Name}}</a></td>
+                <td>{{t $.Lang (print "cohorts.track." .Track)}}</td>
+                <td>{{if .OrganisationID}}{{.OrganisationName}}{{else}}{{tn $.Lang "cohorts.schools" .Schools}}{{end}}</td>
+                <td class="when">{{date $.Lang .StartsOn}}</td>
+                <td>{{.Progress}}</td>
+                <td>{{.People}}</td>
+              </tr>
+              {{else}}
+              <tr><td colspan="6">{{t .Lang "cohorts.none"}}</td></tr>
+              {{end}}
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+{{end}}

@@ -49,6 +49,7 @@ type organisationFormPage struct {
 	Organisation organisation
 	Designs      []certificateDesign // the Organisation's Certificate Designs, on its edit page
 	NewDesign    designForm          // the Add Design form
+	People       peopleSection       // its representatives, on its edit page
 }
 
 // maxOrganisationLogo caps the logo; the form may be a little larger, for its other fields.
@@ -260,7 +261,7 @@ func (a *App) confirmDeleteOrganisation(w http.ResponseWriter, r *http.Request) 
 	}
 }
 
-// deleteOrganisation removes an Organisation no Live Course uses, once its confirmation page is posted. Its logo
+// deleteOrganisation removes an Organisation nothing refers to, once its confirmation page is posted. Its logo
 // file is kept for the Certificates that print it.
 func (a *App) deleteOrganisation(w http.ResponseWriter, r *http.Request) {
 	o, ok := a.organisationFor(w, r)
@@ -269,14 +270,14 @@ func (a *App) deleteOrganisation(w http.ResponseWriter, r *http.Request) {
 	}
 	_, err := a.db.ExecContext(r.Context(), `DELETE FROM organisations WHERE id = $1`, o.ID)
 	if isForeignKeyError(err) {
-		key := "orgs.err.in-use"
-		var designs bool
-		if err := a.db.QueryRowContext(r.Context(), `SELECT EXISTS (SELECT 1 FROM certificate_designs WHERE organisation_id = $1)`, o.ID).Scan(&designs); err != nil {
+		var key string
+		if err := a.db.QueryRowContext(r.Context(), `SELECT CASE
+			WHEN EXISTS (SELECT 1 FROM certificate_designs WHERE organisation_id = $1) THEN 'orgs.err.has-designs'
+			WHEN EXISTS (SELECT 1 FROM cohorts WHERE organisation_id = $1) THEN 'orgs.err.has-cohorts'
+			WHEN EXISTS (SELECT 1 FROM cohort_roles WHERE organisation_id = $1) THEN 'orgs.err.has-representatives'
+			ELSE 'orgs.err.in-use' END`, o.ID).Scan(&key); err != nil {
 			a.serverError(w, r, err)
 			return
-		}
-		if designs {
-			key = "orgs.err.has-designs"
 		}
 		a.confirm(w, r, http.StatusConflict, deleteOrganisationPage(o, key), o.Name)
 		return

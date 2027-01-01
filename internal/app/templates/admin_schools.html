@@ -1,0 +1,31 @@
+{{define "title"}}{{t .Lang "admin.side.schools"}} · {{t .Lang "admin.common.admin"}} · CAVELMS{{end}}
+{{define "content"}}
+    <div class="adm">
+      {{template "admin-side" (side "schools" $.Learner $.Lang $.Here)}}
+      <div class="adm-main">
+        <div class="adm-head">
+          <div>
+            <h1>{{t .Lang "admin.side.schools"}}</h1>
+            <p>{{t .Lang "schools.intro"}}</p>
+          </div>
+          <div class="adm-head-actions"><a class="btn btn-solid" href="/admin/schools/new"><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-plus"/></svg>{{t .Lang "schools.new"}}</a></div>
+        </div>
+        <div class="card card-flush">
+          <div class="table-wrap">
+            <table class="table">
+              <tr><th>{{t .Lang "account.name"}}</th><th>{{t .Lang "schools.state"}}</th><th class="actions"><span class="sr">{{t .Lang "admin.common.actions"}}</span></th></tr>
+              {{range .Schools}}
+              <tr>
+                <td>{{.Name}}</td>
+                <td>{{.StateName}}</td>
+                <td class="actions"><a class="btn btn-quiet btn-sm" href="/admin/schools/{{.ID}}/edit">{{t $.Lang "admin.common.edit"}}</a></td>
+              </tr>
+              {{else}}
+              <tr><td colspan="3">{{t .Lang "schools.none"}}</td></tr>
+              {{end}}
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+{{end}}

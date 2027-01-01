@@ -253,6 +253,50 @@ An upcoming programme or learning module The Cave Consult announces, which the A
 _Malay_: Program
 _Avoid_: Course, event, module
 
+### 90-day tracks
+
+The shared base of the two 90-day programmes (ADR 0036). The client's "Super Admin" is our Admin.
+
+**Cohort**:
+A group that goes through one 90-day Track together from one start date. Days and phases are counted from it, Malaysia time: Day 1 to 90, in three Phases of 30 days. An Academy Cohort belongs to one Organisation. A Live Course is never called a Cohort.
+_Malay_: Kohort
+_Avoid_: Batch, class, intake
+
+**Track**:
+Which of the two 90-day programmes a Cohort follows: The Cave Academy (6 Core Intelligence) or ADAM 6M. Chosen when the Cohort is made and never changed. "Programme" means something else here, hence Track in English and in the code.
+_Malay_: Program 90 hari
+_Avoid_: Programme (which is an announcement), course, stream
+
+**School**:
+A school taking part in ADAM 6M, by its name and state. Not a Teacher profile's or a School logo's school.
+_Malay_: Sekolah
+_Avoid_: Institution, branch
+
+**Cohort role**:
+One grant the Admin gives an Account holder, by email: Trainer of an Academy Cohort, Monitoring teacher of one School in an ADAM 6M Cohort, or Organisation representative of an Organisation. It is what they may do, not a kind of account, and decides what they see: a Trainer their own Cohorts, a Monitoring teacher their own School of their own Cohort, a representative their Organisation's Cohorts.
+_Malay_: Peranan kohort
+_Avoid_: Permission, user type, account type
+
+**Trainer**:
+An Account holder with the Trainer role on an Academy Cohort.
+_Malay_: Jurulatih
+_Avoid_: Instructor, coach, facilitator
+
+**Monitoring teacher**:
+An Account holder who watches over one School in an ADAM 6M Cohort. Not a Teacher, who uses the Teachers Portal.
+_Malay_: Guru Pemantau
+_Avoid_: Teacher, supervisor
+
+**Organisation representative**:
+An Account holder who sees the Cohorts of one Organisation on its behalf.
+_Malay_: Wakil Organisasi
+_Avoid_: Client, HR, manager
+
+**Change history**:
+Who added, changed or deleted a Cohort, School or Cohort role, and when, with the old and new values. The Admin reads it; nobody can edit it. It is not the System log.
+_Malay_: Sejarah perubahan
+_Avoid_: Audit log, activity log, System log
+
 ### Lab
 
 **Lab**:

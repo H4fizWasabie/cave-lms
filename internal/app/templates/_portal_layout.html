@@ -32,6 +32,9 @@ price crossed out, its Promo price, and for a logged-in account Buy to the payme
         <a href="/teachers#dskps"><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-book-open"/></svg>{{t .Lang "teachers.dskps.title"}}</a>
         <a href="/teachers/profile"{{if eq .Section "profile"}} aria-current="page"{{end}}><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-user-circle"/></svg>{{t .Lang "teachers.nav.profile"}}</a>
         <a href="/my-membership"{{if eq .Section "membership"}} aria-current="page"{{end}}><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-seal-percent"/></svg>{{t .Lang "nav.my-membership"}}</a>
+        {{- if and .Learner .Learner.HasCohortRole}}
+        <a href="/my-cohorts"><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-star"/></svg>{{t .Lang "mycohorts.title"}}</a>
+        {{- end}}
         <hr>
         <a class="portal-to" href="/"><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-arrow-square-out"/></svg>{{t .Lang "teachers.to-cavelms"}}</a>
 {{end}}
@@ -57,6 +60,9 @@ price crossed out, its Promo price, and for a logged-in account Buy to the payme
         <a class="hdr-link" href="/teachers/opr"{{if eq .Section "opr"}} aria-current="page"{{end}}>{{t .Lang "teachers.nav.opr"}}</a>
         <a class="hdr-link" href="/teachers/profile"{{if eq .Section "profile"}} aria-current="page"{{end}}>{{t .Lang "teachers.nav.profile"}}</a>
         <a class="hdr-link" href="/my-membership"{{if eq .Section "membership"}} aria-current="page"{{end}}>{{t .Lang "nav.my-membership"}}</a>
+        {{- end}}
+        {{- if and .Learner .Learner.HasCohortRole}}
+        <a class="hdr-link" href="/my-cohorts">{{t .Lang "mycohorts.title"}}</a>
         {{- end}}
         <a class="hdr-link" href="/">{{t .Lang "teachers.to-cavelms"}}</a>
       </nav>

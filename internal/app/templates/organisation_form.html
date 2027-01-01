@@ -16,6 +16,10 @@
           {{if .Organisation.ID}}<p class="danger-row"><a class="btn btn-danger btn-sm" href="/admin/organisations/{{.Organisation.ID}}/delete">{{t .Lang "adm.delete"}}</a></p>{{end}}
         </div>
         {{if .Organisation.ID}}
+        <div class="card" id="representatives">
+          <h2>{{t .Lang "orgs.representatives"}}</h2>
+          {{template "people" (args .People .Lang)}}
+        </div>
         <div class="card">
           <h2>{{t .Lang "design.title"}}</h2>
           <p>{{t .Lang "design.intro"}}</p>

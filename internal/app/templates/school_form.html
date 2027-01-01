@@ -1,0 +1,19 @@
+{{define "title"}}{{if .School.ID}}{{t .Lang "schools.edit"}}{{else}}{{t .Lang "schools.new"}}{{end}} · {{t .Lang "admin.common.admin"}} · CAVELMS{{end}}
+{{define "content"}}
+    <div class="adm">
+      {{template "admin-side" (side "schools" $.Learner $.Lang $.Here)}}
+      <div class="adm-main">
+        <p class="crumbs"><a href="/admin/schools">{{t .Lang "schools.back"}}</a></p>
+        <div class="adm-head"><h1>{{if .School.ID}}{{t .Lang "schools.edit"}}{{else}}{{t .Lang "schools.new"}}{{end}}</h1></div>
+        <div class="card">
+          {{with .Error}}<p class="field-err" role="alert">{{.}}</p>{{end}}
+          <form class="form" method="post" action="{{if .School.ID}}/admin/schools/{{.School.ID}}{{else}}/admin/schools{{end}}">
+            <div class="field"><label for="name">{{t .Lang "account.name"}}</label><input id="name" type="text" name="name" value="{{.School.Name}}" maxlength="200" required></div>
+            <div class="field field-half"><label for="state">{{t .Lang "schools.state"}}</label><select id="state" name="state" required><option value="">{{t .Lang "schools.choose-state"}}</option>{{range .States}}<option value="{{.Key}}"{{if eq .Key $.School.State}} selected{{end}}>{{.Name}}</option>{{end}}</select></div>
+            <div class="form-foot"><a class="btn btn-quiet" href="/admin/schools">{{t .Lang "admin.common.cancel"}}</a><button class="btn btn-solid">{{t .Lang "admin.common.save"}}</button></div>
+          </form>
+          {{if .School.ID}}<p class="danger-row"><a class="btn btn-danger btn-sm" href="/admin/schools/{{.School.ID}}/delete">{{t .Lang "adm.delete"}}</a></p>{{end}}
+        </div>
+      </div>
+    </div>
+{{end}}
