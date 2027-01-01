@@ -624,6 +624,67 @@ input, select, textarea, .search { transition: border-color var(--duration-quick
 .field-half { max-width: 16rem; }
 .invite-h { margin: var(--space-6) 0 var(--space-3); }
 
+/* ADAM 6M's dashboards (pupil_progress.go). A day's square says its mark by sign as well as colour. */
+.pupil-figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: var(--space-4); margin-bottom: var(--space-4); }
+.pupil-figures .card { display: grid; gap: var(--space-1); align-content: start; margin: 0; }
+.pupil-figures span { font-size: var(--fs-ui); font-weight: 600; }
+.pupil-figures strong { font-family: var(--font-display); font-size: var(--fs-title); }
+.pupil-figures small { color: var(--muted); font-size: var(--fs-meta); }
+.pupil-duo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); align-items: start; margin-bottom: var(--space-4); }
+.pupil-duo .card { margin: 0; min-width: 0; }
+.pupil-card-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: var(--space-3); margin-bottom: var(--space-2); }
+.pupil-section { margin-top: var(--space-6); }
+.pupil-table { margin: var(--space-3) 0; }
+.pupil-table small, .pupil-table .muted small { display: block; color: var(--muted); font-size: var(--fs-meta); }
+.pupil-to-school { margin-bottom: var(--space-3); }
+.pupil-workbooks { display: grid; gap: var(--space-3); margin: var(--space-3) 0 0; }
+.pupil-workbooks dt { font-weight: 600; }
+.pupil-workbooks dd { margin: 0; color: var(--muted); font-size: var(--fs-ui); }
+.pupil-meter { display: grid; grid-template-columns: minmax(4rem, 1fr) 3rem; align-items: center; gap: var(--space-2); }
+.pupil-meter i { display: block; height: .6rem; background: var(--brand-ink); }
+.pupil-meter.is-consistency i { background: var(--brand-gold); }
+.pupil-meter b { font-size: var(--fs-meta); }
+/* Shrunk onto a phone the chart could not be read, so there it keeps a size and scrolls: from its latest week once the
+   weeks reach the right edge, from the left before. */
+.pupil-chart { overflow-x: auto; margin-top: var(--space-3); }
+.pupil-chart.is-long { direction: rtl; }
+.pupil-chart svg { direction: ltr; width: 100%; height: auto; }
+.pupil-chart text { font-size: var(--fs-meta); fill: var(--muted); }
+.pupil-chart .pupil-value { fill: var(--brand-ink); font-weight: 600; }
+.pupil-gridline { stroke: var(--line); }
+.pupil-chart polyline { fill: none; stroke-width: 2.5; }
+.pupil-chart polyline.pupil-completion { stroke: var(--brand-ink); }
+.pupil-chart polyline.pupil-consistency { stroke: var(--brand-gold); stroke-dasharray: 6 4; }
+.pupil-chart circle.pupil-completion { fill: var(--brand-ink); }
+.pupil-chart circle.pupil-consistency { fill: var(--brand-gold); }
+.pupil-legend { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin-top: var(--space-3); font-size: var(--fs-meta); }
+.pupil-legend span { display: flex; align-items: center; gap: var(--space-2); }
+.pupil-swatch { width: 1.2rem; border-top: 3px solid var(--brand-ink); }
+.pupil-swatch.is-consistency { border-top: 3px dashed var(--brand-gold); }
+.pupil-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); margin-top: var(--space-3); }
+.pupil-grid ol { list-style: none; margin: var(--space-2) 0 0; padding: 0; display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: var(--space-1); }
+[class^="pupil-d-"] { display: flex; align-items: center; justify-content: center; position: relative; aspect-ratio: 1; border: 2px solid transparent; border-radius: var(--radius); font-style: normal; font-size: var(--fs-meta); font-weight: 600; line-height: 1; }
+.pupil-legend [class^="pupil-d-"] { width: 1.1rem; }
+.pupil-d-on_day { background: var(--ok); color: var(--surface); }
+.pupil-d-on_day::after { content: "\2713"; }
+.pupil-d-late { background: var(--brand-gold); color: var(--brand-ink); }
+.pupil-d-late::after { content: "!"; }
+.pupil-d-missed { border-color: var(--bad); color: var(--bad); }
+.pupil-d-missed::after { content: "\2715"; }
+.pupil-d-unmarked { border: 2px dashed var(--muted); color: var(--muted); }
+.pupil-d-unmarked::after { content: "?"; }
+.pupil-d-ahead { background: var(--line); }
+.pupil-d-outside { border: 1px solid var(--line); color: var(--muted); }
+.pupil-d-outside::after { content: "\2013"; }
+@media (max-width: 999px) { .pupil-grid, .pupil-duo { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 720px) {
+  .pupil-chart svg { min-width: 30rem; }
+  .pupil-figures { grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
+  .pupil-figures .card { grid-template-columns: 1fr auto; column-gap: var(--space-4); padding: var(--space-3) var(--space-4); }
+  .pupil-figures strong { grid-column: 2; grid-row: 1; text-align: right; }
+  .pupil-figures small { grid-column: 1 / -1; }
+}
+
 /* ADAM 6M's pupil pages (/my-cohorts/{id} and below). Three cards and three Workbooks side by side, one column when
    narrow; the list's rows become two columns, the name and code on top. */
 .pupil-h { font-size: var(--fs-lede); margin: 0; }

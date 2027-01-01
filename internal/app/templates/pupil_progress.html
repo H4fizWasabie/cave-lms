@@ -1,0 +1,48 @@
+{{define "title"}}{{t .Lang "pupils.dash.progress"}} · {{.Cohort.Name}} · CAVELMS{{end}}
+{{define "content"}}
+    <div class="wrap page-pad">
+      <p class="crumbs"><a href="/my-cohorts/{{.Cohort.ID}}">{{.Cohort.Name}}</a> / {{t .Lang "pupils.dash.progress"}}</p>
+      <div class="adm-head">
+        <div>
+          <h1>{{.Cohort.Name}}</h1>
+          <p>{{t .Lang "mycohorts.starts-on" (date .Lang .Cohort.StartsOn)}}{{if .Day}} · <strong>{{t .Lang "pupils.day-book" .Day .Book}}</strong>{{end}}{{if .Ended}} · {{t .Lang "cohorts.ended"}}{{end}}</p>
+        </div>
+        <div class="adm-head-actions">
+          <a class="btn btn-solid" href="/my-cohorts/{{.Cohort.ID}}/progress" aria-current="page">{{t .Lang "pupils.dash.progress"}}</a>
+          <a class="btn btn-ghost" href="/my-cohorts/{{.Cohort.ID}}">{{t .Lang "pupils.title"}}</a>
+        </div>
+      </div>
+      {{template "pupil-figures" .Figures}}
+      <div class="pupil-duo">
+        <section class="card">
+          <h2 class="pupil-h">{{t .Lang "pupils.dash.books"}}</h2>
+          <dl class="pupil-workbooks">{{range .Books}}<div><dt>{{t $.Lang "pupils.book" .Book}}</dt><dd>{{range $i, $s := .Said}}{{if $i}} {{end}}{{$s}}{{end}}</dd></div>{{end}}</dl>
+        </section>
+        {{template "pupil-trend" (args .Trend .Lang (t .Lang "pupils.dash.all-pupils"))}}
+      </div>
+      <h2 class="pupil-h pupil-section">{{t .Lang "pupils.dash.by-school"}}</h2>
+      {{if .Schools}}
+      <p class="note">{{t .Lang "pupils.dash.by-school-note"}}</p>
+      <div class="table-wrap pupil-table">
+        <table class="table table-stack">
+          <thead><tr><th>{{t .Lang "invite.school"}}</th><th>{{t .Lang "pupils.title"}}</th><th>{{t .Lang "pupils.col-report"}}</th><th>Completion</th><th>Consistency</th></tr></thead>
+          <tbody>
+          {{range .Schools}}
+          <tr>
+            <td><a href="/my-cohorts/{{$.Cohort.ID}}/schools/{{.ID}}">{{.Name}}</a></td>
+            <td data-label="{{t $.Lang "pupils.title"}}"><span>{{.Pupils}}</span></td>
+            <td data-label="{{t $.Lang "pupils.col-report"}}"><span><span class="badge badge-{{if .Reports.Overdue}}joined{{else}}open{{end}}">{{.Badge}}</span></span></td>
+            {{- if and (not .Shown) .Days.Marked}}
+            <td data-label="{{t $.Lang "pupils.dash.averages"}}" colspan="2"><span class="muted">{{if lt .Pupils 5}}{{t $.Lang "pupils.dash.hidden"}}{{else}}{{t $.Lang "pupils.dash.hidden-marks"}}{{end}}</span></td>
+            {{- else}}
+            {{template "pupil-rates" (args .Days $.Lang)}}
+            {{- end}}
+          </tr>
+          {{end}}
+          </tbody>
+        </table>
+      </div>
+      {{else}}<p>{{t .Lang "pupils.none"}}</p>{{end}}
+      {{template "pupil-character" .}}
+    </div>
+{{end}}

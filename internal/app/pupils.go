@@ -318,6 +318,7 @@ type pupilPage struct {
 	Admin            bool
 	Status, Baseline string
 	Books            []bookSection
+	Dash             pupilDashboard
 }
 
 // showPupil is a pupil's page: their details, the baseline and the 15 reports with where each stands.
@@ -357,6 +358,10 @@ func (a *App) showPupil(w http.ResponseWriter, r *http.Request) {
 		}
 		book := &p.Books[s.Book-1]
 		book.Reports = append(book.Reports, reportRow{s, name, text.DayMonth(lang, dayDate(v.c.StartsOn, s.Due)), status(n, s)})
+	}
+	if p.Dash, err = a.pupilDashboard(r.Context(), lang, v.c.StartsOn, pu); err != nil {
+		a.serverError(w, r, err)
+		return
 	}
 	a.render(w, r, http.StatusOK, "pupil", p)
 }

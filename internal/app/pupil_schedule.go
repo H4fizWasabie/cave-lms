@@ -153,9 +153,12 @@ func countDays(marks map[int]string, first, last int) (c dayCounts) {
 // Marked is how many of the days have a mark.
 func (c dayCounts) Marked() int { return c.OnDay + c.Late + c.Missed }
 
+// Filled is how many of the days were filled in, on the day or late.
+func (c dayCounts) Filled() int { return c.OnDay + c.Late }
+
 // The Completion rate and the Consistency rate are never combined. Both are of the marked days, so an unmarked day is
 // never taken as Missed; with every day marked those are all the days counted.
-func (c dayCounts) Completion() int  { return percent(c.OnDay+c.Late, c.Marked()) }
+func (c dayCounts) Completion() int  { return percent(c.Filled(), c.Marked()) }
 func (c dayCounts) Consistency() int { return percent(c.OnDay, c.Marked()) }
 
 // percent is n of total as a whole percent, halves rounded up; 0 when total is 0.

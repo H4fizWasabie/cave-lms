@@ -9,7 +9,8 @@
           <p>{{t .Lang "mycohorts.starts-on" (date .Lang .Cohort.StartsOn)}}{{if .Day}} · <strong>{{t .Lang "pupils.day-book" .Day .Book}}</strong>{{end}}{{if .Ended}} · {{t .Lang "cohorts.ended"}}{{end}}{{range .Cohort.Schools}} · {{.Name}}{{end}}</p>
           {{if .Cohort.Roles}}<p>{{t .Lang "mycohorts.role"}}: {{range $i, $role := .Cohort.Roles}}{{if $i}}, {{end}}{{t $.Lang (print "roles." $role)}}{{end}}</p>{{end}}
         </div>
-        <a class="btn btn-solid" href="/my-cohorts/{{.Cohort.ID}}/pupils/new">{{t .Lang "pupils.add"}}</a>
+        <div class="adm-head-actions">{{template "pupil-progress-links" .}}
+        <a class="btn btn-solid" href="/my-cohorts/{{.Cohort.ID}}/pupils/new">{{t .Lang "pupils.add"}}</a></div>
       </div>
       {{if .Pupils}}
       <div class="pupil-cards">{{range .Cards}}<div class="card"><strong>{{.Title}}</strong><span>{{.Text}}</span></div>{{end}}</div>
