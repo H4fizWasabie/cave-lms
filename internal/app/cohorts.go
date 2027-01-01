@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/H4fizWasabie/cave-lms/internal/text"
 )
@@ -138,7 +139,7 @@ func (a *App) saveCohort(w http.ResponseWriter, r *http.Request, existing cohort
 		c.Track = trackAcademy
 		fail("cohorts.err.track")
 		return
-	case c.Name == "" || len(c.Name) > 200:
+	case c.Name == "" || utf8.RuneCountInString(c.Name) > 200:
 		fail("cohorts.err.name")
 		return
 	// A year far from now is a typing slip, and the database cannot hold year 0.

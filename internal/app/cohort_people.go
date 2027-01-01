@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/H4fizWasabie/cave-lms/internal/mailer"
 	"github.com/H4fizWasabie/cave-lms/internal/text"
@@ -134,7 +135,7 @@ func (a *App) inviteRepresentative(w http.ResponseWriter, r *http.Request) {
 func (a *App) invite(r *http.Request, inv *invitation) (errKey string, err error) {
 	inv.Name, inv.Email = strings.TrimSpace(inv.Name), strings.TrimSpace(inv.Email)
 	switch {
-	case inv.Name == "" || len(inv.Name) > 200:
+	case inv.Name == "" || utf8.RuneCountInString(inv.Name) > 200:
 		return "invite.err.name", nil
 	case !validEmail(inv.Email):
 		return "account.err.email", nil
@@ -178,8 +179,8 @@ func (a *App) invite(r *http.Request, inv *invitation) (errKey string, err error
 		if mail.verified {
 			return nil
 		}
-		// The name and the address as the Admin typed them, not as whoever registered it did.
-		if _, err := tx.ExecContext(ctx, `UPDATE learners SET name = $2, email = $3 WHERE id = $1`, mail.learnerID, inv.Name, inv.Email); err != nil {
+		// The name and the address as the Admin typed them, and a Username of our own, not as whoever registered it chose.
+		if _, err := tx.ExecContext(ctx, `UPDATE learners SET name = $2, email = $3, username = $4 WHERE id = $1`, mail.learnerID, inv.Name, inv.Email, username); err != nil {
 			return err
 		}
 		mail.to = inv.Email
@@ -189,8 +190,8 @@ func (a *App) invite(r *http.Request, inv *invitation) (errKey string, err error
 	switch {
 	case errors.Is(err, sql.ErrNoRows): // the grant's insert did nothing
 		return "invite.err.already", nil
-	case isForeignKeyError(err): // the School, or the Cohort or Organisation, is gone
-		return "invite.err.school", nil
+	case isForeignKeyError(err): // the School, the Cohort or the Organisation is gone
+		return "invite.err.gone", nil
 	case err != nil:
 		return "", err
 	}

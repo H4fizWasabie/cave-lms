@@ -383,6 +383,8 @@ func (a *App) verify(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// Someone invited to a Cohort role has a link to set a password, which verifies them too: a verification link alone would
+// leave them verified with a password nobody knows, so they get none.
 func (a *App) resendVerification(w http.ResponseWriter, r *http.Request) {
 	email := strings.TrimSpace(r.PostFormValue("email"))
 	next := a.verifyNext(r, r.PostFormValue("next"))
@@ -398,7 +400,8 @@ func (a *App) resendVerification(w http.ResponseWriter, r *http.Request) {
 		to, saved string
 	)
 	err = tx.QueryRowContext(r.Context(),
-		`SELECT id, email, coalesce(language, '') FROM learners WHERE lower(email) = lower($1) AND verified_at IS NULL`, email).Scan(&id, &to, &saved)
+		`SELECT id, email, coalesce(language, '') FROM learners WHERE lower(email) = lower($1) AND verified_at IS NULL
+			AND NOT EXISTS (SELECT 1 FROM cohort_roles cr WHERE cr.learner_id = learners.id)`, email).Scan(&id, &to, &saved)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		a.serverError(w, r, err)
 		return

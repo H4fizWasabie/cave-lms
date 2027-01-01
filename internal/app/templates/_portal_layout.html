@@ -33,7 +33,7 @@ price crossed out, its Promo price, and for a logged-in account Buy to the payme
         <a href="/teachers/profile"{{if eq .Section "profile"}} aria-current="page"{{end}}><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-user-circle"/></svg>{{t .Lang "teachers.nav.profile"}}</a>
         <a href="/my-membership"{{if eq .Section "membership"}} aria-current="page"{{end}}><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-seal-percent"/></svg>{{t .Lang "nav.my-membership"}}</a>
         {{- if and .Learner .Learner.HasCohortRole}}
-        <a href="/my-cohorts"><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-star"/></svg>{{t .Lang "mycohorts.title"}}</a>
+        <a href="/my-cohorts"><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-users"/></svg>{{t .Lang "mycohorts.title"}}</a>
         {{- end}}
         <hr>
         <a class="portal-to" href="/"><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-arrow-square-out"/></svg>{{t .Lang "teachers.to-cavelms"}}</a>

@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/H4fizWasabie/cave-lms/internal/takwim"
 	"github.com/H4fizWasabie/cave-lms/internal/text"
@@ -94,7 +95,7 @@ func (a *App) saveSchool(w http.ResponseWriter, r *http.Request, existing school
 	fail := func(status int, key string) {
 		a.render(w, r, status, "school_form", &schoolFormPage{pageBase: pageBase{Error: text.T(lang, key)}, School: s, States: teacherStates()})
 	}
-	if s.Name == "" || len(s.Name) > 200 {
+	if s.Name == "" || utf8.RuneCountInString(s.Name) > 200 {
 		fail(http.StatusUnprocessableEntity, "schools.err.name")
 		return
 	}
@@ -129,23 +130,6 @@ func (a *App) saveSchool(w http.ResponseWriter, r *http.Request, existing school
 		return
 	}
 	http.Redirect(w, r, "/admin/schools", http.StatusSeeOther)
-}
-
-// changing runs write in a transaction, with the Account ID of who is making the change, for recordChange.
-func (a *App) changing(r *http.Request, write func(tx *sql.Tx, actor int64) error) error {
-	l, err := a.currentLearner(r)
-	if err != nil {
-		return err
-	}
-	tx, err := a.db.BeginTx(r.Context(), nil)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback()
-	if err := write(tx, l.ID); err != nil {
-		return err
-	}
-	return tx.Commit()
 }
 
 // deleteSchoolPage is the confirmation page for deleting s, refused with the catalog key errKey when not "".

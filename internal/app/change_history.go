@@ -69,6 +69,23 @@ func recordChange(ctx context.Context, tx *sql.Tx, actorID int64, action, entity
 	return err
 }
 
+// changing runs write in a transaction, with the Account ID of who is making the change, for recordChange.
+func (a *App) changing(r *http.Request, write func(tx *sql.Tx, actor int64) error) error {
+	l, err := a.currentLearner(r)
+	if err != nil {
+		return err
+	}
+	tx, err := a.db.BeginTx(r.Context(), nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if err := write(tx, l.ID); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
 // changeHistoryPage is how many lines /admin/changes shows at a time.
 const changeHistoryPage = 100
 

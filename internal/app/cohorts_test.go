@@ -350,6 +350,7 @@ func TestInvitingAnAddressSomeoneRegisteredButNeverVerifiedLeavesThemNothing(t *
 	var oldVerify string
 	const typedFirst = "GURU@Example.com"
 	learner := s.accountID(email)
+	s.run(`UPDATE learners SET username = 'orang-lain' WHERE id = $1`, learner)
 	// Unverified accounts cannot log in, but one left over must end all the same.
 	s.run(`INSERT INTO sessions (token_hash, learner_id, expires_at) VALUES ('\x01', $1, now() + interval '1 day')`, learner)
 
@@ -364,7 +365,7 @@ func TestInvitingAnAddressSomeoneRegisteredButNeverVerifiedLeavesThemNothing(t *
 	if n := s.number(`SELECT count(*) FROM sessions WHERE learner_id = $1`, learner); n != 0 {
 		t.Fatal("its sessions did not end")
 	}
-	if n := s.number(`SELECT count(*) FROM learners WHERE id = $1 AND name = 'Guru Sebenar' AND email = $2 AND verified_at IS NULL`, learner, email); n != 1 {
+	if n := s.number(`SELECT count(*) FROM learners WHERE id = $1 AND name = 'Guru Sebenar' AND email = $2 AND username <> 'orang-lain' AND verified_at IS NULL`, learner, email); n != 1 {
 		t.Fatal("the account does not carry the name and address the Admin typed")
 	}
 	old, err := url.Parse(oldVerify)
@@ -377,6 +378,14 @@ func TestInvitingAnAddressSomeoneRegisteredButNeverVerifiedLeavesThemNothing(t *
 	expectStatus(t, res, body, http.StatusUnauthorized, "Email or password is incorrect")
 	res, body = other.get("/my-cohorts")
 	expectStatus(t, res, body, http.StatusSeeOther, "")
+
+	// Nobody can have a link mailed that verifies the address without setting a password.
+	sent := len(s.mail.Messages())
+	s.run(`DELETE FROM one_time_tokens WHERE purpose = 'verify_email'`)
+	other.post("/verify/resend", url.Values{"email": {email}})
+	if n := s.number(`SELECT count(*) FROM one_time_tokens WHERE purpose = 'verify_email'`); n != 0 || len(s.mail.Messages()) != sent {
+		t.Fatal("an invited account was sent a link that only verifies")
+	}
 
 	guru := s.accept(email)
 	res, body = guru.get("/my-cohorts/" + id(f.a1))
