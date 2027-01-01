@@ -139,7 +139,7 @@ func (a *App) saveCohort(w http.ResponseWriter, r *http.Request, existing cohort
 		c.Track = trackAcademy
 		fail("cohorts.err.track")
 		return
-	case c.Name == "" || utf8.RuneCountInString(c.Name) > 200:
+	case c.Name == "" || utf8.RuneCountInString(c.Name) > 200 || !storable(c.Name):
 		fail("cohorts.err.name")
 		return
 	// A year far from now is a typing slip, and the database cannot hold year 0.
@@ -173,6 +173,10 @@ func (a *App) saveCohort(w http.ResponseWriter, r *http.Request, existing cohort
 	if isForeignKeyError(err) { // the Organisation is gone
 		c.ID = existing.ID
 		fail("cohorts.err.organisation")
+		return
+	}
+	if errors.Is(err, sql.ErrNoRows) { // deleted while this form was being saved
+		a.adminNotFound(w, r, "cohorts.not-found.title", "cohorts.not-found")
 		return
 	}
 	if err != nil {

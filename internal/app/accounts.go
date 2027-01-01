@@ -13,6 +13,7 @@ import (
 	"net/url"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/H4fizWasabie/cave-lms/internal/mailer"
 	"github.com/H4fizWasabie/cave-lms/internal/text"
@@ -610,6 +611,12 @@ func passwordProblem(lang, password string) string {
 func validEmail(email string) bool {
 	addr, err := mail.ParseAddress(email)
 	return err == nil && addr.Address == email && len(email) <= 254
+}
+
+// storable reports whether the database can hold s as text: it takes no broken UTF-8 and no NUL byte, which a browser does
+// not send but a made-up request can.
+func storable(s string) bool {
+	return utf8.ValidString(s) && !strings.ContainsRune(s, 0)
 }
 
 // unknownPasswordHash is a bcrypt hash of a fresh random token: a password nobody knows.

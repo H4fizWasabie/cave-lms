@@ -95,7 +95,7 @@ func (a *App) saveSchool(w http.ResponseWriter, r *http.Request, existing school
 	fail := func(status int, key string) {
 		a.render(w, r, status, "school_form", &schoolFormPage{pageBase: pageBase{Error: text.T(lang, key)}, School: s, States: teacherStates()})
 	}
-	if s.Name == "" || utf8.RuneCountInString(s.Name) > 200 {
+	if s.Name == "" || utf8.RuneCountInString(s.Name) > 200 || !storable(s.Name) {
 		fail(http.StatusUnprocessableEntity, "schools.err.name")
 		return
 	}
@@ -123,6 +123,10 @@ func (a *App) saveSchool(w http.ResponseWriter, r *http.Request, existing school
 	if isUniqueViolation(err) {
 		s.ID = existing.ID
 		fail(http.StatusConflict, "schools.err.taken")
+		return
+	}
+	if errors.Is(err, sql.ErrNoRows) { // deleted while this form was being saved
+		a.adminNotFound(w, r, "schools.not-found.title", "schools.not-found")
 		return
 	}
 	if err != nil {
