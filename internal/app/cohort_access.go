@@ -198,5 +198,10 @@ func (a *App) myCohort(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	c.Progress = a.progressText(lang, c.StartsOn)
+	if v := (pupilViewer{l, c}); v.mayReachPupils() {
+		w.Header().Set("Cache-Control", "no-store")
+		a.pupilList(w, r, v)
+		return
+	}
 	a.render(w, r, http.StatusOK, "my_cohort", &myCohortsPage{Cohort: c})
 }

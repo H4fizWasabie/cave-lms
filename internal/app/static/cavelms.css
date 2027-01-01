@@ -623,6 +623,32 @@ input, select, textarea, .search { transition: border-color var(--duration-quick
 .confirm .form-foot form { margin-left: auto; }
 .field-half { max-width: 16rem; }
 .invite-h { margin: var(--space-6) 0 var(--space-3); }
+
+/* ADAM 6M's pupil pages (/my-cohorts/{id} and below). Three cards and three Workbooks side by side, one column when
+   narrow; the list's rows become two columns, the name and code on top. */
+.pupil-h { font-size: var(--fs-lede); margin: 0; }
+.pupil-narrow { max-width: 44rem; }
+.pupil-cards, .pupil-books { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); margin-bottom: var(--space-4); }
+.pupil-cards .card { display: grid; gap: var(--space-1); align-content: start; margin: 0; }
+.pupil-cards span, .pupil-baseline small { display: block; color: var(--muted); font-size: var(--fs-ui); }
+.pupil-books .card { margin: 0; min-width: 0; }
+.pupil-books .table :is(th, td) { padding-inline: var(--space-3); }
+.pupil-books tr.is-closing td { background: var(--brand-gold-soft); }
+.pupil-book-head { display: flex; justify-content: space-between; align-items: baseline; padding: var(--space-4); }
+.pupil-book-head span { color: var(--muted); font-size: var(--fs-meta); }
+.pupil-books .note { padding: var(--space-3) var(--space-4); }
+.pupil-baseline { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); }
+.pupil-two { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); }
+.pupil-two .card { margin: 0; }
+.pupil-two ul { margin: var(--space-3) 0 0; padding-left: var(--space-5); font-size: var(--fs-ui); }
+@media (max-width: 1279px) { .pupil-books { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 999px) {
+  .table-stack.pupil-list tr { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-1) var(--space-3); }
+  .table-stack.pupil-list td, .table-stack.pupil-list td::before { display: block; }
+  .table-stack.pupil-list td:nth-child(2) { text-align: right; color: var(--muted); }
+  .table-stack.pupil-list td:nth-child(2)::before { content: none; }
+}
+@media (max-width: 720px) { .pupil-cards, .pupil-two { grid-template-columns: minmax(0, 1fr); } }
 .cohort-form:has(input[value="adam6m"]:checked) .academy-only { display: none; } /* ADAM 6M has no Organisation; no script needed */
 /* Certificate Design editor: the artwork as a scaled A4 page, each detail a box on it. The box's left, top, width and
    font size are set inline in the page's own units (a % of the page, and cqw of its width), so they scale with it;

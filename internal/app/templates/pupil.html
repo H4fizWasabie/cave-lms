@@ -1,0 +1,41 @@
+{{define "title"}}{{.Pupil.Code}} · CAVELMS{{end}}
+{{define "content"}}
+    <div class="wrap page-pad">
+      <p class="crumbs"><a href="/my-cohorts/{{.Cohort.ID}}">{{.Cohort.Name}}</a> / {{.Pupil.Name}}</p>
+      <div class="page-head">
+        <h1>{{t .Lang "pupils.schedule"}}</h1>
+        <p>{{.Pupil.Name}} · {{.Pupil.Code}} · {{t .Lang "pupils.schedule-intro"}}</p>
+      </div>
+      <div class="card">
+        <p>{{.Pupil.School}}{{with .Pupil.Class}} · {{.}}{{end}} · <span class="badge badge-closed">{{t .Lang (print "pupils.status." .Status)}}</span></p>
+        <p>{{t .Lang "pupils.consent-line" (date .Lang .Pupil.ConsentOn) .Pupil.ConsentForm}} {{if .Pupil.Research}}{{t .Lang "pupils.research-yes"}}{{else}}{{t .Lang "pupils.research-no"}}{{end}}</p>
+        <p>{{t .Lang "pupils.first-day" .Pupil.FromDay}}{{if .Pupil.LeftDay}} · {{t .Lang "pupils.last-day" .Pupil.LeftDay}}{{end}}</p>
+        <p><a href="/my-cohorts/{{.Cohort.ID}}/pupils/{{.Pupil.ID}}/edit">{{t .Lang "pupils.edit-link"}}</a>{{if .Admin}} · <a href="/my-cohorts/{{.Cohort.ID}}/pupils/{{.Pupil.ID}}/erase">{{t .Lang "pupils.erase-link"}}</a>{{end}}</p>
+        {{if not .Admin}}<p class="note">{{t .Lang "pupils.tell-admin"}}</p>{{end}}
+      </div>
+      <div class="card pupil-baseline">
+        <div><strong>{{t .Lang "pupils.card.baseline"}}</strong><small>{{t .Lang "pupils.baseline-note" .Pupil.FromDay}}</small></div>
+        {{template "report-status" (args .Baseline .Lang)}}
+      </div>
+      <div class="pupil-books">
+        {{range .Books}}
+        <section class="card card-flush">
+          <div class="pupil-book-head"><h2 class="pupil-h">{{t $.Lang "pupils.book" .Book}}</h2><span>{{t $.Lang "pupils.days" .From .To}}</span></div>
+          <div class="table-wrap">
+            <table class="table">
+              <tr><th>{{t $.Lang "pupils.col-report"}}</th><th>{{t $.Lang "pupils.col-due"}}</th><th>{{t $.Lang "pupils.col-status"}}</th></tr>
+              {{range .Reports}}
+              <tr{{if not .Week}} class="is-closing"{{end}}>
+                <td>{{.Number}}. {{.Name}}<small>{{t $.Lang "pupils.days" .Opens .Due}}</small></td>
+                <td><strong>{{t $.Lang "pupils.day" .Due}}</strong><small>{{.Date}}</small></td>
+                <td>{{template "report-status" (args .Status $.Lang)}}</td>
+              </tr>
+              {{end}}
+            </table>
+          </div>
+          <p class="note">{{t $.Lang "pupils.open-until" .Until}}</p>
+        </section>
+        {{end}}
+      </div>
+    </div>
+{{end}}

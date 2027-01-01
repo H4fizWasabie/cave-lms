@@ -22,12 +22,33 @@ const (
 	kindCohort     = "cohort"
 	kindSchool     = "school"
 	kindCohortRole = "cohort_role"
+	// The lines of a pupil kind have the pupil's id as entity_id, and are emptied when the pupil is erased (ADR 0037).
+	kindPupil       = "pupil"
+	kindPupilDay    = "pupil_day"
+	kindPupilReport = "pupil_report"
 )
 
-var historyKinds = []string{kindCohort, kindSchool, kindCohortRole}
+var pupilKinds = []string{kindPupil, kindPupilDay, kindPupilReport}
 
-// The records are what the Change history keeps of a row: ids and codes, never a person's name or email.
+var historyKinds = append([]string{kindCohort, kindSchool, kindCohortRole}, pupilKinds...)
+
+// The records are what the Change history keeps of a row: ids and codes, never a person's name or email, and of a pupil
+// never the name or class.
 type (
+	pupilRecord struct {
+		CohortID     int64  `json:"cohort_id"`
+		SchoolID     int64  `json:"school_id"`
+		ConsentOn    string `json:"consent_on"`
+		ConsentForm  string `json:"consent_form"`
+		Research     bool   `json:"consent_research"`
+		FromDay      int    `json:"from_day"`
+		LeftDay      int    `json:"left_day,omitempty"`
+		NameChanged  bool   `json:"name_changed,omitempty"`
+		ClassChanged bool   `json:"class_changed,omitempty"`
+	}
+	withdrawalRecord struct {
+		WithdrawnOn string `json:"withdrawn_on"`
+	}
 	cohortRecord struct {
 		Track          string `json:"track"`
 		Name           string `json:"name"`
@@ -144,6 +165,8 @@ var changeFields = map[string][]string{
 	kindCohort:     {"name", "track", "starts_on", "organisation_id"},
 	kindSchool:     {"name", "state"},
 	kindCohortRole: {"learner_id", "role", "cohort_id", "school_id", "organisation_id"},
+	kindPupil: {"cohort_id", "school_id", "consent_on", "consent_form", "consent_research", "from_day", "left_day",
+		"name_changed", "class_changed", "withdrawn_on"},
 }
 
 // changeLines reads one page of the history, and one line more when there is a next, in words: names are the present
@@ -212,7 +235,7 @@ func (a *App) changeLines(ctx context.Context, lang, kind string, offset int) ([
 			if st, ok := stateByKey(s); ok {
 				return st.Name
 			}
-		case "starts_on":
+		case "starts_on", "consent_on", "withdrawn_on":
 			if d, err := time.Parse(time.DateOnly, s); err == nil {
 				return text.Date(lang, d)
 			}
@@ -225,12 +248,26 @@ func (a *App) changeLines(ctx context.Context, lang, kind string, offset int) ([
 		case "organisation_id":
 			return name("organisation", int64(n))
 		}
+		switch v := value.(type) {
+		case bool:
+			if v {
+				return text.T(lang, "changes.yes")
+			}
+			return text.T(lang, "changes.no")
+		case float64:
+			return strconv.FormatFloat(v, 'f', -1, 64)
+		}
 		return s
 	}
 	lines := make([]changeLine, len(entries))
 	for i, e := range entries {
 		l := changeLine{At: e.at, Who: name("learner", e.actor), What: text.T(lang, "changes.action."+e.action) + ": " + text.T(lang, "changes.kind."+e.entity)}
-		if e.entity != kindCohortRole {
+		switch {
+		case slices.Contains(pupilKinds, e.entity) && e.id == 0: // emptied, or saying that a pupil was erased
+			l.What += " (" + text.T(lang, "changes.erased") + ")"
+		case slices.Contains(pupilKinds, e.entity):
+			l.What += " “" + pupilCode(e.id) + "”" // by code, never by name
+		case e.entity != kindCohortRole:
 			l.What += " “" + name(e.entity, e.id) + "”"
 		}
 		for _, field := range changeFields[e.entity] {
