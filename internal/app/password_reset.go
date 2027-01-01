@@ -105,6 +105,12 @@ func (a *App) resetPassword(w http.ResponseWriter, r *http.Request) {
 		learnerID int64
 		expired   bool
 	)
+	// The account before its token, as an invitation locks them (passwordSetupLink), or the two can wait for each other.
+	if _, err := tx.ExecContext(r.Context(), `SELECT 1 FROM learners WHERE id = (SELECT learner_id FROM one_time_tokens WHERE token_hash = $1 AND purpose = $2) FOR UPDATE`,
+		hashToken(token), purposeResetPassword); err != nil {
+		a.serverError(w, r, err)
+		return
+	}
 	// Deleting the token as it is read makes every link single-use, expired or not.
 	err = tx.QueryRowContext(r.Context(), `
 		DELETE FROM one_time_tokens WHERE token_hash = $1 AND purpose = $2

@@ -135,7 +135,7 @@ func (a *App) inviteRepresentative(w http.ResponseWriter, r *http.Request) {
 func (a *App) invite(r *http.Request, inv *invitation) (errKey string, err error) {
 	inv.Name, inv.Email = strings.TrimSpace(inv.Name), strings.TrimSpace(inv.Email)
 	switch {
-	case inv.Name == "" || utf8.RuneCountInString(inv.Name) > 200:
+	case inv.Name == "" || utf8.RuneCountInString(inv.Name) > 200 || !storable(inv.Name):
 		return "invite.err.name", nil
 	case !validEmail(inv.Email):
 		return "account.err.email", nil

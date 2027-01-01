@@ -751,3 +751,96 @@ func TestTheTeachersPortalLinksToCohortsOnlyForThoseWithARole(t *testing.T) {
 	_, body = s.get("/teachers")
 	expectAll(t, body, link)
 }
+
+// whileBlocked starts request while tx holds a lock it needs, and returns once the database says it is waiting, with a
+// function that waits for its status.
+func (s *site) whileBlocked(request func() *http.Response) func() int {
+	s.t.Helper()
+	status := make(chan int, 1)
+	go func() { status <- request().StatusCode }()
+	deadline := time.Now().Add(20 * time.Second)
+	for s.number(`SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'`) == 0 {
+		if time.Now().After(deadline) {
+			s.t.Fatal("the request never waited for the lock")
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	return func() int { return <-status }
+}
+
+func TestSettingAPasswordAndANewLinkDoNotWaitForEachOther(t *testing.T) {
+	t.Parallel()
+	s := cohortSite(t)
+	f := s.cohortFixture()
+	s.invite(f.a1, "Jurulatih", "t@example.com", "trainer", 0)
+	token := resetToken(t, s.lastEmailLinkPath("t@example.com", "/reset-password"))
+	tx, err := s.db.Begin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx.Rollback()
+	// What sending the link again does, in its order: the account, then its tokens.
+	if _, err := tx.Exec(`SELECT 1 FROM learners WHERE email = 't@example.com' FOR UPDATE`); err != nil {
+		t.Fatal(err)
+	}
+	c := s.second()
+	status := s.whileBlocked(func() *http.Response { res, _ := c.resetPassword(token, password); return res })
+	if _, err := tx.Exec(`SET LOCAL lock_timeout = '2s'`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tx.Exec(`DELETE FROM one_time_tokens WHERE learner_id = $1`, s.accountID("t@example.com")); err != nil {
+		t.Fatalf("the waiting request holds the token: %v", err)
+	}
+	if err := tx.Commit(); err != nil {
+		t.Fatal(err)
+	}
+	if got := status(); got != http.StatusBadRequest {
+		t.Errorf("the replaced link answered %d, want 400", got)
+	}
+}
+
+func TestSavingWhatAnotherAdminJustDeletedIsNotFound(t *testing.T) {
+	t.Parallel()
+	s := cohortSite(t)
+	f := s.cohortFixture()
+	for _, c := range []struct {
+		table, path string
+		id          int64
+		form        url.Values
+	}{
+		{"cohorts", "/admin/cohorts/", f.y, cohortForm("adam6m", "Nama baharu", "2027-03-01", "")},
+		{"schools", "/admin/schools/", f.schoolTwo, schoolForm("Nama baharu", "kedah")},
+	} {
+		tx, err := s.db.Begin()
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer tx.Rollback()
+		if _, err := tx.Exec(`DELETE FROM `+c.table+` WHERE id = $1`, c.id); err != nil {
+			t.Fatal(err)
+		}
+		status := s.whileBlocked(func() *http.Response { res, _ := s.post(c.path+id(c.id), c.form); return res })
+		if err := tx.Commit(); err != nil {
+			t.Fatal(err)
+		}
+		if got := status(); got != http.StatusNotFound {
+			t.Errorf("%s: %d, want 404", c.table, got)
+		}
+	}
+}
+
+func TestNamesTheDatabaseCannotHoldAreRefused(t *testing.T) {
+	t.Parallel()
+	s := cohortSite(t)
+	f := s.cohortFixture()
+	for _, name := range []string{"a\x00b", "a\xffb"} {
+		for path, form := range map[string]url.Values{
+			"/admin/cohorts":                         cohortForm("adam6m", name, "2027-03-01", ""),
+			"/admin/schools":                         schoolForm(name, "kedah"),
+			"/admin/cohorts/" + id(f.a1) + "/people": inviteForm(name, "n@example.com", "trainer", 0),
+		} {
+			res, body := s.post(path, form)
+			expectStatus(t, res, body, http.StatusUnprocessableEntity, "")
+		}
+	}
+}
