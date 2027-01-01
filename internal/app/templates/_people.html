@@ -1,0 +1,31 @@
+{{/* people is the list of people with a role and the form to invite one, on a Cohort's page and an Organisation's; pass
+(args .People .Lang). */}}
+{{define "people"}}{{$p := index . 0}}{{$lang := index . 1}}
+        {{if $p.Sent}}<p class="field-ok" role="status">{{t $lang "invite.sent"}}</p>{{end}}
+        <div class="table-wrap">
+          <table class="table">
+            <tr><th>{{t $lang "invite.role"}}</th><th>{{t $lang "account.name"}}</th>{{if $p.NeedsSchool}}<th>{{t $lang "invite.school"}}</th>{{end}}<th class="actions"><span class="sr">{{t $lang "admin.common.actions"}}</span></th></tr>
+            {{range $p.People}}
+            <tr>
+              <td>{{t $lang (print "roles." .Role)}}</td>
+              <td>{{.Name}}<small>{{.Email}}</small>{{if not .Verified}}<small>{{t $lang "invite.no-password"}}</small>{{end}}</td>
+              {{if $p.NeedsSchool}}<td>{{.School}}</td>{{end}}
+              <td class="actions">{{if not .Verified}}<form method="post" action="/admin/grants/{{.ID}}/send"><button class="btn btn-quiet btn-sm">{{t $lang "invite.resend"}}</button></form> {{end}}<a class="btn btn-danger btn-sm" href="/admin/grants/{{.ID}}/remove">{{t $lang "adm.remove"}}</a></td>
+            </tr>
+            {{else}}
+            <tr><td colspan="{{if $p.NeedsSchool}}4{{else}}3{{end}}">{{t $lang "invite.none"}}</td></tr>
+            {{end}}
+          </table>
+        </div>
+        <h3 class="invite-h">{{t $lang "invite.title"}}</h3>
+        {{with $p.Error}}<p class="field-err" role="alert">{{.}}</p>{{end}}
+        <form class="form" method="post" action="{{$p.Action}}">
+          <div class="field-grid field-grid-2">
+            <div class="field"><label for="invite-name">{{t $lang "account.name"}}</label><input id="invite-name" type="text" name="name" value="{{$p.Typed.Name}}" maxlength="200" required></div>
+            <div class="field"><label for="invite-email">{{t $lang "account.email"}}</label><input id="invite-email" type="email" name="email" value="{{$p.Typed.Email}}" maxlength="254" required></div>
+            {{if $p.Roles}}<div class="field"><label for="invite-role">{{t $lang "invite.role"}}</label><select id="invite-role" name="role">{{range $p.Roles}}<option value="{{.}}">{{t $lang (print "roles." .)}}</option>{{end}}</select></div>{{end}}
+            {{if $p.NeedsSchool}}<div class="field"><label for="school_id">{{t $lang "invite.school"}}</label><select id="school_id" name="school_id" required><option value="">{{t $lang "invite.choose-school"}}</option>{{range $p.Schools}}<option value="{{.ID}}"{{if eq .ID $p.Typed.SchoolID}} selected{{end}}>{{.Name}}, {{.StateName}}</option>{{end}}</select>{{if not $p.Schools}}<small><a href="/admin/schools/new">{{t $lang "schools.new"}}</a></small>{{end}}</div>{{end}}
+          </div>
+          <div class="form-foot"><button class="btn btn-solid">{{t $lang "invite.button"}}</button></div>
+        </form>
+{{end}}

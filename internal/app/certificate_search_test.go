@@ -166,12 +166,16 @@ func TestACertificateIsStillFoundByItsNumberAsCertificatesShowedItBeforePCCLMS(t
 	t.Parallel()
 	_, ada, _, certID := passedLiveCourse(t)
 	_, body := ada.get("/certificates/" + certID)
-	expectAll(t, body, "PCC-LMS-260001") // Ada's is the first of 2026
-	for _, q := range []string{"PCC-2026-00001", "pcc 2026 00001"} {
+	shown := regexp.MustCompile(`PCC-LMS-(\d\d)0001`).FindStringSubmatch(body) // Ada's is the first of this year
+	if shown == nil {
+		t.Fatalf("page lacks the year's first number: %s", body)
+	}
+	yy := shown[1]
+	for _, q := range []string{"PCC-20" + yy + "-00001", "pcc 20" + yy + " 00001"} {
 		res, body := searchNamed(ada, q, "Ada")
 		expectStatus(t, res, body, http.StatusOK, `href="/certificates/`+certID+`"`)
 	}
-	res, body := searchNamed(ada, "PCC-LMS-2600001", "Ada") // the shown number with a zero too many
+	res, body := searchNamed(ada, "PCC-LMS-"+yy+"00001", "Ada") // the shown number with a zero too many
 	expectStatus(t, res, body, http.StatusOK, "No Certificate matches.")
 }
 

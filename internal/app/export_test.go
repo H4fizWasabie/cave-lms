@@ -18,6 +18,19 @@ func MigrateDownTo(ctx context.Context, db *sql.DB, version int64) error {
 	return migrations.DownTo(ctx, db, version)
 }
 
+// MigrateUp applies every migration not yet applied, for tests.
+func MigrateUp(ctx context.Context, db *sql.DB) error { return migrations.Up(ctx, db) }
+
+// CohortAccess is what the Learner may see of the Cohort: whether anything, whether all of it, and else which Schools,
+// for tests of the one place that decides it.
+func (a *App) CohortAccess(ctx context.Context, learnerID int64, isAdmin bool, cohortID int64) (ok, whole bool, schools []int64, err error) {
+	c, ok, err := a.cohortFor(ctx, &learner{ID: learnerID, IsAdmin: isAdmin}, cohortID)
+	for _, s := range c.Schools {
+		schools = append(schools, s.ID)
+	}
+	return ok, c.Whole, schools, err
+}
+
 // PruneSystemLog runs the daily System log prune now, for tests.
 func (a *App) PruneSystemLog(ctx context.Context) error { return a.pruneSystemLog(ctx) }
 

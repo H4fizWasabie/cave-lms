@@ -1,0 +1,21 @@
+{{define "title"}}{{t .Lang "mycohorts.title"}} · CAVELMS{{end}}
+{{define "content"}}
+    <div class="wrap page-pad">
+      <div class="page-head"><h1>{{t .Lang "mycohorts.title"}}</h1></div>
+      {{if .Cohorts}}
+      <div class="table-wrap">
+        <table class="table">
+          <tr><th>{{t .Lang "account.name"}}</th><th>{{t .Lang "cohorts.track"}}</th><th>{{t .Lang "cohorts.now"}}</th><th>{{t .Lang "invite.school"}}</th></tr>
+          {{range .Cohorts}}
+          <tr>
+            <td><a href="/my-cohorts/{{.ID}}">{{.Name}}</a></td>
+            <td>{{t $.Lang (print "cohorts.track." .Track)}}</td>
+            <td>{{.Progress}}</td>
+            <td>{{range .Schools}}<div>{{.Name}}</div>{{end}}</td>
+          </tr>
+          {{end}}
+        </table>
+      </div>
+      {{else}}<p>{{t .Lang "mycohorts.none"}}</p>{{end}}
+    </div>
+{{end}}

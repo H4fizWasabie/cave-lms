@@ -107,6 +107,9 @@
           <span class="hdr-who">{{t $.Lang "header.logged-in-as" .Name}}</span>
           <a href="/my-courses">{{t $.Lang "nav.my-courses"}}</a>
           <a href="/my-exams">{{t $.Lang "nav.my-exams"}}</a>
+          {{- if .HasCohortRole}}
+          <a href="/my-cohorts">{{t $.Lang "mycohorts.title"}}</a>
+          {{- end}}
           <a href="/my-folder">{{t $.Lang "nav.my-folder"}}</a>
           <a href="/my-profile">{{t $.Lang "nav.my-profile"}}</a>
           <a href="/my-certificates">{{t $.Lang "footer.my-certificates"}}</a>
@@ -119,7 +122,7 @@
           <a class="btn btn-solid btn-sm" href="/register">{{t $.Lang "header.register"}}</a>
           {{- end}}
 {{- end}}
-{{/* admin-side is the Admin sidebar; pass (side "<section>" $.Learner $.Lang $.Here), the section being "dashboard", "learners", "courses", "question-bank", "results", "gallery", "programmes", "certificates", "organisations", "design", "plans", "prices", "promos", "deployments", "reports", "cavetext", "cavetext-settings", "cavetext-caps" or "log". The CaveText caps and System log items show for the Owner only.
+{{/* admin-side is the Admin sidebar; pass (side "<section>" $.Learner $.Lang $.Here), the section being "dashboard", "learners", "courses", "question-bank", "results", "gallery", "programmes", "certificates", "organisations", "cohorts", "schools", "changes", "design", "plans", "prices", "promos", "deployments", "reports", "cavetext", "cavetext-settings", "cavetext-caps" or "log". The CaveText caps and System log items show for the Owner only.
 On wide screens it is a column; below 1000px it folds into a Menu button that names the current section and opens the same grouped links. */}}
 {{define "admin-side"}}
       <aside class="adm-side">
@@ -167,6 +170,11 @@ switch and Log out. */}}
             <a href="/admin/certificates"{{if eq .Section "certificates"}} aria-current="page"{{end}}><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-certificate"/></svg><span>{{t .Lang "admin.side.certificates"}}</span></a>
             <a href="/admin/organisations"{{if eq .Section "organisations"}} aria-current="page"{{end}}><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-buildings"/></svg><span>{{t .Lang "admin.side.organisations"}}</span></a>
           </div>
+          <div class="adm-group" role="group" aria-label="{{t .Lang "admin.group.cohorts"}}">
+            <span class="adm-group-h" aria-hidden="true">{{t .Lang "admin.group.cohorts"}}</span>
+            <a href="/admin/cohorts"{{if eq .Section "cohorts"}} aria-current="page"{{end}}><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-users"/></svg><span>{{t .Lang "admin.side.cohorts"}}</span></a>
+            <a href="/admin/schools"{{if eq .Section "schools"}} aria-current="page"{{end}}><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-graduation-cap"/></svg><span>{{t .Lang "admin.side.schools"}}</span></a>
+          </div>
           <div class="adm-group" role="group" aria-label="{{t .Lang "admin.group.sell"}}">
             <span class="adm-group-h" aria-hidden="true">{{t .Lang "admin.group.sell"}}</span>
             <a href="/admin/plans"{{if eq .Section "plans"}} aria-current="page"{{end}}><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-lock-simple"/></svg><span>{{t .Lang "admin.side.plans"}}</span></a>
@@ -183,6 +191,7 @@ switch and Log out. */}}
           <div class="adm-group" role="group" aria-label="{{t .Lang "admin.group.system"}}">
             <span class="adm-group-h" aria-hidden="true">{{t .Lang "admin.group.system"}}</span>
             <a href="/admin/deployments"{{if eq .Section "deployments"}} aria-current="page"{{end}}><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-globe-simple"/></svg><span>{{t .Lang "admin.side.deployments"}}</span></a>
+            <a href="/admin/changes"{{if eq .Section "changes"}} aria-current="page"{{end}}><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-pencil-simple"/></svg><span>{{t .Lang "admin.side.changes"}}</span></a>
             <a href="/admin/reports"{{if eq .Section "reports"}} aria-current="page"{{end}}><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-flag"/></svg><span>{{t .Lang "admin.side.reports"}}</span></a>
             {{if .Owner}}<a href="/admin/log"{{if eq .Section "log"}} aria-current="page"{{end}}><svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-terminal-window"/></svg><span>{{t .Lang "admin.side.log"}}</span></a>{{end}}
           </div>

@@ -1,0 +1,25 @@
+{{define "title"}}{{if .Cohort.ID}}{{t .Lang "cohorts.edit"}}{{else}}{{t .Lang "cohorts.new"}}{{end}} · {{t .Lang "admin.common.admin"}} · CAVELMS{{end}}
+{{define "content"}}
+    <div class="adm">
+      {{template "admin-side" (side "cohorts" $.Learner $.Lang $.Here)}}
+      <div class="adm-main">
+        <p class="crumbs"><a href="/admin/cohorts">{{t .Lang "cohorts.back"}}</a></p>
+        <div class="adm-head"><h1>{{if .Cohort.ID}}{{t .Lang "cohorts.edit"}}{{else}}{{t .Lang "cohorts.new"}}{{end}}</h1></div>
+        <div class="card">
+          {{with .Error}}<p class="field-err" role="alert">{{.}}</p>{{end}}
+          <form class="form cohort-form" method="post" action="{{if .Cohort.ID}}/admin/cohorts/{{.Cohort.ID}}{{else}}/admin/cohorts{{end}}">
+            {{if .Cohort.ID}}<p>{{t .Lang "cohorts.track"}}: <strong>{{t .Lang (print "cohorts.track." .Cohort.Track)}}</strong></p>
+            {{else}}<fieldset class="field"><legend>{{t .Lang "cohorts.track"}}</legend>
+              {{range .Tracks}}<label class="check"><input type="radio" name="track" value="{{.}}"{{if eq . $.Cohort.Track}} checked{{end}}> {{t $.Lang (print "cohorts.track." .)}}</label>{{end}}
+            </fieldset>{{end}}
+            <div class="field"><label for="name">{{t .Lang "account.name"}}</label><input id="name" type="text" name="name" value="{{.Cohort.Name}}" maxlength="200" required></div>
+            <div class="field field-half"><label for="starts_on">{{t .Lang "cohorts.start-date"}}</label><input id="starts_on" type="date" name="starts_on" value="{{.Cohort.StartDate}}" min="2000-01-01" max="2100-12-31" required>{{if .Started}}<small>{{t .Lang "cohorts.started-note"}}</small>{{end}}</div>
+            {{if or (not .Cohort.ID) (eq .Cohort.Track "academy")}}
+            <div class="field field-half academy-only"><label for="organisation_id">{{t .Lang "cohorts.organisation"}}</label><select id="organisation_id" name="organisation_id"><option value="">{{t .Lang "cohorts.choose-organisation"}}</option>{{range .Organisations}}<option value="{{.ID}}"{{if eq .ID $.Cohort.OrganisationID}} selected{{end}}>{{.Name}}</option>{{end}}</select>{{if not .Organisations}}<small><a href="/admin/organisations/new">{{t .Lang "orgs.new"}}</a></small>{{end}}</div>
+            {{end}}
+            <div class="form-foot"><a class="btn btn-quiet" href="{{if .Cohort.ID}}/admin/cohorts/{{.Cohort.ID}}{{else}}/admin/cohorts{{end}}">{{t .Lang "admin.common.cancel"}}</a><button class="btn btn-solid">{{t .Lang "admin.common.save"}}</button></div>
+          </form>
+        </div>
+      </div>
+    </div>
+{{end}}

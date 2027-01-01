@@ -336,7 +336,15 @@ func (a *App) organisationPage(r *http.Request, o organisation, add designForm, 
 	p := &organisationFormPage{pageBase: pageBase{Error: errMsg}, Organisation: o, NewDesign: add}
 	var err error
 	if o.ID != 0 {
-		p.Designs, err = a.designsOf(r.Context(), o.ID)
+		if p.Designs, err = a.designsOf(r.Context(), o.ID); err != nil {
+			return p, err
+		}
+		var lang string
+		if lang, err = a.language(r); err != nil {
+			return p, err
+		}
+		p.People, err = a.peopleSection(r, lang, `g.organisation_id = $1`, o.ID, invitation{}, "")
+		p.People.Action = "/admin/organisations/" + strconv.FormatInt(o.ID, 10) + "/representatives"
 	}
 	return p, err
 }

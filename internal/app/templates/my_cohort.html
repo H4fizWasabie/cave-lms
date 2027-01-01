@@ -1,0 +1,12 @@
+{{define "title"}}{{.Cohort.Name}} · CAVELMS{{end}}
+{{define "content"}}
+    <div class="wrap page-pad">
+      <p class="crumbs"><a href="/my-cohorts">{{t .Lang "mycohorts.title"}}</a></p>
+      <div class="page-head">
+        <h1>{{.Cohort.Name}}</h1>
+        <p>{{t .Lang (print "cohorts.track." .Cohort.Track)}} · {{t .Lang "mycohorts.starts-on" (date .Lang .Cohort.StartsOn)}} · {{.Cohort.Progress}}</p>
+      </div>
+      {{if .Cohort.Roles}}<p>{{t .Lang "mycohorts.role"}}: {{range $i, $role := .Cohort.Roles}}{{if $i}}, {{end}}{{t $.Lang (print "roles." $role)}}{{end}}</p>{{end}}
+      {{range .Cohort.Schools}}<p>{{t $.Lang "invite.school"}}: {{.Name}}</p>{{end}}
+    </div>
+{{end}}

@@ -622,6 +622,8 @@ input, select, textarea, .search { transition: border-color var(--duration-quick
 .confirm .form-foot { margin-top: 0; }
 .confirm .form-foot form { margin-left: auto; }
 .field-half { max-width: 16rem; }
+.invite-h { margin: var(--space-6) 0 var(--space-3); }
+.cohort-form:has(input[value="adam6m"]:checked) .academy-only { display: none; } /* ADAM 6M has no Organisation; no script needed */
 /* Certificate Design editor: the artwork as a scaled A4 page, each detail a box on it. The box's left, top, width and
    font size are set inline in the page's own units (a % of the page, and cqw of its width), so they scale with it;
    design-editor.js moves them as the fields change. */

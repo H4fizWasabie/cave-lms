@@ -39,6 +39,8 @@ type learner struct {
 	PictureKey string
 	// Username stands for the Learner in links (ADR 0023); their Name never does.
 	Username string
+	// HasCohortRole puts My cohorts in their menu.
+	HasCohortRole bool
 }
 
 // learnerKey keys the per-request memo of the session lookup that ServeHTTP installs.
@@ -54,7 +56,7 @@ func (a *App) currentLearner(r *http.Request) (*learner, error) {
 }
 
 // learnerColumns selects a Learner as the session lookups read them; $2 is the owner's email.
-const learnerColumns = `l.id, l.name, l.is_admin, l.is_admin AND $2 <> '' AND lower(l.email) = lower($2), coalesce(l.language, ''), l.picture_key, l.username`
+const learnerColumns = `l.id, l.name, l.is_admin, l.is_admin AND $2 <> '' AND lower(l.email) = lower($2), coalesce(l.language, ''), l.picture_key, l.username, EXISTS (SELECT 1 FROM cohort_roles cr WHERE cr.learner_id = l.id)`
 
 // sessionCookieName is the session cookie of the host r asks for. Both are host-only, and each host reads only its own,
 // so a session made on one never counts on the other even where a client sends both.
@@ -74,7 +76,7 @@ func (a *App) lookUpLearner(r *http.Request) (*learner, error) {
 	err = a.db.QueryRowContext(r.Context(), `
 		SELECT `+learnerColumns+`
 		FROM sessions s JOIN learners l ON l.id = s.learner_id
-		WHERE s.token_hash = $1 AND s.expires_at > now()`, hashToken(cookie.Value), a.ownerEmail).Scan(&l.ID, &l.Name, &l.IsAdmin, &l.IsOwner, &l.Lang, &l.PictureKey, &l.Username)
+		WHERE s.token_hash = $1 AND s.expires_at > now()`, hashToken(cookie.Value), a.ownerEmail).Scan(&l.ID, &l.Name, &l.IsAdmin, &l.IsOwner, &l.Lang, &l.PictureKey, &l.Username, &l.HasCohortRole)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}
@@ -381,6 +383,8 @@ func (a *App) verify(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// Someone invited to a Cohort role has a link to set a password, which verifies them too: a verification link alone would
+// leave them verified with a password nobody knows, so they get none.
 func (a *App) resendVerification(w http.ResponseWriter, r *http.Request) {
 	email := strings.TrimSpace(r.PostFormValue("email"))
 	next := a.verifyNext(r, r.PostFormValue("next"))
@@ -396,7 +400,8 @@ func (a *App) resendVerification(w http.ResponseWriter, r *http.Request) {
 		to, saved string
 	)
 	err = tx.QueryRowContext(r.Context(),
-		`SELECT id, email, coalesce(language, '') FROM learners WHERE lower(email) = lower($1) AND verified_at IS NULL`, email).Scan(&id, &to, &saved)
+		`SELECT id, email, coalesce(language, '') FROM learners WHERE lower(email) = lower($1) AND verified_at IS NULL
+			AND NOT EXISTS (SELECT 1 FROM cohort_roles cr WHERE cr.learner_id = learners.id)`, email).Scan(&id, &to, &saved)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		a.serverError(w, r, err)
 		return
