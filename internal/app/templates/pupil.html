@@ -13,6 +13,7 @@
         <p><a href="/my-cohorts/{{.Cohort.ID}}/pupils/{{.Pupil.ID}}/edit">{{t .Lang "pupils.edit-link"}}</a>{{if .Admin}} · <a href="/my-cohorts/{{.Cohort.ID}}/pupils/{{.Pupil.ID}}/erase">{{t .Lang "pupils.erase-link"}}</a>{{end}}</p>
         {{if not .Admin}}<p class="note">{{t .Lang "pupils.tell-admin"}}</p>{{end}}
       </div>
+      {{template "pupil-progress" .}}
       <div class="card pupil-baseline">
         <div><strong><a href="/my-cohorts/{{.Cohort.ID}}/pupils/{{.Pupil.ID}}/reports/0">{{t .Lang "pupils.card.baseline"}}</a></strong><small>{{t .Lang "pupils.baseline-note" .Pupil.FromDay}}</small></div>
         {{template "report-status" (args .Baseline .Lang)}}

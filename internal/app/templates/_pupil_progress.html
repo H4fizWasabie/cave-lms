@@ -1,0 +1,93 @@
+{{/* Parts of ADAM 6M's dashboards (pupil_progress.go): the programme's page, a School's and a pupil's. */}}
+{{define "pupil-figures"}}
+      <div class="pupil-figures">{{range .}}<div class="card"><span>{{.Label}}</span><strong>{{.Value}}</strong>{{range .Notes}}<small>{{.}}</small>{{end}}</div>{{end}}</div>
+{{end}}
+
+{{/* pupil-rates are a row's Completion and Consistency cells; pass (args days-counted .Lang). */}}
+{{define "pupil-rates"}}{{$d := index . 0}}{{$lang := index . 1}}
+{{- if $d.Marked}}
+            <td data-label="Completion"><span><span class="pupil-meter"><span><i style="width:{{$d.Completion}}%"></i></span><b>{{$d.Completion}}%</b></span>{{if $d.Unmarked}}<small>{{tn $lang "pupils.dash.unmarked" $d.Unmarked}}</small>{{end}}</span></td>
+            <td data-label="Consistency"><span><span class="pupil-meter is-consistency"><span><i style="width:{{$d.Consistency}}%"></i></span><b>{{$d.Consistency}}%</b></span></span></td>
+{{- else}}
+            <td data-label="{{t $lang "pupils.dash.averages"}}" colspan="2"><span class="muted">{{t $lang "pupils.dash.no-marks"}}{{if $d.Unmarked}}<small>{{tn $lang "pupils.dash.unmarked" $d.Unmarked}}</small>{{end}}</span></td>
+{{- end}}
+{{end}}
+
+{{/* pupil-trend is the weekly chart, its values also as a list for screen readers; pass (args .Trend .Lang whose). */}}
+{{define "pupil-trend"}}{{$c := index . 0}}{{$lang := index . 1}}
+        <section class="card">
+          <div class="pupil-card-head"><h2 class="pupil-h">{{t $lang "pupils.dash.trend"}}</h2><small class="muted">{{index . 2}}</small></div>
+          {{- if $c.Marked}}
+          <div class="pupil-chart{{if ge (len $c.Weeks) 5}} is-long{{end}}" tabindex="0" role="group" aria-label="{{t $lang "pupils.dash.trend"}}">
+            <svg viewBox="-14 -12 574 216" aria-hidden="true">
+              <line class="pupil-gridline" x1="44" x2="548" y1="20" y2="20"/><text x="36" y="24" text-anchor="end">100%</text>
+              <line class="pupil-gridline" x1="44" x2="548" y1="90" y2="90"/><text x="36" y="94" text-anchor="end">50%</text>
+              <line class="pupil-gridline" x1="44" x2="548" y1="160" y2="160"/><text x="36" y="164" text-anchor="end">0%</text>
+              {{- range $c.Lines}}
+              <polyline class="pupil-{{.Class}}" points="{{.Points}}"/>
+              {{- end}}
+              {{- range $c.Weeks}}
+              {{- if .Days.Marked}}
+              <circle class="pupil-completion" cx="{{.X}}" cy="{{.CompletionY}}" r="4"/><text class="pupil-value" x="{{.X}}" y="{{.CompletionAt}}" text-anchor="middle">{{.Completion}}%</text>
+              <circle class="pupil-consistency" cx="{{.X}}" cy="{{.ConsistY}}" r="4"/><text class="pupil-value" x="{{.X}}" y="{{.ConsistAt}}" text-anchor="middle">{{.Consistency}}%</text>
+              {{- end}}
+              <text x="{{.X}}" y="198" text-anchor="middle">{{.Label}}</text>
+              {{- end}}
+            </svg>
+          </div>
+          <p class="pupil-legend"><span><i class="pupil-swatch" aria-hidden="true"></i>Completion</span><span><i class="pupil-swatch is-consistency" aria-hidden="true"></i>Consistency</span></p>
+          {{- else}}
+          <p class="muted">{{t $lang "pupils.dash.no-marks"}}</p>
+          {{- end}}
+          {{- if $c.Unmarked}}
+          <p class="note">{{tn $lang "pupils.dash.weeks-unmarked" $c.Unmarked}}</p>
+          {{- end}}
+          <ul class="sr">{{range $c.Weeks}}<li>{{.Text}}</li>{{end}}</ul>
+        </section>
+{{end}}
+
+{{define "pupil-character"}}
+        <section class="card">
+          <div class="pupil-card-head"><h2 class="pupil-h">{{t .Lang "pupils.dash.character"}}</h2><span class="badge badge-joined">{{t .Lang "pupils.dash.character-wait"}}</span></div>
+          <p class="note">{{t .Lang "pupils.dash.character-note"}}</p>
+        </section>
+{{end}}
+
+{{/* pupil-progress is what a pupil's page (pupil.html) shows above the schedule. */}}
+{{define "pupil-progress"}}
+      <p class="pupil-to-school"><a href="/my-cohorts/{{.Cohort.ID}}/schools/{{.Pupil.SchoolID}}">{{t .Lang "pupils.dash.progress-of" .Pupil.School}}</a></p>
+      {{template "pupil-figures" .Dash.Figures}}
+      <section class="card">
+        <h2 class="pupil-h">{{t .Lang "pupils.dash.grid"}}</h2>
+        <div class="pupil-grid">{{range .Dash.Grid}}
+          <div><strong>{{t $.Lang "pupils.book" .Book}}</strong>
+            <ol>{{range .Days}}<li class="pupil-d-{{.State}}" title="{{.Said}}"><span class="sr">{{.Said}}</span></li>{{end}}</ol>
+          </div>{{end}}
+        </div>
+        <p class="pupil-legend">
+          <span><i class="pupil-d-on_day" aria-hidden="true"></i>{{t .Lang "pupils.dash.mark.on_day"}}</span>
+          <span><i class="pupil-d-late" aria-hidden="true"></i>{{t .Lang "pupils.dash.mark.late"}}</span>
+          <span><i class="pupil-d-missed" aria-hidden="true"></i>{{t .Lang "pupils.dash.mark.missed"}}</span>
+          <span><i class="pupil-d-unmarked" aria-hidden="true"></i>{{t .Lang "pupils.dash.mark.unmarked"}}</span>
+          <span><i class="pupil-d-ahead" aria-hidden="true"></i>{{t .Lang "pupils.dash.mark.ahead"}}</span>
+          {{- if .Dash.Outside}}
+          <span><i class="pupil-d-outside" aria-hidden="true"></i>{{t .Lang "pupils.dash.mark.outside"}}</span>
+          {{- end}}
+        </p>
+      </section>
+      <div class="pupil-duo">
+        {{template "pupil-trend" (args .Dash.Trend .Lang "")}}
+        {{template "pupil-character" .}}
+      </div>
+{{end}}
+
+{{/* pupil-progress-links lead from an ADAM 6M Cohort's list to its dashboards. */}}
+{{define "pupil-progress-links"}}
+      {{- if .Learner.IsAdmin}}
+        <a class="btn btn-ghost" href="/my-cohorts/{{.Cohort.ID}}/progress">{{t .Lang "pupils.dash.progress"}}</a>
+      {{- else}}
+        {{- range .Cohort.Schools}}
+        <a class="btn btn-ghost" href="/my-cohorts/{{$.Cohort.ID}}/schools/{{.ID}}">{{if gt (len $.Cohort.Schools) 1}}{{t $.Lang "pupils.dash.progress-of" .Name}}{{else}}{{t $.Lang "pupils.dash.progress"}}{{end}}</a>
+        {{- end}}
+      {{- end}}
+{{end}}

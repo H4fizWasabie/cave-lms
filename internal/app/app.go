@@ -519,6 +519,8 @@ func New(ctx context.Context, cfg config.Config, mailer mailer.Mailer, writer ai
 	mux.HandleFunc("GET /my-certificates", a.requireLearner(a.myCertificates))
 	mux.HandleFunc("GET /my-cohorts", a.requireLearner(a.myCohorts))
 	mux.HandleFunc("GET /my-cohorts/{id}", a.requireLearner(a.myCohort))
+	mux.HandleFunc("GET /my-cohorts/{id}/progress", a.requireLearner(a.programmeProgress))
+	mux.HandleFunc("GET /my-cohorts/{id}/schools/{school}", a.requireLearner(a.schoolProgress))
 	mux.HandleFunc("GET /my-cohorts/{id}/pupils/new", a.requireLearner(a.newPupil))
 	mux.HandleFunc("POST /my-cohorts/{id}/pupils/new", a.requireLearner(a.createPupil))
 	mux.HandleFunc("GET /my-cohorts/{id}/pupils/{pupil}", a.requireLearner(a.showPupil))

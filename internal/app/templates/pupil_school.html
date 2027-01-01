@@ -1,0 +1,43 @@
+{{define "title"}}{{.School}} · CAVELMS{{end}}
+{{define "content"}}
+    <div class="wrap page-pad">
+      <p class="crumbs"><a href="/my-cohorts/{{.Cohort.ID}}">{{.Cohort.Name}}</a> / {{.School}}</p>
+      <div class="adm-head">
+        <div>
+          <h1>{{.School}}</h1>
+          <p>{{if .Day}}<strong>{{t .Lang "pupils.day-book" .Day .Book}}</strong> · {{else if .Ended}}{{t .Lang "cohorts.ended"}} · {{else}}{{t .Lang "mycohorts.starts-on" (date .Lang .Cohort.StartsOn)}} · {{end}}{{tn .Lang "pupils.dash.pupil-count" (len .Pupils)}}</p>
+        </div>
+        {{- if .Learner.IsAdmin}}
+        <a class="btn btn-ghost" href="/my-cohorts/{{.Cohort.ID}}/progress">{{t .Lang "pupils.dash.progress"}}</a>
+        {{- end}}
+      </div>
+      {{if .Pupils}}
+      {{template "pupil-figures" .Figures}}
+      <div class="table-wrap pupil-table">
+        <table class="table table-stack">
+          <thead><tr><th>{{t .Lang "changes.kind.pupil"}}</th><th>{{t .Lang "pupils.dash.last-days"}}</th><th>Completion</th><th>Consistency</th></tr></thead>
+          <tbody>
+          {{range .Pupils}}
+          <tr>
+            <td><a href="/my-cohorts/{{$.Cohort.ID}}/pupils/{{.ID}}">{{.Name}}</a></td>
+            <td data-label="{{t $.Lang "pupils.dash.last-days"}}"><span>
+              {{- if .Left}}<span class="badge badge-closed">{{t $.Lang "pupils.status.left"}}</span>
+              {{- else}}
+                {{- with .Recent}}
+                  {{- if ge .Missed 3}}<span class="badge badge-joined">{{tn $.Lang "pupils.dash.missed" .Missed}}</span>
+                  {{- else if .Marked}}{{t $.Lang "pupils.dash.filled" .Filled .Marked}}
+                  {{- else}}{{t $.Lang "pupils.dash.no-marks"}}
+                  {{- end}}
+                  {{- if .Unmarked}}<small>{{tn $.Lang "pupils.dash.recent-unmarked" .Unmarked}}</small>{{end}}
+                {{- end}}
+              {{- end}}</span></td>
+            {{template "pupil-rates" (args .Days $.Lang)}}
+          </tr>
+          {{end}}
+          </tbody>
+        </table>
+      </div>
+      <p class="note">{{t .Lang "pupils.dash.school-note"}}</p>
+      {{else}}<p>{{t .Lang "pupils.none"}}</p>{{end}}
+    </div>
+{{end}}
