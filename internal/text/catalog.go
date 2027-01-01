@@ -3570,6 +3570,7 @@ var catalog = map[string]entry{
 	"pupils.err.name":            {en: "Enter the pupil's name (up to 100 characters).", ms: "Masukkan nama murid (tidak melebihi 100 aksara)."},
 	"pupils.err.class":           {en: "The class can be up to 40 characters.", ms: "Kelas tidak boleh melebihi 40 aksara."},
 	"pupils.err.days":            {en: "The first day is from 1 to 90, and the last day is from the first day to 90.", ms: "Hari pertama dari 1 hingga 90, dan hari terakhir dari hari pertama hingga 90."},
+	"pupils.err.days-admin":      {en: "These days would change a closed book or a submitted report, so only the Admin can set them. Nothing has been saved.", ms: "Hari ini akan mengubah buku yang sudah ditutup atau laporan yang sudah dihantar, jadi hanya Admin boleh menetapkannya. Tiada apa-apa yang disimpan."},
 	"pupils.err.outside":         {en: "There are On the day or Late marks outside these days, so they cannot be set. Look at these days: %s. Nothing has been saved.", ms: "Ada tanda Ikut atau Lewat di luar hari tersebut, jadi hari itu tidak boleh ditetapkan. Semak hari berikut: %s. Tiada apa-apa yang disimpan."},
 
 	// Erasing a pupil whose guardian has withdrawn consent.

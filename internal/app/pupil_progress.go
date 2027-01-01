@@ -32,7 +32,7 @@ func (a *App) progressOf(ctx context.Context, startsOn time.Time, pupils []pupil
 		ids[i] = p.ID
 	}
 	var err error
-	if g.saved, err = a.savedReports(ctx, ids); err != nil {
+	if g.saved, err = savedReports(ctx, a.db, ids); err != nil {
 		return g, err
 	}
 	g.marks, err = marksOf(ctx, a.db, ids, 1, cohortDays)

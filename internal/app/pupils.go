@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/H4fizWasabie/cave-lms/internal/text"
@@ -146,8 +147,8 @@ func (a *App) pupilFor(w http.ResponseWriter, r *http.Request) (pupilViewer, pup
 }
 
 // savedReports are the reports saved for each of the pupils, by number; true when submitted.
-func (a *App) savedReports(ctx context.Context, ids []int64) (map[int64]map[int]bool, error) {
-	rows, err := a.db.QueryContext(ctx, `SELECT pupil_id, number, submitted_at IS NOT NULL FROM pupil_reports WHERE pupil_id = ANY($1)`, ids)
+func savedReports(ctx context.Context, q queryer, ids []int64) (map[int64]map[int]bool, error) {
+	rows, err := q.QueryContext(ctx, `SELECT pupil_id, number, submitted_at IS NOT NULL FROM pupil_reports WHERE pupil_id = ANY($1)`, ids)
 	if err != nil {
 		return nil, err
 	}
@@ -212,7 +213,7 @@ func (a *App) pupilList(w http.ResponseWriter, r *http.Request, v pupilViewer) {
 	for i, p := range pupils {
 		ids[i] = p.ID
 	}
-	saved, err := a.savedReports(ctx, ids)
+	saved, err := savedReports(ctx, a.db, ids)
 	if err != nil {
 		a.serverError(w, r, err)
 		return
@@ -388,13 +389,16 @@ func (a *App) consentInto(in pupilInput, p *pupil) bool {
 	return ok && slices.Contains(consentForms, in.ConsentForm)
 }
 
+func bidiControl(r rune) bool { return unicode.Is(unicode.Bidi_Control, r) }
+
 // detailsInto puts the name and class into p, and returns the catalog key of why they are refused, or "".
 func detailsInto(in pupilInput, p *pupil) string {
 	p.Name, p.Class = in.Name, in.Class
 	switch {
-	case p.Name == "" || utf8.RuneCountInString(p.Name) > 100 || !storable(p.Name):
-		return "pupils.err.name"
-	case utf8.RuneCountInString(p.Class) > 40 || !storable(p.Class):
+	case p.Name == "" || utf8.RuneCountInString(p.Name) > 100 || !storable(p.Name) ||
+		!strings.ContainsFunc(p.Name, unicode.IsLetter) || strings.ContainsFunc(p.Name, bidiControl):
+		return "pupils.err.name" // or one that nobody could see in a list, or that turns the text around it about
+	case utf8.RuneCountInString(p.Class) > 40 || !storable(p.Class) || strings.ContainsFunc(p.Class, bidiControl):
 		return "pupils.err.class"
 	}
 	return ""
@@ -590,10 +594,17 @@ func (a *App) updatePupil(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return err
 		}
-		if _, err := startAsSeen(ctx, tx, v.c.ID, r.PostFormValue("starts_on")); err != nil {
+		startsOn, err := startAsSeen(ctx, tx, v.c.ID, r.PostFormValue("starts_on"))
+		if err != nil {
 			return err
 		}
 		if p.FromDay != old.FromDay || p.LeftDay != old.LeftDay {
+			if !v.l.IsAdmin {
+				today, _ := cohortDay(startsOn, a.now())
+				if err := teacherMayMoveDays(ctx, tx, old, p, today); err != nil {
+					return err
+				}
+			}
 			if err := fitDays(ctx, tx, actor, p); err != nil {
 				return err
 			}
@@ -622,6 +633,30 @@ func (a *App) updatePupil(w http.ResponseWriter, r *http.Request) {
 	default:
 		http.Redirect(w, r, "/my-cohorts/"+strconv.FormatInt(v.c.ID, 10)+"/pupils/"+strconv.FormatInt(p.ID, 10), http.StatusSeeOther)
 	}
+}
+
+// teacherMayMoveDays refuses a teacher new first and last days that change what is settled: a day of a closed Pupil
+// workbook taken in or left out, which would also make its overdue reports not needed, or a day added to what a
+// submitted report counts. Those are for the Admin. The pupil is locked in tx.
+func teacherMayMoveDays(ctx context.Context, tx *sql.Tx, old, p pupil, today int) error {
+	saved, err := savedReports(ctx, tx, []int64{p.ID})
+	if err != nil {
+		return err
+	}
+	for day := 1; day <= cohortDays; day++ {
+		if old.takesPart(day) == p.takesPart(day) {
+			continue
+		}
+		if !bookOpen(bookOf(day), today) {
+			return refused("pupils.err.days-admin")
+		}
+		for number, submitted := range saved[p.ID] {
+			if s := scheduledReport(number); number > 0 && submitted && p.takesPart(day) && s.From <= day && day <= s.To {
+				return refused("pupils.err.days-admin")
+			}
+		}
+	}
+	return nil
 }
 
 // daysOutside are the days that have an On the day or Late mark and are not among those a form asks for.

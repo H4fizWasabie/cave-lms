@@ -513,6 +513,7 @@ func TestNewFirstAndLastDaysRemoveMissedMarksAndKeepFilledOnes(t *testing.T) {
 	t.Parallel()
 	p := newPupilSite(t, 46)
 	pupil := p.addPupil(p.teacher, p.f.schoolOne, "Aiman Rekaan")
+	// The Admin moves the days, since some are in Book 1, which closed on Day 37.
 	edit := p.pupilPath(pupil) + "/edit"
 	p.run(`INSERT INTO pupil_days VALUES ($1, 5, 'missed'), ($1, 10, 'on_day'), ($1, 20, 'late'), ($1, 45, 'on_day'), ($1, 46, 'missed')`, pupil)
 	p.run(`INSERT INTO pupil_reports (pupil_id, number, note, submitted_at) VALUES ($1, 1, 'Catatan', now())`, pupil)
@@ -528,7 +529,7 @@ func TestNewFirstAndLastDaysRemoveMissedMarksAndKeepFilledOnes(t *testing.T) {
 		"after":             {"1", "19", "Look at these days: 20, 45."},
 		"last before first": {"10", "9", "The first day is from 1 to 90"},
 	} {
-		res, body := p.teacher.post(edit, editedForm("Aiman Rekaan", "from_day", c.from, "left_day", c.left))
+		res, body := p.post(edit, editedForm("Aiman Rekaan", "from_day", c.from, "left_day", c.left))
 		if res.StatusCode != http.StatusUnprocessableEntity || !strings.Contains(body, c.want) {
 			t.Errorf("%s: %d, want 422 with %q", name, res.StatusCode, c.want)
 		}
@@ -546,7 +547,7 @@ func TestNewFirstAndLastDaysRemoveMissedMarksAndKeepFilledOnes(t *testing.T) {
 		return row
 	}
 	sent := report()
-	p.teacher.posted(edit, editedForm("Aiman Rekaan", "from_day", "10", "left_day", "45"))
+	p.posted(edit, editedForm("Aiman Rekaan", "from_day", "10", "left_day", "45"))
 	if n := p.number(`SELECT count(*) FROM pupil_days WHERE day IN (10, 20, 45)`); n != 3 || p.number(`SELECT count(*) FROM pupil_days`) != 3 {
 		t.Fatalf("marks left:\n%s", p.marks())
 	}
@@ -864,4 +865,37 @@ func TestThePupilMigrationGoesDownAndUpAgain(t *testing.T) {
 		t.Fatal(err)
 	}
 	p.addPupil(p.teacher, p.f.schoolOne, "Aiman Rekaan")
+}
+
+// What a teacher may not do in the day and report forms, they may not do by moving the pupil's days either.
+func TestATeacherCannotMoveAPupilsDaysOverWhatIsSettled(t *testing.T) {
+	t.Parallel()
+	p := newPupilSite(t, 15)
+	const why = "only the Admin can set them"
+	late := p.addPupil(p.teacher, p.f.schoolOne, "Aiman Rekaan")
+	p.teacher.posted(p.pupilPath(late)+"/edit", editedForm("Aiman Rekaan", "from_day", "3"))
+	p.markDays(late, 3, 7, "on_day")
+	p.teacher.posted(p.report(late, 1), reportForm("submit", "yes"))
+	p.rejected(p.teacher, p.pupilPath(late)+"/edit", editedForm("Aiman Rekaan", "from_day", "1"), why)
+	// Leaving from a day no report covers yet is the teacher's to record.
+	p.teacher.posted(p.pupilPath(late)+"/edit", editedForm("Aiman Rekaan", "from_day", "3", "left_day", "12"))
+
+	unmarked := p.addPupil(p.teacher, p.f.schoolOne, "Balqis Rekaan")
+	p.onDay(38) // Book 1 closed on Day 37
+	p.rejected(p.teacher, p.pupilPath(unmarked)+"/edit", editedForm("Balqis Rekaan", "from_day", "31"), why)
+	p.rejected(p.teacher, p.pupilPath(unmarked)+"/edit", editedForm("Balqis Rekaan", "left_day", "20"), why)
+	p.teacher.posted(p.pupilPath(unmarked)+"/edit", editedForm("Balqis Rekaan", "left_day", "40"))
+	p.posted(p.pupilPath(unmarked)+"/edit", editedForm("Balqis Rekaan", "from_day", "31"))
+}
+
+func TestAPupilsNameCanBeSeen(t *testing.T) {
+	t.Parallel()
+	p := newPupilSite(t, 1)
+	for _, name := range []string{"\u200b", "\u2060\u200e", "...", "Aiman \u202e Rekaan"} {
+		res, _ := p.teacher.post(p.pupilsOf(p.f.x)+"new", newPupilForm(name, p.f.schoolOne))
+		if res.StatusCode != http.StatusUnprocessableEntity || p.number(`SELECT count(*) FROM pupils`) != 0 {
+			t.Errorf("the name %q = %d, want 422 and no pupil", name, res.StatusCode)
+		}
+	}
+	p.addPupil(p.teacher, p.f.schoolOne, "கவின் A/L முருகன்")
 }
