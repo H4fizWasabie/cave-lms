@@ -1,0 +1,139 @@
+{{define "title"}}{{.Name}} · {{.Pupil.Code}} · CAVELMS{{end}}
+{{define "content"}}
+    <div class="wrap page-pad pupil-report">
+      <p class="crumbs"><a href="/my-cohorts/{{.Cohort.ID}}">{{.Cohort.Name}}</a> / <a href="/my-cohorts/{{.Cohort.ID}}/pupils/{{.Pupil.ID}}">{{.Pupil.Name}}</a> / {{.Name}}</p>
+      <div class="page-head">
+        <h1>{{.Name}}</h1>
+        <p>{{.Pupil.Name}} · {{.Pupil.Code}} · {{.When}}</p>
+        <p>{{.Pupil.School}} {{template "report-status" (args .Status .Lang)}}</p>
+      </div>
+      {{if .Saved}}<p class="field-ok" role="status">{{t .Lang (print "report.saved-" .Saved)}}</p>{{end}}
+      {{with .Error}}<p class="field-err" role="alert">{{.}}</p>{{end}}
+      {{with .Why}}<p class="callout">{{.}}</p>{{end}}
+      {{if .LateDay}}<p class="callout">{{t .Lang "report.late-baseline" .LateDay}}</p>{{end}}
+      {{if .Shown}}
+      <button class="btn btn-ghost pupil-noprint" type="button" data-print data-js hidden>{{t .Lang "report.print"}}</button>
+      {{if .Write}}<form class="{{if eq .Kind "baseline"}}form pupil-narrow{{else}}pupil-lap{{end}}" method="post" action="/my-cohorts/{{.Cohort.ID}}/pupils/{{.Pupil.ID}}/reports/{{.S.Number}}">
+        <input type="hidden" name="starts_on" value="{{.StartsOn}}">
+      {{else}}<div class="{{if eq .Kind "baseline"}}form pupil-narrow{{else}}pupil-lap{{end}}">{{end}}
+
+      {{if eq .Kind "baseline"}}
+        <section class="card form">
+          <h2 class="pupil-h">{{t .Lang "report.period"}}</h2>
+          <div class="field-grid field-grid-2">
+            <div class="field"><label for="observed_from">{{t .Lang "changes.field.observed_from"}}</label>{{if .Write}}<input id="observed_from" type="date" name="observed_from" value="{{.Doc.ObservedFrom}}" min="2000-01-01" max="{{.Today}}">{{else}}<p class="pupil-text">{{.Observed}}</p>{{end}}</div>
+            <div class="field"><label for="assessed_on">{{t .Lang "changes.field.assessed_on"}}</label>{{if .Write}}<input id="assessed_on" type="date" name="assessed_on" value="{{.Doc.AssessedOn}}" min="2000-01-01" max="{{.Today}}">{{else}}<p class="pupil-text">{{.Assessed}}</p>{{end}}</div>
+          </div>
+          <p class="note">{{t .Lang "report.period-note"}}</p>
+        </section>
+        <section class="card">
+          {{range .Doc.Indicators}}
+          <div class="pupil-indicator">
+            <div class="pupil-indicator-head"><strong>{{.Name}}</strong>{{if .Cannot}}<span class="badge badge-closed">{{t $.Lang "report.cannot"}}</span>{{else}}<span class="badge badge-joined">{{t $.Lang "report.not-scored"}}</span>{{end}}</div>
+            <div class="pupil-indicator-choice">
+              <span class="pupil-waiting">{{t $.Lang "report.score-waits"}}</span>
+              {{if $.Write}}<label class="check pupil-screen"><input type="checkbox" name="cannot_{{.ID}}" value="yes"{{if .Cannot}} checked{{end}}> {{t $.Lang "report.cannot"}}</label>{{end}}
+            </div>
+            <div class="field">
+              <label for="note_{{.ID}}">{{t $.Lang "report.observed"}}</label>
+              {{template "report-text" (args (print "note_" .ID) .Note $.Write $.MaxText 2)}}
+            </div>
+          </div>
+          {{end}}
+        </section>
+        <p class="callout">{{t .Lang "report.rubric"}}</p>
+        <p class="note">{{t .Lang "report.three-things"}}</p>
+      {{else if eq .Kind "weekly"}}
+        <section class="card">
+          <div class="pupil-indicator-head"><h2 class="pupil-h">{{t .Lang "report.workbook"}}</h2><span class="badge badge-closed">{{t .Lang "report.by-system"}}</span></div>
+          <ul class="pupil-week">
+            {{range .Days}}<li{{if .Mark}} class="pupil-mark-{{.Mark}}"{{end}}><small>{{t $.Lang "pupils.day" .Day}}</small>{{if not .Taken}}{{t $.Lang "pupils.report.not_needed"}}{{else if .Mark}}{{t $.Lang (print "days.mark." .Mark)}}{{else}}{{t $.Lang "days.unmarked"}}{{end}}</li>{{end}}
+          </ul>
+          {{template "rates" (args .Counts .Lang false)}}
+          <p class="note">{{t .Lang "report.two-rates"}}</p>
+        </section>
+        {{template "report-indicators" .}}
+        <section class="card form pupil-wide">
+          <div class="pupil-indicator-head"><h2 class="pupil-h">{{t .Lang "report.teacher-notes"}}</h2><span class="badge badge-joined">{{t .Lang "report.by-teacher"}}</span></div>
+          {{range .Doc.Texts}}
+          <div class="field"><label for="{{.Field}}">{{t $.Lang (print "changes.field." .Field)}}</label>{{template "report-text" (args .Field .Value $.Write $.MaxText 3)}}</div>
+          {{end}}
+        </section>
+      {{else}}
+        <section class="card pupil-wide">
+          <div class="pupil-indicator-head"><h2 class="pupil-h">{{t .Lang "report.overall" .S.Book}}</h2><span class="badge badge-closed">{{t .Lang "report.by-system"}}</span></div>
+          {{template "rates" (args .Counts .Lang true)}}
+          <p class="note">{{t .Lang "report.separate"}}</p>
+        </section>
+        <section class="card pupil-wide">
+          <div class="pupil-indicator-head"><h2 class="pupil-h">{{t .Lang "report.trend"}}</h2><span class="badge badge-closed">{{t .Lang "report.by-system"}}</span></div>
+          <div class="table-wrap">
+            <table class="table pupil-trend">
+              <tr><th>{{t .Lang "pupils.col-report"}}</th><th>Completion Rate</th><th>Consistency Rate</th></tr>
+              {{range .Trend}}
+              <tr>
+                <td>{{if .Week}}{{t $.Lang "pupils.week" .Week}}{{else}}{{t $.Lang "report.last-days"}}{{end}}<small>{{t $.Lang "pupils.days" .From .To}}</small>{{if and .Needed .Counts.Unmarked}}<small>{{t $.Lang "report.unmarked" .Counts.Unmarked}}</small>{{end}}</td>
+                {{if not .Needed}}<td colspan="2">{{t $.Lang "pupils.report.not_needed"}}</td>
+                {{else if not .Counts.Marked}}<td colspan="2">{{t $.Lang "report.no-marks"}}</td>
+                {{else}}
+                <td><span class="pupil-barline"><span class="pupil-bar"><i style="width:{{.Counts.Completion}}%"></i></span><b>{{.Counts.Completion}}%</b></span><small>{{t $.Lang "report.of-marked" (print .Counts.Filled) (print .Counts.Marked)}}</small></td>
+                <td><span class="pupil-barline"><span class="pupil-bar pupil-bar-gold"><i style="width:{{.Counts.Consistency}}%"></i></span><b>{{.Counts.Consistency}}%</b></span><small>{{t $.Lang "report.of-marked" (print .Counts.OnDay) (print .Counts.Marked)}}</small></td>
+                {{end}}
+              </tr>
+              {{end}}
+            </table>
+          </div>
+          <p class="note">{{t .Lang "report.trend-note"}}</p>
+        </section>
+        {{template "report-indicators" .}}
+        <section class="card form">
+          <div class="pupil-indicator-head"><h2 class="pupil-h">{{t .Lang "report.teacher-summary"}}</h2><span class="badge badge-joined">{{t .Lang "report.by-teacher"}}</span></div>
+          {{range .Doc.Texts}}
+          <div class="field"><label for="{{.Field}}">{{if and (eq .Field "suggestions") $.NextBook}}{{t $.Lang "report.suggestions-next" $.NextBook}}{{else}}{{t $.Lang (print "changes.field." .Field)}}{{end}}</label>{{template "report-text" (args .Field .Value $.Write $.MaxText 2)}}</div>
+          {{end}}
+        </section>
+      {{end}}
+
+      {{if .Write}}
+        {{if and (not .Submitted) (ne .Kind "baseline")}}<p class="note pupil-wide pupil-noprint">{{t .Lang "report.submit-when" .S.Due}}</p>{{end}}
+        <div class="form-foot pupil-wide">
+          {{if .Submitted}}<button class="btn btn-solid">{{t .Lang "report.correct"}}</button>
+          {{else}}<button class="btn btn-quiet">{{t .Lang "report.save-draft"}}</button><button class="btn btn-solid" name="submit" value="yes">{{if eq .Kind "baseline"}}{{t .Lang "report.submit-baseline"}}{{else}}{{t .Lang "report.submit"}}{{end}}</button>{{end}}
+        </div>
+      </form>
+      {{else}}</div>{{end}}
+      {{end}}
+    </div>
+    <script src="{{static "forms.js"}}" defer></script>
+    <script src="{{static "pupils.js"}}" defer></script>
+{{end}}
+
+{{/* rates shows the two rates of (args dayCounts .Lang closing). They are of the marked days, and never combined. A
+   closing report has Character Development beside them. */}}
+{{define "rates"}}{{$c := index . 0}}{{$l := index . 1}}{{$closing := index . 2}}
+<div class="pupil-rates{{if $closing}} pupil-rates-3{{end}}">
+  <div class="pupil-rate"><span>Completion Rate</span>{{if $c.Marked}}<strong>{{$c.Completion}}%</strong><small>{{t $l "report.completion-of" (print $c.Filled) (print $c.Marked)}}</small>{{else}}<p class="pupil-waiting">{{t $l "report.no-marks"}}</p>{{end}}</div>
+  <div class="pupil-rate"><span>Consistency Rate</span>{{if $c.Marked}}<strong>{{$c.Consistency}}%</strong><small>{{t $l "report.consistency-of" (print $c.OnDay) (print $c.Marked)}}</small>{{else}}<p class="pupil-waiting">{{t $l "report.no-marks"}}</p>{{end}}</div>
+  {{if $closing}}<div class="pupil-rate"><span>Character Development</span><p class="pupil-waiting">{{t $l "report.development-waits"}}</p><small>{{t $l "report.against-baseline"}}</small></div>{{end}}
+</div>
+{{if $c.Unmarked}}<p class="note"><strong>{{t $l "report.unmarked" $c.Unmarked}}</strong></p>{{end}}
+{{end}}
+
+{{define "report-indicators"}}
+        <section class="card">
+          <div class="pupil-indicator-head"><h2 class="pupil-h">{{t .Lang "report.indicators"}}</h2><span class="badge badge-joined">{{t .Lang "report.by-teacher"}}</span></div>
+          <ul class="pupil-scores">
+            {{range .Doc.Indicators}}
+            <li>
+              <strong>{{.Name}}</strong>
+              <span class="{{if $.Write}}pupil-print{{end}}">{{if .Cannot}}{{t $.Lang "report.cannot"}}{{else}}<span class="pupil-waiting">{{t $.Lang "report.rubric-waits"}}</span>{{end}}</span>
+              {{if $.Write}}<span class="pupil-screen"><span class="pupil-waiting">{{t $.Lang "report.rubric-waits"}}</span><label class="check"><input type="checkbox" name="cannot_{{.ID}}" value="yes"{{if .Cannot}} checked{{end}}> {{t $.Lang "report.cannot"}}</label></span>{{end}}
+            </li>
+            {{end}}
+          </ul>
+        </section>
+{{end}}
+
+{{/* report-text is (args name value write max rows): a textarea to write in, and the text as paper shows it whole. */}}
+{{define "report-text"}}{{if index . 2}}<textarea class="pupil-screen" id="{{index . 0}}" name="{{index . 0}}" rows="{{index . 4}}" maxlength="{{index . 3}}">
+{{index . 1}}</textarea>{{end}}<p class="pupil-text{{if index . 2}} pupil-print{{end}}">{{or (index . 1) "–"}}</p>{{end}}

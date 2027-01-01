@@ -728,8 +728,6 @@ func TestThePupilPagesShowWhereEachReportStands(t *testing.T) {
 		"Days 29 to 30", "Day 88", "14 Mar", "until 6 April 2027", "until 5 June 2027", "Submitted", "Open", "Not yet",
 		"received on 20 February 2027, form version 1", "Not allowed for research", "tell the Admin", `href="`+page+`/edit"`)
 	expectNone(t, body, page+"/erase", "pupils.", "Overdue")
-	// Nothing links to a page that is not there yet.
-	expectNone(t, body, page+"/reports", "/days")
 	_, body = p.get(page)
 	expectAll(t, body, `href="`+page+`/erase"`)
 	expectNone(t, body, "tell the Admin")

@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/H4fizWasabie/cave-lms/internal/text"
@@ -45,6 +46,10 @@ type (
 		LeftDay      int    `json:"left_day,omitempty"`
 		NameChanged  bool   `json:"name_changed,omitempty"`
 		ClassChanged bool   `json:"class_changed,omitempty"`
+	}
+	dayRecord struct {
+		Day  int    `json:"day"`
+		Mark string `json:"mark"`
 	}
 	withdrawalRecord struct {
 		WithdrawnOn string `json:"withdrawn_on"`
@@ -167,6 +172,9 @@ var changeFields = map[string][]string{
 	kindCohortRole: {"learner_id", "role", "cohort_id", "school_id", "organisation_id"},
 	kindPupil: {"cohort_id", "school_id", "consent_on", "consent_form", "consent_research", "from_day", "left_day",
 		"name_changed", "class_changed", "withdrawn_on"},
+	kindPupilDay: {"day", "mark"},
+	kindPupilReport: {"number", "submitted", "observed_from", "assessed_on", "note", "action", "summary",
+		"achievements", "improvements", "suggestions"}, // and each indicator's, by indicatorFields
 }
 
 // changeLines reads one page of the history, and one line more when there is a next, in words: names are the present
@@ -235,7 +243,7 @@ func (a *App) changeLines(ctx context.Context, lang, kind string, offset int) ([
 			if st, ok := stateByKey(s); ok {
 				return st.Name
 			}
-		case "starts_on", "consent_on", "withdrawn_on":
+		case "starts_on", "consent_on", "withdrawn_on", "observed_from", "assessed_on":
 			if d, err := time.Parse(time.DateOnly, s); err == nil {
 				return text.Date(lang, d)
 			}
@@ -247,6 +255,16 @@ func (a *App) changeLines(ctx context.Context, lang, kind string, offset int) ([
 			return name(kindSchool, int64(n))
 		case "organisation_id":
 			return name("organisation", int64(n))
+		case "mark":
+			return text.T(lang, "days.mark."+s)
+		case "number":
+			if n == 0 {
+				return text.T(lang, "pupils.card.baseline")
+			}
+			if s := scheduledReport(int(n)); s.Week != 0 { // which Workbook's week
+				return text.T(lang, "changes.report-week", s.Book, s.Week)
+			}
+			return reportName(lang, scheduledReport(int(n)))
 		}
 		switch v := value.(type) {
 		case bool:
@@ -270,18 +288,35 @@ func (a *App) changeLines(ctx context.Context, lang, kind string, offset int) ([
 		case e.entity != kindCohortRole:
 			l.What += " “" + name(e.entity, e.id) + "”"
 		}
-		for _, field := range changeFields[e.entity] {
+		fields := changeFields[e.entity]
+		if e.entity == kindPupilReport {
+			fields = append(slices.Clone(fields), indicatorFields(e.before, e.after)...)
+		}
+		for _, field := range fields {
 			was, had := e.before[field]
 			is, has := e.after[field]
-			if e.action == actionUpdate && was == is {
+			which := field == "day" || field == "number" // what the line is about is always said
+			if e.action == actionUpdate && was == is && !which {
 				continue // an update shows only what it changed
 			}
 			label := text.T(lang, "changes.field."+field)
-			if had {
-				l.Before = append(l.Before, changeValue{label, words(field, was)})
+			if part, id, ok := strings.Cut(field, "_"); ok && (part == "note" || part == "cannot") {
+				n, _ := strconv.ParseInt(id, 10, 64)
+				label = name("indicator_"+lang, n) + ": " + text.T(lang, "changes.field."+part+"_indicator")
 			}
-			if has {
-				l.After = append(l.After, changeValue{label, words(field, is)})
+			// A report's record holds only what is filled in, so a side without the field had it empty.
+			emptied := e.entity == kindPupilReport && e.action == actionUpdate
+			for _, side := range []struct {
+				into  *[]changeValue
+				value any
+				there bool
+			}{{&l.Before, was, had}, {&l.After, is, has}} {
+				switch {
+				case side.there:
+					*side.into = append(*side.into, changeValue{label, words(field, side.value)})
+				case emptied:
+					*side.into = append(*side.into, changeValue{label, text.T(lang, "changes.empty")})
+				}
 			}
 		}
 		lines[i] = l
@@ -297,6 +332,8 @@ func (a *App) historyNames(ctx context.Context, people []int64) (map[string]stri
 		UNION ALL SELECT 'cohort ' || id, name FROM cohorts
 		UNION ALL SELECT 'school ' || id, name FROM schools
 		UNION ALL SELECT 'organisation ' || id, name FROM organisations
+		UNION ALL SELECT 'indicator_ms ' || id, name_ms FROM indicators
+		UNION ALL SELECT 'indicator_en ' || id, name_en FROM indicators
 		UNION ALL SELECT entity || ' ' || entity_id, before->>'name' FROM change_history WHERE action = 'delete' AND entity IN ('cohort', 'school')`, people)
 	if err != nil {
 		return nil, err

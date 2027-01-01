@@ -1,0 +1,62 @@
+{{define "title"}}{{t .Lang "days.title"}} · {{.Cohort.Name}} · CAVELMS{{end}}
+{{define "content"}}
+    <div class="wrap page-pad">
+      <p class="crumbs"><a href="/my-cohorts/{{.Cohort.ID}}">{{.Cohort.Name}}</a> / {{t .Lang "days.title"}}</p>
+      <div class="page-head">
+        <h1>{{t .Lang "days.title"}}</h1>
+        <p>{{t .Lang "days.intro"}}</p>
+      </div>
+      <div class="pupil-narrow">
+        {{if .Saved}}<p class="field-ok" role="status">{{t .Lang "days.saved"}}</p>{{end}}
+        {{with .Error}}<p class="field-err" role="alert">{{.}}</p>{{end}}
+        {{if not .Day}}
+        <p>{{t .Lang "days.before-start" (date .Lang .Cohort.StartsOn)}}</p>
+        {{else}}
+        <div class="pupil-day">
+          {{if .Prev}}<a class="btn btn-ghost btn-sm" href="/my-cohorts/{{.Cohort.ID}}/days?day={{.Prev}}">{{t .Lang "pupils.day" .Prev}}</a>{{else}}<span></span>{{end}}
+          <p><strong>{{t .Lang "pupils.day" .Day}}</strong><small>{{.Date}}</small></p>
+          {{if .Next}}<a class="btn btn-ghost btn-sm" href="/my-cohorts/{{.Cohort.ID}}/days?day={{.Next}}">{{t .Lang "pupils.day" .Next}}</a>{{else}}<span></span>{{end}}
+        </div>
+        {{if not .Rows}}
+        <p>{{t .Lang "days.none"}}</p>
+        {{else if .Writable}}
+        <form method="post" action="/my-cohorts/{{.Cohort.ID}}/days">
+          <input type="hidden" name="starts_on" value="{{.Cohort.StartDate}}">
+          <input type="hidden" name="day" value="{{.Day}}">
+          <button class="btn btn-ghost btn-block" type="button" data-mark-rest data-js hidden>{{t .Lang "days.mark-rest"}}</button>
+          <ul class="pupil-marks">
+            {{range .Rows}}
+            {{$row := .}}
+            <li>
+              <span class="pupil-who">{{.Name}}<small>{{if .Mark}}{{.Code}}{{else}}{{t $.Lang "days.unmarked"}}{{end}}</small></span>
+              <span class="pupil-seg" role="radiogroup" aria-label="{{t $.Lang "days.mark-for" .Name}}">
+                {{range $.Marks}}<label><input type="radio" name="mark_{{$row.ID}}" value="{{.}}"{{if eq . $row.Mark}} checked{{end}}><span class="pupil-mark-{{.}}">{{t $.Lang (print "days.mark." .)}}</span></label>{{end}}
+              </span>
+            </li>
+            {{end}}
+          </ul>
+          <div class="pupil-savebar">
+            <span data-count="{{t .Lang "days.count" "{n}" (print (len .Rows))}}">{{t .Lang "days.count" (print .Marked) (print (len .Rows))}}</span>
+            <button class="btn btn-solid">{{t .Lang "days.save"}}</button>
+          </div>
+        </form>
+        {{else}}
+        <p class="note">{{t .Lang "days.closed-note"}}</p>
+        <ul class="pupil-marks">
+          {{range .Rows}}
+          <li>
+            <span class="pupil-who">{{.Name}}<small>{{.Code}}</small></span>
+            <span>{{if .Mark}}<strong class="pupil-mark-{{.Mark}} pupil-marked">{{t $.Lang (print "days.mark." .Mark)}}</strong>{{else}}{{t $.Lang "days.unmarked"}}{{end}}</span>
+          </li>
+          {{end}}
+        </ul>
+        {{end}}
+        <dl class="pupil-meaning">
+          {{range .Marks}}<div><dt>{{t $.Lang (print "days.mark." .)}}</dt><dd>{{t $.Lang (print "days.means." .)}}</dd></div>{{end}}
+        </dl>
+        <p class="note">{{t .Lang "days.note"}}</p>
+        {{end}}
+      </div>
+    </div>
+    <script src="{{static "pupils.js"}}" defer></script>
+{{end}}

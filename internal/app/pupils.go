@@ -198,12 +198,13 @@ func reportName(lang string, r scheduled) string {
 	return text.T(lang, "pupils.week", r.Week)
 }
 
-type pupilCard struct{ Title, Text string }
+type pupilCard struct{ Title, Text, Href string } // Href is "" when the card leads nowhere
 
 // pupilRow is a pupil as the list shows them: their status, and that of the report being worked on.
 type pupilRow struct {
 	pupil
 	Status, Report string
+	Number         int // of that report
 }
 
 type pupilListPage struct {
@@ -257,7 +258,7 @@ func (a *App) pupilList(w http.ResponseWriter, r *http.Request, v pupilViewer) {
 		sent, isSaved := of[current.Number]
 		row := pupilRow{pupil: pu,
 			Status: pupilStatus(pu.FromDay, pu.LeftDay, day, func(n int) bool { return of[n] }),
-			Report: current.status(pu.FromDay, pu.LeftDay, day, isSaved, sent)}
+			Report: current.status(pu.FromDay, pu.LeftDay, day, isSaved, sent), Number: current.Number}
 		p.Pupils = append(p.Pupils, row)
 		switch row.Report {
 		case reportSubmitted:
@@ -271,7 +272,7 @@ func (a *App) pupilList(w http.ResponseWriter, r *http.Request, v pupilViewer) {
 		if of[0] {
 			baselines++
 		}
-		if pu.FromDay <= markDay && (pu.LeftDay == 0 || markDay <= pu.LeftDay) {
+		if pu.takesPart(markDay) {
 			present++
 			if marked[pu.ID] {
 				presentMarked++
@@ -287,16 +288,31 @@ func (a *App) pupilList(w http.ResponseWriter, r *http.Request, v pupilViewer) {
 		}
 		return cmp.Compare(left(x), left(y))
 	})
-	first := pupilCard{text.T(lang, "pupils.card.days"), text.T(lang, "pupils.card.days-text", markDay, presentMarked, present)}
-	if day == 0 {
-		first = pupilCard{text.T(lang, "pupils.card.baseline"), text.T(lang, "pupils.card.baseline-text", baselines, len(pupils))}
+	// The cards lead to the day marks, and to the first listed pupil with that work still to do.
+	base := "/my-cohorts/" + strconv.FormatInt(v.c.ID, 10)
+	pupilHref := func(want func(pupilRow) bool, rest string) string {
+		if i := slices.IndexFunc(p.Pupils, want); i >= 0 {
+			return base + "/pupils/" + strconv.FormatInt(p.Pupils[i].ID, 10) + rest
+		}
+		return ""
 	}
-	schedule := pupilCard{text.T(lang, "pupils.card.schedule"), text.T(lang, "pupils.card.no-next")}
+	first := pupilCard{text.T(lang, "pupils.card.days"), text.T(lang, "pupils.card.days-text", markDay, presentMarked, present), base + "/days"}
+	if day == 0 {
+		first = pupilCard{text.T(lang, "pupils.card.baseline"), text.T(lang, "pupils.card.baseline-text", baselines, len(pupils)),
+			pupilHref(func(row pupilRow) bool { return !saved[row.ID][0] }, "/reports/0")}
+	}
+	report := pupilCard{p.ReportOf, text.T(lang, "pupils.card.report-text", submitted, drafts, others),
+		pupilHref(func(row pupilRow) bool {
+			return row.Report == reportOpen || row.Report == reportDraft || row.Report == reportOverdue
+		},
+			"/reports/"+strconv.Itoa(current.Number))}
+	schedule := pupilCard{Title: text.T(lang, "pupils.card.schedule"), Text: text.T(lang, "pupils.card.no-next"),
+		Href: pupilHref(func(pupilRow) bool { return true }, "")}
 	if n := nextReport(day); n != 0 {
 		next := scheduledReport(n)
 		schedule.Text = text.T(lang, "pupils.card.next", reportName(lang, next), next.Due)
 	}
-	p.Cards = []pupilCard{first, {p.ReportOf, text.T(lang, "pupils.card.report-text", submitted, drafts, others)}, schedule}
+	p.Cards = []pupilCard{first, report, schedule}
 	a.render(w, r, http.StatusOK, "pupil_list", p)
 }
 
