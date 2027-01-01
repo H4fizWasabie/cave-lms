@@ -192,6 +192,9 @@ func (a *App) changeLines(ctx context.Context, lang, kind string, offset int) ([
 		if n, ok := names[kind+" "+strconv.FormatInt(id, 10)]; ok {
 			return n
 		}
+		if kind == "learner" && id == 0 { // what the trigger of migration 00186 writes
+			return text.T(lang, "changes.with-account")
+		}
 		if kind == "learner" {
 			return text.T(lang, "changes.no-account")
 		}

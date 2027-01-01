@@ -695,7 +695,7 @@ func TestAChangeIsNotSavedWhenItsHistoryFails(t *testing.T) {
 	}
 }
 
-func TestDeletingAnAccountWithRolesAndHistoryStillWorks(t *testing.T) {
+func TestDeletingAnAccountRecordsTheRolesItTakes(t *testing.T) {
 	t.Parallel()
 	s := cohortSite(t)
 	f := s.cohortFixture()
@@ -705,6 +705,12 @@ func TestDeletingAnAccountWithRolesAndHistoryStillWorks(t *testing.T) {
 	var n sql.NullInt64
 	if err := s.db.QueryRow(`SELECT count(*) FROM cohort_roles`).Scan(&n); err != nil || n.Int64 != 0 {
 		t.Fatalf("%d grants left (%v)", n.Int64, err)
+	}
+	// The same records as when the Admin gave them, now as delete lines by nobody.
+	if n := s.number(`SELECT count(*) FROM change_history d JOIN change_history c ON c.entity = d.entity
+		AND c.entity_id = d.entity_id AND c.action = 'create' AND c.after = d.before
+		WHERE d.action = 'delete' AND d.entity = 'cohort_role' AND d.actor_id = 0 AND d.after IS NULL`); n != 2 {
+		t.Errorf("%d delete lines match the two roles given, want 2", n)
 	}
 }
 
